@@ -1,5 +1,6 @@
 package org.openbot.common;
 
+import android.app.Activity;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -17,8 +18,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import com.google.android.material.snackbar.Snackbar;
 import java.io.File;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -473,7 +476,11 @@ public abstract class ControlsFragment extends Fragment implements ServerListene
   @Override
   public synchronized void onPause() {
     Timber.d("onPause");
-    serverCommunication.stop();
+    serverCommunication.stop(); // cancels downloads, so their bar goes too
+    if (downloadBar != null) {
+      downloadBar.dismiss();
+      downloadBar = null;
+    }
     if (vehicle != null) {
       vehicle.setControl(0, 0);
     }
@@ -581,8 +588,61 @@ public abstract class ControlsFragment extends Fragment implements ServerListene
             });
   }
 
+  // Model downloads from the training server run silently otherwise: one bar at the
+  // bottom of the screen, kept up while a download runs, updated with its progress.
+  private Snackbar downloadBar;
+
+  private void showDownloadBar(String text, int duration) {
+    Activity activity = getActivity();
+    View view = getView();
+    if (activity == null || view == null) {
+      return;
+    }
+    activity.runOnUiThread(
+        () -> {
+          if (getView() == null) {
+            return;
+          }
+          if (downloadBar == null || !downloadBar.isShownOrQueued()) {
+            downloadBar = Snackbar.make(getView(), text, duration);
+          } else {
+            downloadBar.setText(text);
+            downloadBar.setDuration(duration);
+          }
+          downloadBar.show(); // on a shown bar this applies the new duration
+        });
+  }
+
+  @Override
+  public void onModelDownloadStarted(String model) {
+    showDownloadBar("Downloading " + model + "…", Snackbar.LENGTH_INDEFINITE);
+  }
+
+  @Override
+  public void onModelDownloadProgress(String model, long written, long total) {
+    String text =
+        total > 0
+            ? String.format(
+                Locale.US,
+                "Downloading %s: %d%% (%.1f / %.1f MB)",
+                model,
+                100 * written / total,
+                written / 1e6,
+                total / 1e6)
+            : String.format(Locale.US, "Downloading %s: %.1f MB", model, written / 1e6);
+    showDownloadBar(text, Snackbar.LENGTH_INDEFINITE);
+  }
+
+  @Override
+  public void onModelDownloadFailed(String model, String error) {
+    showDownloadBar(
+        "Download failed: " + model + " (" + error + "), retrying in 10 s",
+        Snackbar.LENGTH_LONG);
+  }
+
   @Override
   public void onAddModel(String model) {
+    showDownloadBar("Model ready: " + model, Snackbar.LENGTH_SHORT);
     Model item =
         new Model(
             masterList.size() + 1,
@@ -602,11 +662,6 @@ public abstract class ControlsFragment extends Fragment implements ServerListene
         setModel(item);
       }
     }
-    Toast.makeText(
-            requireContext().getApplicationContext(),
-            "AutopilotModel added: " + model,
-            Toast.LENGTH_SHORT)
-        .show();
   }
 
   @Override

@@ -4,6 +4,7 @@ import android.content.Context;
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
 import android.os.Environment;
+import android.os.SystemClock;
 import com.loopj.android.http.AsyncHttpClient;
 import com.loopj.android.http.FileAsyncHttpResponseHandler;
 import com.loopj.android.http.JsonHttpResponseHandler;
@@ -84,6 +85,9 @@ public class ServerCommunication {
             try {
               String name = response.optJSONObject(i).getString("name");
               valid.add(name);
+              if (downloading.contains(name)) {
+                continue; // still coming from an earlier check
+              }
               long serverFileTime = response.optJSONObject(i).getLong("mtime") * 1000;
               File toFile = new File(dir + File.separator + name);
               if (toFile.exists()) {
@@ -97,24 +101,62 @@ public class ServerCommunication {
                 Timber.d("Download new model: %s", name);
               }
 
+              // Downloaded under a temporary name and renamed when complete: a download cut
+              // off (leaving the screen cancels it, so does a dropped WiFi) written straight
+              // to toFile would keep a fresh mtime and never be fetched again.
+              File partFile = new File(dir + File.separator + name + ".part");
+              downloading.add(name);
+              serverListener.onModelDownloadStarted(name);
               client.get(
                   context,
                   serverUrl + "/models/" + name,
-                  new FileAsyncHttpResponseHandler(toFile) {
+                  new FileAsyncHttpResponseHandler(partFile) {
+                    private long lastProgressMs = 0;
+
+                    @Override
+                    public void onProgress(long bytesWritten, long totalSize) {
+                      long now = SystemClock.uptimeMillis();
+                      if (now - lastProgressMs < 500 && bytesWritten < totalSize) {
+                        return;
+                      }
+                      lastProgressMs = now;
+                      serverListener.onModelDownloadProgress(name, bytesWritten, totalSize);
+                    }
+
                     @Override
                     public void onFailure(
                         int statusCode, Header[] headers, Throwable throwable, File file) {
+                      downloading.remove(name);
+                      file.delete();
                       Timber.e(throwable, "Download error: %s", name);
+                      serverListener.onModelDownloadFailed(
+                          name,
+                          throwable != null && throwable.getMessage() != null
+                              ? throwable.getMessage()
+                              : "HTTP " + statusCode);
                     }
 
                     @Override
                     public void onSuccess(int statusCode, Header[] headers, File file) {
-                      serverListener.onAddModel(name);
-                      if (file.setLastModified(serverFileTime)) {
+                      downloading.remove(name);
+                      if (!file.renameTo(toFile)) {
+                        file.delete();
+                        Timber.e("Rename error: %s", name);
+                        serverListener.onModelDownloadFailed(name, "could not save the file");
+                        return;
+                      }
+                      if (toFile.setLastModified(serverFileTime)) {
                         Timber.i("Successful download: %s", name);
                       } else {
                         Timber.e("Set file time error: %s", name);
                       }
+                      serverListener.onAddModel(name);
+                    }
+
+                    @Override
+                    public void onCancel() {
+                      // stop(): the .part file is overwritten by the next download.
+                      downloading.remove(name);
                     }
                   });
             } catch (JSONException e) {
@@ -146,6 +188,8 @@ public class ServerCommunication {
         }
       };
   private final ServerListener serverListener;
+  // Models downloading now, so a check during a long download doesn't start another.
+  private final Set<String> downloading = new HashSet<>();
   private Timer timer;
 
   private String serverUrl;

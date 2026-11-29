@@ -653,6 +653,20 @@ public abstract class CameraActivity extends AppCompatActivity
   }
 
   @Override
+  public void onModelDownloadStarted(String model) {
+    Toast.makeText(context, "Downloading " + model + "…", Toast.LENGTH_SHORT).show();
+  }
+
+  @Override
+  public void onModelDownloadProgress(String model, long written, long total) {}
+
+  @Override
+  public void onModelDownloadFailed(String model, String error) {
+    Toast.makeText(context, "Download failed: " + model + " (" + error + ")", Toast.LENGTH_LONG)
+        .show();
+  }
+
+  @Override
   public void onRemoveModel(String model) {
     if (modelAdapter != null && modelAdapter.getPosition(model) != -1) {
       modelAdapter.remove(model);
