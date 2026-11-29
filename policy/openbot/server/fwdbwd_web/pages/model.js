@@ -5,7 +5,8 @@ import { lineChart, legend } from '../charts.js';
 
 const METRICS = [
   ['loss', 'loss', (v) => fmt(v)],
-  ['angle_metric', 'steering within 0.1', pct],
+  ['paper_metric', 'avg of angle and direction (picks best)', pct],
+  ['angle_metric', 'steering within tolerance', pct],
   ['direction_metric', 'steering direction', pct],
   ['mean_absolute_error', 'mean abs error', (v) => fmt(v)],
 ];
@@ -40,6 +41,7 @@ export async function render(view, params) {
   const col = (k) => (m.header.includes(k) ? m.rows.map((r) => r[m.header.indexOf(k)]) : null);
   const x = m.rows.map((r) => r[0] + 1);
   const bestEpoch = m.best ? m.best.epoch + 1 : null;
+  const bestLabel = m.best_by === 'val_paper_metric' ? 'best val metric' : 'best val loss';
 
   // metrics table
   const metricRows = METRICS.filter(([k]) => m.header.includes('val_' + k)).map(([k, label, f]) => h('tr', {},
@@ -62,7 +64,7 @@ export async function render(view, params) {
       ],
       xFormat: (v) => 'epoch ' + Math.round(v), xTick: (v) => String(Math.round(v)),
       yFormat: k === 'loss' || k === 'mean_absolute_error' ? (v) => String(+v.toPrecision(3)) : (v) => (100 * v).toFixed(0) + '%',
-      markers: bestEpoch ? [{ x: bestEpoch, label: 'best val loss' }] : [],
+      markers: bestEpoch ? [{ x: bestEpoch, label: bestLabel }] : [],
     };
     if (!charts[0]) { charts[0] = lineChart(opts); clear(chartBox, legend([{ label: 'train', color: '--series-1' }, { label: 'val', color: '--series-2' }]), charts[0]); }
     else charts[0].update(opts);
@@ -103,7 +105,7 @@ export async function render(view, params) {
       h('span', { class: 'tag' }, 'phone: ' + m.phone_type),
       m.sessions.length ? h('span', { class: 'tag' }, 'sessions ' + m.sessions.join(', ')) : null,
       h('span', { class: 'tag' }, `${m.epochs} epochs`),
-      m.best ? h('span', { class: 'tag good' }, `best val loss @ epoch ${bestEpoch}`) : null,
+      m.best ? h('span', { class: 'tag good' }, `${bestLabel} @ epoch ${bestEpoch}`) : null,
       h('span', { class: 'muted' }, fmtDate(m.mtime))),
     h('div', { class: 'grid2' },
       h('div', {},
@@ -113,9 +115,14 @@ export async function render(view, params) {
           m.seq_tag ? h('div', { class: 'muted', style: { fontSize: '12px' } }, `${m.seq_tag} is kept in the name: the phone reads the frame offsets from it.`) : null,
           m.steer_only ? h('div', { class: 'muted', style: { fontSize: '12px' } }, '_steeronly is kept in the name: the phone drives it only with Fixed or Manual throttle.') : null,
           m.phone_type !== 'CMDNAV' ? h('div', { class: 'note warn', style: { margin: '6px 0' } }, `The phone adds downloads as CMDNAV: set this one to ${m.phone_type} in Model Management.`) : null,
-          h('div', { class: 'row', style: { marginTop: '8px' } }, h('button', { class: 'primary', disabled: !m.tflite.length, onclick: () => publish(false) }, 'Publish')),
+          h('div', { class: 'row', style: { marginTop: '8px' } }, h('button', { class: 'primary', disabled: !m.tflite.length, onclick: () => publish(false) }, 'Publish'),
+            h('span', { class: 'spacer' }),
+            h('button', { class: 'small danger', onclick: async () => {
+              if (!confirm(`Delete ${name}?\n\nIt moves to models/.trash/ (move it back to restore it).`)) return;
+              if (await attempt(() => api(`models/${encodeURIComponent(name)}/delete`, {}), 'Moved to models/.trash/') !== undefined) location.hash = '#/models';
+            } }, 'Delete model')),
           h('div', { style: { marginTop: '8px' } }, pubList),
-          h('div', { class: 'muted', style: { fontSize: '12px', marginTop: '6px' } }, 'best.tflite = best-val.tflite, the checkpoint with the lowest val loss.')),
+          h('div', { class: 'muted', style: { fontSize: '12px', marginTop: '6px' } }, m.best_by === 'val_paper_metric' ? 'best.tflite = best-val.tflite, the checkpoint with the best average of the val angle and direction metrics (the paper\'s choice); best-valloss.tflite has the lowest val loss.' : 'best.tflite = best-val.tflite, the checkpoint with the lowest val loss (trained before 2026-11-29).')),
         h('div', { class: 'card' }, h('h2', {}, 'Metrics'),
           metricRows.length ? h('table', {},
             h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', { class: 'num' }, 'val best'), h('th', { class: 'num' }, 'val last'), h('th', { class: 'num' }, 'train best'), h('th', { class: 'num' }, 'train last'))),

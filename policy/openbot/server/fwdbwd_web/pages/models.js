@@ -14,6 +14,8 @@ export async function render(view) {
     h('div', { class: 'page-head' }, h('h1', {}, 'Models'), h('span', { class: 'spacer' }), seg, modelSel, search),
     pubBox, tableBox);
   let data = { models: [], published: [] };
+  // Folders ticked for deletion; kept across filter changes, cleared on reload.
+  const picked = new Set();
 
   function drawSeg() {
     clear(seg, DIRS.map((d) => h('button', { class: filt.dir === d ? 'on' : '', onclick: () => { filt.dir = d; localStorage.setItem('fb.mdir', d); drawSeg(); draw(); } }, d)));
@@ -26,14 +28,22 @@ export async function render(view) {
       (filt.dir === 'all' || (filt.dir === 'other' ? !m.direction : m.direction === filt.dir))
       && (!filt.model || m.model === filt.model)
       && (!filt.q || m.name.toLowerCase().includes(filt.q)));
-    clear(tableBox, h('div', { class: 'card flush' }, h('table', {},
+    const shown = rows.filter((m) => picked.has(m.name)).length;
+    clear(tableBox, h('div', { class: 'row', style: { margin: '0 0 8px' } },
+      h('span', { class: 'muted' }, picked.size ? `${picked.size} ticked` + (shown < picked.size ? ` (${picked.size - shown} hidden by the filter)` : '') : 'tick folders to delete them'),
+      h('button', { class: 'small danger', disabled: !picked.size, onclick: deletePicked }, 'Delete ticked')),
+      h('div', { class: 'card flush' }, h('table', {},
       h('thead', {}, h('tr', {},
+        h('th', {}, h('input', { type: 'checkbox', title: 'tick all shown', checked: rows.length > 0 && shown === rows.length,
+          onclick: (e) => { rows.forEach((m) => (e.target.checked ? picked.add(m.name) : picked.delete(m.name))); draw(); } })),
         h('th', {}, 'Model folder'), h('th', {}, 'Type'), h('th', {}, 'Sessions'), h('th', { class: 'num' }, 'Epochs'),
         h('th', { class: 'num' }, 'Best'), h('th', { class: 'num' }, 'val loss'), h('th', { class: 'num' }, 'val angle'),
         h('th', { class: 'num' }, 'val dir'), h('th', { class: 'num' }, 'val MAE'), h('th', {}, 'Trained'))),
       h('tbody', {}, rows.map((m) => {
         const b = m.best || {};
         return h('tr', { class: 'click', onclick: () => { location.hash = `#/model?name=${encodeURIComponent(m.name)}`; } },
+          h('td', { onclick: (e) => e.stopPropagation() }, h('input', { type: 'checkbox', checked: picked.has(m.name),
+            onclick: (e) => { e.target.checked ? picked.add(m.name) : picked.delete(m.name); draw(); } })),
           h('td', { class: 'name' }, m.direction ? h('span', { class: `tag ${m.direction}`, style: { marginRight: '6px' } }, m.direction) : null, m.name,
             m.published.length ? h('div', {}, m.published.map((p) => h('span', { class: 'tag good', style: { marginRight: '4px' } }, '📱 ' + p))) : null),
           h('td', { class: 'nowrap' }, m.model || h('span', { class: 'muted' }, '?')),
@@ -47,7 +57,7 @@ export async function render(view) {
           h('td', { class: 'nowrap muted' }, fmtDate(m.mtime)));
       }))),
       h('div', { class: 'muted', style: { padding: '8px 12px', fontSize: '12px' } },
-        `${rows.length} of ${data.models.length}. Best = the epoch with the lowest val loss. angle = share of frames with steering within 0.1, dir = steering on the right side. Compare loss only within one model type; memory models' val numbers are teacher-forced.`)));
+        `${rows.length} of ${data.models.length}. Best = best.tflite\'s epoch: the best average of val angle and dir (lowest val loss for runs before 2026-11-29). angle = share of frames with steering within the tolerance (0.1 unless _tol in the name), dir = steering on the right side. Compare loss only within one model type; memory models' val numbers are teacher-forced.`)));
   }
 
   function drawPublished() {
@@ -66,6 +76,17 @@ export async function render(view) {
           load();
         } }, 'Unpublish'))))))
         : h('div', { class: 'muted' }, 'Nothing published. Open a model and press Publish.')));
+  }
+
+  async function deletePicked() {
+    const names = [...picked];
+    if (!confirm(`Delete ${names.length} model folder(s)?\n\n${names.join('\n')}\n\nThey move to models/.trash/ (move one back to restore it). Published ones are refused: unpublish them first.`)) return;
+    const failed = [];
+    for (const n of names) {
+      try { await api(`models/${encodeURIComponent(n)}/delete`, {}); picked.delete(n); } catch (e) { failed.push(e.message); }
+    }
+    if (failed.length) alert(`Not deleted:\n${failed.join('\n')}`);
+    load();
   }
 
   async function load() {

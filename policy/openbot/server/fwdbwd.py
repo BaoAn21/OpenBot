@@ -69,6 +69,8 @@ STEER_ONLY_MODELS = ("cil_mobile_fast", "pilot_net") + SEQ_MODELS
 # Trained on the turn-weighted loss, so --turn_floor applies (MSE_MODELS only with
 # --turn_loss; cil_mobile_fast_cat is on ce_angle).
 TURN_FLOOR = 0.05
+# metrics.STEER_TOL: the angle/direction metrics' steering tolerance (picks best.tflite).
+STEER_TOL = 0.1
 # Opt-in openbot.train flags per model, as train.py accepts them; flags the script
 # already passes for a model (MODELS[direction][model]) show as fixed instead.
 ALL_MODELS = tuple(sorted({m for models in DIRECTIONS.values() for m in models}))
@@ -80,6 +82,11 @@ OPTIONS = {
     "turn_loss": ("turn-weighted loss instead of plain MSE", MSE_MODELS),
     "mem_cmd": ("feed the indicator to the memory model", DONKEY_MODELS),
     "steer_only": ("train steering only; drive it with Fixed or Manual throttle", STEER_ONLY_MODELS),
+    # The MSE models only with --turn_loss, which the form can't express: CLI only there.
+    "upstream_loss": (
+        "upstream OpenBot code's loss (turn weight over throttle too), the default before 2026-11-29",
+        tuple(m for m in ALL_MODELS if m not in MSE_MODELS and m != "cil_mobile_fast_cat"),
+    ),
 }
 # Which of the flags above (and of the scripts' fixed flags) are augmentations.
 AUGMENTATIONS = ("flip_aug", "color_aug", "tilt_aug", "cmd_aug", "mem_aug")
@@ -456,10 +463,18 @@ def model_summary(name):
     if hit and hit[0] == stamp:
         return hit[1]
     header, data = read_log_csv(folder)
-    best = last = None
-    if data and "val_loss" in header:
-        vl = header.index("val_loss")
+    best = last = best_by = None
+    # best.tflite's epoch: the best val paper_metric (first of equal values, as the
+    # checkpoint callback); runs from before 2026-11-29 picked the lowest val loss.
+    if data and "val_paper_metric" in header:
+        best_by = "val_paper_metric"
+        vp = header.index(best_by)
+        best = dict(zip(header, max(data, key=lambda r: r[vp])))
+    elif data and "val_loss" in header:
+        best_by = "val_loss"
+        vl = header.index(best_by)
         best = dict(zip(header, min(data, key=lambda r: r[vl])))
+    if best:
         last = dict(zip(header, data[-1]))
     ckpt = os.path.join(folder, "checkpoints")
     s = {
@@ -468,6 +483,7 @@ def model_summary(name):
         **parse_model_name(name),
         "epochs": len(data),
         "best": best,
+        "best_by": best_by,
         "last": last,
         "tflite": sorted(f for f in os.listdir(ckpt) if f.endswith(".tflite")) if os.path.isdir(ckpt) else [],
         "has_manifest": os.path.isfile(os.path.join(folder, "data_manifest.txt")),
@@ -880,6 +896,7 @@ def train_options():
         "directions": out,
         "common": COMMON,
         "turn_floor": TURN_FLOOR,
+        "steer_tol": STEER_TOL,
         "sessions": [{"number": s["number"], "note": s["note"], "counts": s["counts"]} for s in sessions],
     }
 
@@ -921,6 +938,11 @@ def train_command(p):
         if floor <= 0:
             raise web.HTTPBadRequest(text="turn floor must be > 0")
         cmd += ["--turn_floor", f"{floor:g}"]
+    if p.get("steer_tol") not in (None, "") and float(p["steer_tol"]) != STEER_TOL:
+        tol = float(p["steer_tol"])
+        if tol <= 0:
+            raise web.HTTPBadRequest(text="steering tolerance must be > 0")
+        cmd += ["--steer_tol", f"{tol:g}"]
     for key, default in COMMON.items():
         value = p.get(key)
         if value in (None, ""):
@@ -1167,6 +1189,34 @@ async def api_model_publish(request):
     return ok({"name": target})
 
 
+# Deleted model folders go here, not away: hidden from the list (listdirs skips dot
+# names), and a wrong click is undone by moving the folder back. Empty it by hand.
+TRASH = os.path.join(models_dir, ".trash")
+
+
+async def api_model_delete(request):
+    name = request.match_info["name"]
+    folder = safe_join(models_dir, name)
+    if os.path.dirname(folder) != models_dir or not os.path.isdir(folder):
+        raise web.HTTPNotFound()
+    if any(
+        j["status"] in ("running", "queued") and j["meta"].get("model") == name
+        for j in jobs.jobs
+    ):
+        raise web.HTTPConflict(text=f"{name}: a job is training or checking it")
+    # Its published copies would keep reaching the phone with no folder to trace them to.
+    pubs = sorted(t for t, v in read_json(PUBLISHED, {}).items() if v.get("model") == name)
+    if pubs:
+        raise web.HTTPConflict(text=f"{name} is published as {', '.join(pubs)}: unpublish it first")
+    os.makedirs(TRASH, exist_ok=True)
+    dst = os.path.join(TRASH, name)
+    if os.path.exists(dst):
+        dst += time.strftime("_%Y%m%d-%H%M%S")
+    shutil.move(folder, dst)
+    _model_cache.pop(name, None)
+    return ok()
+
+
 async def api_unpublish(request):
     target = request.match_info["target"]
     path = safe_join(models_dir, target + ".tflite")
@@ -1308,6 +1358,7 @@ async def init_fwdbwd(app: web.Application):
     r.add_post("/fb/api/models/{name}/notes", api_model_notes)
     r.add_post("/fb/api/models/{name}/publish", api_model_publish)
     r.add_post("/fb/api/models/{name}/check", api_model_check)
+    r.add_post("/fb/api/models/{name}/delete", api_model_delete)
     r.add_post("/fb/api/published/{target}/delete", api_unpublish)
     r.add_get("/fb/api/runs", api_runs)
     r.add_post("/fb/api/runs/unpack", api_runs_unpack)

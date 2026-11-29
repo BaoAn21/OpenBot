@@ -54,7 +54,8 @@ def weighted_mse_angle(y_gt, y_pred):
     return angle_weight(y_gt) * mse_angle(y_gt, y_pred)
 
 
-# The constant in sq_weighted_mse_angle's weight, upstream's 0.05.
+# b in the turn weight: openbot_eq1's |steering| + b, and the constant in
+# sq_weighted_mse_angle's |angle + 0.05| (upstream's 0.05). --turn_floor changes it.
 TURN_FLOOR = 0.05
 
 
@@ -65,9 +66,10 @@ def to_left_right(y):
 
 
 def sq_weighted_mse_angle(y_true, y_pred):
-    # The official OpenBot loss, unchanged: the labels are turned back into (left,
-    # right) and upstream's code runs on them line for line, so the only difference
-    # from OpenBot is the Ackermann label. That includes upstream's own behaviour:
+    # --upstream_loss: upstream OpenBot's code, line for line, on labels turned back
+    # into (left, right); the default autopilot loss until 2026-11-29. It is not the
+    # paper's Eq. 1 (openbot_eq1): w^2 multiplies the throttle error too, so throttle
+    # barely trains on straight frames (w^2 = 0.0025). Upstream's own behaviour:
     # the weight |angle + 0.05| is slightly asymmetric, and mean_squared_error on the
     # 1-D angle tensor is the batch mean, so every sample gets the batch's average
     # angle error and only the (left, right) MSE term is weighted per sample.
@@ -82,7 +84,7 @@ def sq_weighted_mse_angle(y_true, y_pred):
 
 
 def turn_weighted(floor=TURN_FLOOR):
-    # --turn_floor: an experiment off the OpenBot baseline. sq_weighted_mse_angle with
+    # --upstream_loss with --turn_floor. sq_weighted_mse_angle with
     # the weight |angle| + floor instead of |angle + 0.05| (inside the abs, a large
     # floor would zero the weight at angle = -floor), so straights count more. The
     # default is sq_weighted_mse_angle itself.
@@ -100,6 +102,27 @@ def turn_weighted(floor=TURN_FLOOR):
         )
 
     loss.__name__ = f"sq_weighted_mse_angle_floor{floor:g}"
+    return loss
+
+
+def openbot_eq1(floor=TURN_FLOOR):
+    # The autopilot loss: Eq. 1 of the OpenBot paper (Appendix X-D) on our
+    # (steering, throttle) labels, L = w^2 * MSE(steering) + MSE(action), w = |s| + b.
+    # The turn weight multiplies only the steering error, against the label imbalance
+    # (most frames drive straight: "the stronger the steering angle, the more critical
+    # the maneuver"); the plain MSE over (steering, throttle) is unweighted, so throttle
+    # is learned on every frame ("to ensure that throttle is learned as well").
+    # Per sample. |s| + b rather than the paper's printed (s + b), so a left turn counts
+    # as much as the same right turn. b is floor (--turn_floor, default 0.05).
+    def loss(y_true, y_pred):
+        ds = angle(y_true) - angle(y_pred)
+        dt = throttle(y_true) - throttle(y_pred)
+        w = tf.math.abs(angle(y_true)) + floor
+        return tf.math.square(w) * tf.math.square(ds) + 0.5 * (
+            tf.math.square(ds) + tf.math.square(dt)
+        )
+
+    loss.__name__ = "openbot_eq1" if floor == TURN_FLOOR else f"openbot_eq1_floor{floor:g}"
     return loss
 
 

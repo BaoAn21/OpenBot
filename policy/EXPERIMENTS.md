@@ -5,7 +5,7 @@ Running log of the datasets, trained models and results, kept for the thesis.
 versioned record of what is in them. Add an entry for every new run (template at the
 bottom) and keep the old ones: negative results are results too.
 
-Last updated: 2026-10-25.
+Last updated: 2026-11-29.
 
 ## Setup in short
 
@@ -18,8 +18,18 @@ Last updated: 2026-10-25.
   (`make_forward_only.py`, commit `304689f3`).
 - **Loss history:** before 2026-10-04 the autopilot models used the older loss, which folded
   throttle into the weight (`command_weight`). From commit `e03f2c11` on they use
-  `losses.sq_weighted_mse_angle`. `donkey_memory` uses plain MSE unless trained with `--turn_loss` (`_turnloss` in the name). **Loss values are
-  not comparable across these groups; compare models by their metrics.**
+  a per-sample turn-weighted loss; from 2026-11-21 upstream OpenBot's code loss,
+  `losses.sq_weighted_mse_angle` (turn weight over throttle too). **From 2026-11-29 the
+  default is the OpenBot paper's Eq. 1 on our labels, `losses.openbot_eq1`**: turn weight on
+  the steering error only, plain MSE on (steering, throttle) so throttle trains on every
+  frame (`--upstream_loss` gives the 11-21 loss back, folder `_upstreamloss`).
+  `donkey_memory` uses plain MSE unless trained with `--turn_loss` (`_turnloss` in the name).
+  **Loss values are not comparable across these groups; compare models by their metrics.**
+- **Checkpoint choice:** from 2026-11-29 `best.tflite` is the epoch with the best
+  `val_paper_metric`, the average of the angle (steering within `--steer_tol`, default 0.1)
+  and direction metrics, as the paper picks its checkpoints; early stopping follows it too.
+  Earlier runs' `best.tflite` is the lowest val loss, which new runs save as
+  `best-valloss.tflite`.
 
 ## Datasets
 

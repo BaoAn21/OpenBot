@@ -45,13 +45,30 @@ def checkpoint_best_train_cb(checkpoint_path, steps_per_epoch=-1, num_epochs=10)
 
 
 def checkpoint_best_val_cb(checkpoint_path, steps_per_epoch=-1, num_epochs=10):
+    # best.tflite: the paper's choice, the best average of the val angle and direction
+    # metrics (metrics.paper_metric). mode must be "max": "auto" minimises any metric
+    # without "acc" in its name. Ties keep the earliest epoch.
     checkpoint_callback = tf.keras.callbacks.ModelCheckpoint(
         filepath=os.path.join(checkpoint_path, "cp-best-val.ckpt"),
+        monitor="val_paper_metric",
+        verbose=0,
+        save_best_only=True,
+        save_weights_only=False,
+        mode="max",
+        save_freq="epoch" if steps_per_epoch < 0 else int(num_epochs * steps_per_epoch),
+    )
+    return checkpoint_callback
+
+
+def checkpoint_best_valloss_cb(checkpoint_path, steps_per_epoch=-1, num_epochs=10):
+    # best-valloss.tflite: the lowest val loss, best.tflite's choice until 2026-11-29.
+    checkpoint_callback = tf.keras.callbacks.ModelCheckpoint(
+        filepath=os.path.join(checkpoint_path, "cp-best-valloss.ckpt"),
         monitor="val_loss",
         verbose=0,
         save_best_only=True,
         save_weights_only=False,
-        mode="auto",
+        mode="min",
         save_freq="epoch" if steps_per_epoch < 0 else int(num_epochs * steps_per_epoch),
     )
     return checkpoint_callback
@@ -79,12 +96,13 @@ def logger_cb(log_path, append=False):
 
 
 def early_stopping_cb(patience=20):
+    # Follows best.tflite's metric, so it can't stop before that peaks.
     early_stopping_callback = tf.keras.callbacks.EarlyStopping(
-        monitor="val_loss",
+        monitor="val_paper_metric",
         min_delta=0,
         patience=patience,
         verbose=1,  # prints "Epoch N: early stopping"
-        mode="auto",
+        mode="max",
         baseline=None,
         restore_best_weights=False,
     )

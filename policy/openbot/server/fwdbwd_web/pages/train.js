@@ -21,7 +21,7 @@ function form(opts, onQueued) {
     sessions: new Set(JSON.parse(localStorage.getItem('fb.sessions') || '[]')),
     model: null,
     options: new Set(),
-    mem_len: 3, seq_offsets: '0,3,6', turn_floor: opts.turn_floor,
+    mem_len: 3, seq_offsets: '0,3,6', turn_floor: opts.turn_floor, steer_tol: opts.steer_tol,
     ...opts.common,
     run_name: '', resume: false,
   };
@@ -32,7 +32,7 @@ function form(opts, onQueued) {
   const payload = () => ({
     direction: st.direction, model: st.model, sessions: [...st.sessions],
     options: [...st.options], mem_len: st.mem_len, seq_offsets: st.seq_offsets,
-    turn_floor: turnFloorOn() ? st.turn_floor : null,
+    turn_floor: turnFloorOn() ? st.turn_floor : null, steer_tol: st.steer_tol,
     num_epochs: st.num_epochs, early_stop: st.early_stop, batch_size: st.batch_size, learning_rate: st.learning_rate,
     run_name: st.run_name, resume: st.resume,
   });
@@ -119,13 +119,14 @@ function form(opts, onQueued) {
       Object.entries(m.options).some(([k]) => !m.augmentations.includes(k)) ? h('h3', {}, 'Options') : null,
       optionChecks(Object.entries(m.options).filter(([k]) => !m.augmentations.includes(k))),
       turnFloorOn() ? h('div', { class: 'field' }, h('label', {}, 'Turn floor'), h('div', { class: 'row' }, num('turn_floor', 0.05),
-        h('span', { class: 'muted' }, `${opts.turn_floor} = OpenBot's loss as is; other values: weight |angle| + floor, straights count more (experiment)`))) : null,
+        h('span', { class: 'muted' }, `b in the steering weight |steering| + b (default ${opts.turn_floor}); larger counts straights more`))) : null,
       m.memory ? h('div', { class: 'field' }, h('label', {}, 'Memory length'), num('mem_len')) : null,
       m.seq ? h('div', { class: 'field' }, h('label', {}, 'Frame offsets'),
         h('input', { type: 'text', value: st.seq_offsets, onchange: (e) => { st.seq_offsets = e.target.value; schedulePreview(); } })) : null,
       h('details', {}, h('summary', {}, 'Epochs, early stop, batch, learning rate, run name'),
         h('div', { class: 'field' }, h('label', {}, 'Max epochs'), num('num_epochs')),
-        h('div', { class: 'field' }, h('label', {}, 'Early stop'), h('div', { class: 'row' }, num('early_stop'), h('span', { class: 'muted' }, 'epochs without a better val loss (0 = off)'))),
+        h('div', { class: 'field' }, h('label', {}, 'Early stop'), h('div', { class: 'row' }, num('early_stop'), h('span', { class: 'muted' }, 'epochs without a better val metric (0 = off)'))),
+        h('div', { class: 'field' }, h('label', {}, 'Steering tolerance'), h('div', { class: 'row' }, num('steer_tol', 0.05), h('span', { class: 'muted' }, `angle/direction metrics, which pick best.tflite (paper ${opts.steer_tol}); doesn't change training`))),
         h('div', { class: 'field' }, h('label', {}, 'Batch size'), num('batch_size')),
         h('div', { class: 'field' }, h('label', {}, 'Learning rate'), num('learning_rate', 0.0001)),
         h('div', { class: 'field' }, h('label', {}, 'Run name'),
@@ -165,7 +166,7 @@ function livePanel(job) {
       h('span', { class: 'dim' }, p ? `epoch ${p.epochs} / ${max}` : 'building records / starting…'),
       h('span', { class: 'muted' }, fmtS(el)),
       p && p.epochs ? h('span', { class: 'muted' }, `≈ ${fmtS(el / p.epochs)} per epoch`) : null,
-      p && p.best ? h('span', { class: 'tag good' }, `best val loss ${fmt(p.best.val_loss)} @ epoch ${p.best.epoch + 1}`) : null,
+      p && p.best ? h('span', { class: 'tag good' }, p.best_by === 'val_paper_metric' ? `best val metric ${(100 * p.best.val_paper_metric).toFixed(1)}% @ epoch ${p.best.epoch + 1}` : `best val loss ${fmt(p.best.val_loss)} @ epoch ${p.best.epoch + 1}`) : null,
       j.meta.model ? h('a', { href: `#/model?name=${encodeURIComponent(j.meta.model)}` }, 'model →') : null);
     if (j.meta.model && p && p.epochs !== lastEpochs && p.epochs > 0) {
       lastEpochs = p.epochs;
