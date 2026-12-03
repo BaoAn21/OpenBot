@@ -229,8 +229,5 @@ state kept between calls. Every exported model is checked automatically against 
 model on real test frames, by feeding them one after another as the phone does and
 verifying that the outputs agree and that nothing carries over between calls.
 
-On the phone, every camera frame is stored in a short frame history, independently of how
-long inference takes. When the model runs, the frames whose ages are closest to those used
-in training (0, about 100 and about 200 ms) are taken from this history, so that the model
-sees the same temporal spacing as in training even when the inference rate is lower than
-the camera's frame rate.
+On the phone, the three frames are taken from a history of recent camera frames at the ages
+used in training, independently of the inference rate (@sec:app-seq).

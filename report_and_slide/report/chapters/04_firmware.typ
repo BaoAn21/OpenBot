@@ -155,7 +155,8 @@ at the top of the program and have to be measured again for a different car, ser
 == Status display <sec:fw-display>
 The board's built-in 320 × 170 pixel display faces backwards from the rear of the car
 (@fig:car-rear) and replaces the turn-signal LEDs of OpenBot's robot body. Because the
-board is mounted upside down, the image is rotated by 180°. The display has four elements:
+board is mounted upside down, the image is rotated by 180°. The display has four elements
+(@fig:display-states):
 
 - *Turn signals.* At each edge, three amber chevrons light up one after another, from the
   centre outwards, like a sequential turn signal on a car: each chevron lights 140 ms
@@ -174,7 +175,18 @@ firmware keeps the last drawn value of each element and redraws only the element
 value has changed, at most every 20 ms. This is fast enough for the 140 ms steps of the
 turn-signal animation.
 
-TODO: close-up photo of the display showing a turn signal and the reverse badge.
+#figure(
+  grid(
+    columns: 3,
+    gutter: 6pt,
+    image("../figures/signal_left.jpg"),
+    image("../figures/signal_right.jpg"),
+    image("../figures/reverse_signal.jpg"),
+    [(a) Left turn signal], [(b) Right turn signal], [(c) Reverse light],
+  ),
+  caption: [The status display seen from behind the car. The steering and throttle bars
+    are at zero and the link status shows _PHONE_.],
+) <fig:display-states>
 
 == Building and flashing <sec:fw-build>
 The firmware is built and flashed with `arduino-cli` and version 3.3 of the ESP32 Arduino

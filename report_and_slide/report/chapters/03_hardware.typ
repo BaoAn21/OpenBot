@@ -105,7 +105,7 @@ A LilyGO T-Display-S3 (@fig:tdisplay), an ESP32-S3 development board with a buil
 1.9-inch display, connects the phone to the actuators. The phone powers the board and
 exchanges serial messages with it over a single USB-C cable. The board generates the PWM
 signals for the ESC (GPIO 1) and the steering servo (GPIO 10), while the drive battery
-powers the ESC and, through its BEC, the servo; all grounds are shared. The display
+powers the ESC and, through its BEC, the servo; all grounds are shared (@fig:wiring). The display
 faces backwards and acts as the car's turn signals and reverse light (@fig:car-rear).
 
 #figure(
@@ -126,7 +126,13 @@ faces backwards and acts as the car's turn signals and reverse light (@fig:car-r
     USB-C cable.],
 ) <fig:car-rear>
 
-TODO: wiring diagram (phone → T-Display-S3 → ESC / servo, battery → ESC).
+#figure(
+  image("../figures/wiring.png", width: 90%),
+  caption: [Wiring of the control electronics. The phone powers the T-Display-S3 (labelled
+    ESP32) and exchanges serial messages with it over USB-C. GPIO 1 carries the throttle
+    signal to the ESC and GPIO 10 the steering signal to the servo. The battery powers the
+    ESC, whose 6 V BEC output powers the servo, and all grounds are connected.],
+) <fig:wiring>
 
 #figure(
   table(
