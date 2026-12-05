@@ -24,16 +24,33 @@
     experience they have shared with me during my study.
   ],
   abstract: [
-    _Motivation._ TODO: why a learned autopilot on a low-cost car, and what was
-    missing from the Part 2 OpenCV approach.
+    _Motivation._ Research platforms for autonomous driving rely on expensive sensors 
+    and  onboard computers, which puts them out of reach of most students
+    and small laboratories. A smartphone, by contrast, combines a good camera, IMU
+    and a processor that can run neural networks in real time, and a
+    radio-controlled (RC) car provides good vehicle at low cost, making autopilot testing
+    and research safer and quicker
+    In the previous part of this project, I tried using traditional Computer Vision technique
+    to achieve autopilot, however, this technique is sensitive with envinronment, slightly changing
+    in lightning condition or small change in obstacle easily break the algorithm, and the code
+    need continuous tuning and fixing. In order to fix that, this thesis will research about 
+    Deep Learning approach, which can learn generalize
 
-    _Proposed approach._ TODO: OpenBot on an Ackermann RC car (phone + ESP32-S3), with a
-    memory-based driving model integrated into its training pipeline and app.
+    _Proposed approach._ Based on the open-source OpenBot platform. I will using it idea of
+    immitation learning and comparison between single frame model vs sequence model.
 
-    _Methodology._ TODO: data collection, models compared, training choices, evaluation
-    on the track.
+    _Methodology._ Driving data were recorded on an indoor track:
+    Two end-to-end policies are trained by imitation learning and compared:
+    OpenBot's single-frame network CIL-Mobile-Fast, and a recurrent model adapted from
+    DonkeyCar that sees a short sequence of frames and was extended with a command input.
+    Both are trained with OpenBot's turn-weighted loss, converted to TensorFlow Lite and run
+    on the phone. They are evaluated offline on held-out recordings and in closed loop on
+    the track, following OpenBot's evaluation protocol of six segments per trial over
+    three trials, by success rate, distance driven, boundary crossings and inference speed.
 
-    _Results._ TODO: main measured result.
+    _Results._ TODO: closed-loop success rate and distance of the two policies, which
+    model performed better and on which manoeuvres, inference speed on the phone, and the
+    main limitation observed (e.g. sensitivity to lighting or the reverse manoeuvre).
   ],
   keywords: ("smartphone", "RC car", "imitation learning", "OpenBot", "autopilot", "TFLite", "ESP32"),
   abbreviations: (

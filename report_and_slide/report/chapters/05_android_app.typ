@@ -145,26 +145,30 @@ visible while driving.
 
 === Autopilot Session screen <sec:app-session>
 The Autopilot Session screen (@fig:app-screens (b)) runs a complete autonomous run on a
-track that is driven in both directions. Two models are selected on it, one for driving
-forward and one for driving backward. Both are loaded when the screen opens, so that
-switching between them is immediate, but only the active one is evaluated on each camera
-frame. The active model is chosen by the indicator: in the reverse state the backward model
-drives, otherwise the forward model. The indicator can be changed with the on-screen
-direction button, with the gamepad or from a remote controller, and its value is also the
-command input of the active model, exactly as it was logged during data collection.
+track that is driven in both directions. It works as follows:
+- *Two models.* One model is selected for driving forward and one for driving backward.
+  Both are loaded when the screen opens, so that switching between them is immediate,
+  but only the active one is evaluated on each camera frame.
+- *Direction by indicator.* The active model is chosen by the indicator: in the reverse
+  state the backward model drives, otherwise the forward model. The indicator can be
+  changed with the on-screen direction button, with the gamepad or from a remote
+  controller, and its value is also the command input of the active model, exactly as it
+  was logged during data collection.
+- *Change of direction.* On every change of direction the car stops for 0.5 s before the
+  other model takes over.
+- *Throttle sign.* The throttle is constrained to be non-negative when driving forward
+  and non-positive when driving backward. This is necessary because some models have a
+  linear throttle output, and with the ESC in forward/reverse mode a small throttle of
+  the wrong sign would reverse the car in the middle of a run. The direction is therefore
+  decided by the indicator, and the model only decides the speed.
 
-On every change of direction the car stops for 0.5 s before the other model takes over.
-The throttle is then constrained to be non-negative when driving forward and non-positive
-when driving backward. This is necessary because some models have a linear throttle
-output, and with the ESC in forward/reverse mode a small throttle of the wrong sign would
-reverse the car in the middle of a run. The direction is therefore decided by the
-indicator, and the model only decides the speed.
+Three throttle modes can be selected:
+- *Model.* The model controls both the steering and the throttle.
+- *Fixed.* Every model drives at the same constant speed, adjustable from the gamepad,
+  so that runs with different models compare their steering alone.
+- *Manual.* The person holding the gamepad controls the throttle while the model steers.
 
-Three throttle modes can be selected. In the _model_ mode, the model controls both the
-steering and the throttle. In the _fixed_ mode, every model drives at the same constant
-speed, adjustable from the gamepad, so that runs with different models compare their
-steering alone. In the _manual_ mode, the person holding the gamepad controls the throttle
-while the model steers. In every mode, moving the gamepad's steering stick while the
+In every mode, moving the gamepad's steering stick while the
 autopilot is active hands control to the person; the models resume driving 0.3 s after the
 stick has returned to the centre.
 

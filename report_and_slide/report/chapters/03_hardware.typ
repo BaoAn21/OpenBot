@@ -1,7 +1,7 @@
 = Hardware Platform <ch:hardware>
 
-This chapter describes the vehicle used throughout this thesis: an off-the-shelf RC car
-whose stock electronics were partly replaced so that it can be driven by a smartphone.
+This chapter describes the vehicle used throughout this thesis: a RC car
+whose original electronics were partly replaced so that it can be driven by a smartphone.
 @sec:base-car introduces the base vehicle, @sec:mods the modifications made to it, and
 @sec:electronics the control electronics and their wiring. The firmware running on the
 microcontroller is described separately in @ch:firmware.
@@ -14,41 +14,43 @@ microcontroller is described separately in @ch:firmware.
     image("../figures/car_rear.jpg"),
     [(a) Front view], [(b) Top rear three-quarter view],
   ),
-  caption: [The modified RC car with the smartphone, the microcontroller and its display
-    mounted on the 3D-printed plate.],
+  caption: [The final RC car],
 ) <fig:car>
 
 == Base vehicle <sec:base-car>
 The platform is a WLtoys 144001 (@fig:wltoys), a 1:14-scale four-wheel-drive RC car with
-a brushed DC motor and Ackermann steering. It was chosen because it is inexpensive,
-widely available with spare parts, and, unlike the differential-drive robots OpenBot was
-designed for, steers like a full-size car. In its stock configuration, however, the car
+a brushed DC motor and Ackermann steering. The original car
 is controlled only by its 2.4 GHz handheld transmitter through an integrated receiver
-board, which offers no interface for an external controller. The drive and steering
-electronics were therefore modified as described below.
+board, which offers no interface for an external controller. Also a 5-wire servo can not
+intefere with external signal
 
 #figure(
   image("../figures/wltoys_car.jpg", width: 50%),
-  caption: [The WLtoys 144001 in its stock configuration (manufacturer's product photo).],
+  caption: [The WLtoys 144001.],
 ) <fig:wltoys>
 
 == Modifications <sec:mods>
 
 === Electronic speed controller
-The stock receiver/ESC board was replaced by a standalone brushed ESC (AJL 6860, 60 A,
-@fig:esc-servo a), which accepts the standard 50 Hz RC servo signal (1000–2000 µs,
-1500 µs = neutral) and can therefore be driven directly by a microcontroller pin. The
-ESC is set to forward/reverse mode so that the car can reverse without a braking step,
-and its built-in battery eliminator circuit (BEC, 6 V / 3 A) powers the steering servo.
+The stock receiver/ESC board was replaced by a standalone brushed ESC 
+, which accepts the standard 50 Hz RC servo signal (1000–2000 µs,
+1500 µs = neutral) and can therefore be driven directly by a microcontroller pin. 
+It has 2 wires to power motor, 2 wires for battery connection, a built-in BEC for 6V 
+power supply, which could be used to power steering servo, a power switch and signal wire, which
+will connect to micro controller.
+It supports Nipo and NiMH battery
+It has 3 modes : F/B/R means foward, brake and reverse, when apply reverse signal, it will brake
+first, then apply reverse later
+F/B which is foward and brake(no reversing)
+F/R this is the mode this project uses, normal foward and reverse drive
+
 
 === Steering
 On the stock car the steering servo is driven directly by the receiver board, so it
 does not accept a standard servo signal and had to be replaced together with that
-board. It was replaced by an MG996R (@fig:esc-servo b), a standard three-wire
-metal-gear servo that is controlled by the same 50 Hz pulse signal as the ESC. Because
-the servo arm rarely sits exactly centred on its spline, the pulse widths for the
-centre and the two steering limits were measured on the car (1320 µs centre, 1550 µs
-and 1080 µs at the left and right stops) and are set in the firmware.
+board. It was replaced by a 3-wire servo (@fig:esc-servo b), a standard three-wire
+metal-gear servo that is controlled by the same 50 Hz pulse signal as the ESC. The
+servo need some calibration first on the car
 
 #figure(
   grid(
@@ -57,20 +59,23 @@ and 1080 µs at the left and right stops) and are set in the firmware.
     align: horizon,
     image("../figures/esc_brushed.jpg", height: 4.2cm),
     image("../figures/servo_RC.jpg", height: 4.2cm),
-    [(a) Brushed ESC], [(b) MG996R steering servo],
+    [(a) Brushed ESC], [(b)Steering servo],
   ),
-  caption: [Replacement drive and steering actuators (product photos).],
+  caption: [ESC and steering servo.],
 ) <fig:esc-servo>
 
 === 3D-printed parts
-The car's body shell was removed and replaced by a flat 3D-printed plate that carries
-all added components (@fig:assembly). The plate is fastened to the chassis at the
-original body mounts through a front and a rear adapter, so that the car itself
-needed no further modification. On the plate sit a base for the phone clamp, which
-holds the phone upright at the front so that its camera looks along the direction of
-travel, and an inclined stand for the microcontroller, which tilts its display towards
-the rear of the car. The microcontroller is enclosed in a two-part case. The individual
-parts are shown in @fig:printed-parts.
+The car's body shell was removed and replaced by 3D-printed parts that carry all added
+components (@fig:assembly). The individual parts are shown in @fig:printed-parts:
+- *Mounting plate.* A flat plate that replaces the body shell and on which all other
+  parts sit.
+- *Front and rear adapters.* They fasten the plate to the chassis at the original body
+  mounts, so that the car itself needed no further modification.
+- *Phone clamp base.* It carries the phone clamp, which holds the phone upright at the
+  front so that its camera looks along the direction of travel.
+- *Display stand.* An inclined stand for the microcontroller, which tilts its display
+  towards the rear of the car.
+- *Case.* A two-part case that encloses the microcontroller.
 
 #figure(
   grid(
@@ -141,7 +146,7 @@ faces backwards and acts as the car's turn signals and reverse light (@fig:car-r
     table.header([*Part*], [*Role*], [*Cost*]),
     [WLtoys 144001 (brushed)], [Chassis, drive motor, battery], [TODO],
     [AJL 6860 brushed ESC], [Drive motor control, BEC for the servo], [TODO],
-    [MG996R servo], [Steering], [TODO],
+    [Servo], [Steering], [TODO],
     [LilyGO T-Display-S3], [PWM generation, turn-signal display], [TODO],
     [3D-printed parts], [Mounting plate, adapters, phone clamp base, display stand, case], [TODO],
     [Android phone], [Camera, inference, logging], [—],

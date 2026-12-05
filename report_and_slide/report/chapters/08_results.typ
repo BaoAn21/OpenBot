@@ -7,11 +7,15 @@ adapted to the track and manoeuvres of this work.
 
 == Offline evaluation <sec:offline-eval>
 Each model is first evaluated on the test split of the dataset (@ch:dataset), which
-contains only recordings that were not used for training. In addition to the mean absolute
-error of the steering and throttle, two metrics proposed by OpenBot @muller2021openbot are
-reported. The first is the fraction of frames whose predicted steering is within 0.1 of
-the target steering. The second, less strict, is the fraction of frames whose predicted
-steering has the same direction as the target. OpenBot reports that these metrics are more
+contains only recordings that were not used for training. Three metrics are reported, the
+last two of which were proposed by OpenBot @muller2021openbot:
+- *Mean absolute error.* The mean absolute error of the normalised steering and throttle.
+- *Steering within 0.1.* The fraction of frames whose predicted steering is within 0.1 of
+  the target steering.
+- *Steering direction.* The fraction of frames whose predicted steering has the same
+  direction as the target, a less strict criterion than the previous one.
+
+OpenBot reports that these metrics are more
 reliable than the validation loss, but that their correlation with the final driving
 performance is still weak @muller2021openbot. Offline results are therefore reported for
 completeness, and the comparison of the models rests on the closed-loop evaluation of

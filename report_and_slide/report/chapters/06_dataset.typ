@@ -18,12 +18,15 @@ conditions.
 ) <fig:track>
 
 == Driving task
-The car is trained to perform the manoeuvres shown in @fig:track-paths. When driving
-forward, it follows the corridor between the wall and the central block in either
-direction, or turns right into one of the two side branches. When driving backward, it
-reverses out of a side branch into the corridor. The manoeuvre at a junction is selected
-by the high-level command given to the model: 0 to continue straight, 1 to turn right, and
-2 while reversing. Forward and backward driving are handled by two separate models.
+The car is trained to perform the manoeuvres shown in @fig:track-paths:
+- *Corridor following.* Driving forward along the corridor between the wall and the
+  central block, in either direction.
+- *Right turn.* Driving forward and turning right into one of the two side branches.
+- *Reversing.* Driving backward out of a side branch into the corridor.
+
+The manoeuvre at a junction is selected by the high-level command given to the model: 0 to
+continue straight, 1 to turn right, and 2 while reversing. Forward and backward driving
+are handled by two separate models.
 
 #figure(
   placement: auto,
@@ -32,10 +35,9 @@ by the high-level command given to the model: 0 to continue straight, 1 to turn 
     gutter: 16pt,
     image("../figures/forward_diagram.png"),
     image("../figures/backward_diagram.png"),
-    [(a) Forward manoeuvres], [(b) Backward manoeuvres],
+    [(a) Forward path], [(b) Backward path],
   ),
-  caption: [Paths driven on the track. Black lines mark the track boundaries and the
-    rectangle is the central block; arrows show the direction of travel.],
+  caption: [Paths driven on the track.],
 ) <fig:track-paths>
 
 TODO: track dimensions (lane width, total length).
@@ -116,25 +118,37 @@ states that the model itself visits, labelled with the person's corrections.
 
 When logging is enabled on the Autopilot Session screen, the run is saved in the same
 format as the data logger's recordings, with one additional file, `autopilotLog.txt`. It
-contains one row per processed frame with the frame number, who drove that frame (the
-model, the person, or the pause after a change of direction), the direction, the name of
-the active model, the model's prediction, the command that was actually sent to the car
-and the inference time. The run is uploaded to the training computer like any other
+contains one row per processed frame with the following fields:
+- *Frame number.* The number of the camera frame.
+- *Driver.* Who drove the frame: the model, the person, or the pause after a change of
+  direction.
+- *Direction.* Forward or backward.
+- *Model.* The name of the active model.
+- *Prediction.* The steering and throttle predicted by the model.
+- *Sent command.* The command that was actually sent to the car.
+- *Inference time.* The time the model needed for the frame.
+
+The run is uploaded to the training computer like any other
 recording.
 
 Only the frames driven by the person are useful as training data. They are extracted from
 the run by a script, which can also be started from the _Autopilot runs_ page of the web
 application, where each takeover is shown in the playback of the run (@fig:web-takeover).
-The script selects the frames marked as
-driven by the person and groups them into takeovers. From each takeover it removes the
-first 0.3 s, during which the person is still reacting and the car is still following the
-model's last command, and the last 0.3 s before the stick is released, while the stick is
-returning to the centre. Takeovers in which the person drove against the current direction,
-for example reversing during a forward run to free the car from an obstacle, are discarded
-entirely, since they do not show how the track should be driven. The control log of the
-new recording is written from `autopilotLog.txt` rather than taken from the phone's own
-control log, because the latter also contains the model's commands and its timestamps can
-lag behind the frames. The result is a normal recording that enters the same processing
+The script works in five steps:
++ *Selection.* It selects the frames marked as driven by the person and groups them into
+  takeovers.
++ *Start trim.* It removes the first 0.3 s of each takeover, during which the person is
+  still reacting and the car is still following the model's last command.
++ *End trim.* It removes the last 0.3 s before the stick is released, while the stick is
+  returning to the centre.
++ *Direction check.* Takeovers in which the person drove against the current direction,
+  for example reversing during a forward run to free the car from an obstacle, are
+  discarded entirely, since they do not show how the track should be driven.
++ *Control log.* The control log of the new recording is written from
+  `autopilotLog.txt` rather than taken from the phone's own control log, because the
+  latter also contains the model's commands and its timestamps can lag behind the frames.
+
+The result is a normal recording that enters the same processing
 as all other data (@sec:data-processing).
 
 === Dataset size
@@ -169,12 +183,16 @@ they hold the steering and the throttle respectively.
 ) <fig:labels-raw>
 
 === Forward and backward data
-Each recording is then split by the sign of the throttle. Contiguous runs with positive
-throttle form the forward data, and all frames with negative throttle form the backward
-data, whose command is set to 2. Frames with zero throttle, which occur while the ESC
-switches between forward and reverse, are discarded. A forward run is also split wherever
-two consecutive frames are more than 0.5 s apart. Finally, steering and throttle are
-divided by 255, which gives training targets in $[-1, 1]$ (@fig:labels-processed).
+Each recording is then split by the sign of the throttle and normalised in five steps:
++ *Forward data.* Contiguous runs with positive throttle form the forward data.
++ *Backward data.* All frames with negative throttle form the backward data, whose
+  command is set to 2.
++ *Zero throttle.* Frames with zero throttle, which occur while the ESC switches between
+  forward and reverse, are discarded.
++ *Gaps.* A forward run is also split wherever two consecutive frames are more than
+  0.5 s apart.
++ *Normalisation.* Steering and throttle are divided by 255, which gives training targets
+  in $[-1, 1]$ (@fig:labels-processed).
 
 #figure(
   image("../figures/dataset_processed_with_images.png", width: 100%),
@@ -189,13 +207,20 @@ example the date, the lighting and the kind of driving. Since every session is s
 separately, each training run can select the sessions it uses, and trial recordings can be
 kept out of the final models without deleting them.
 
-Within each session, 20% of the recordings are chosen at random and held out as test data;
-the remaining 80% form the training data. The forward and backward parts of a recording
-always go to the same set. The split is made per recording rather than per frame: two
-consecutive frames are almost identical, so a per-frame split would place a near-copy of
-nearly every test frame in the training set, and the test metrics would overestimate how
-well the model generalises. The random choice uses a fixed seed, so that a preview of the
-split and the actual split select the same recordings. Because recordings differ in length,
+Within each session, the recordings are divided into training and test data according to
+the following rules:
+- *Test share.* 20% of the recordings are chosen at random and held out as test data; the
+  remaining 80% form the training data.
+- *Per recording.* The split is made per recording rather than per frame: two
+  consecutive frames are almost identical, so a per-frame split would place a near-copy
+  of nearly every test frame in the training set, and the test metrics would
+  overestimate how well the model generalises.
+- *Directions together.* The forward and backward parts of a recording always go to the
+  same set.
+- *Fixed seed.* The random choice uses a fixed seed, so that a preview of the split and
+  the actual split select the same recordings.
+
+Because recordings differ in length,
 the share of test frames is close to, but not exactly, 20%; the resulting numbers of frames
 are given in @tab:dataset-size.
 

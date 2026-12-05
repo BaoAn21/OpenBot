@@ -93,3 +93,24 @@
     node((2, 4), text(size: 7pt)[raw $c$], fill: white, inset: 1.5pt),
   )
 }
+
+// PilotNet (Chapter 2): normalisation, five convs, three FC layers, one output 1/r.
+#let pilotnet-arch = {
+  set text(size: 8pt)
+  diagram(
+    spacing: (6mm, 6mm),
+    blk((0, 0), [Image (YUV)\ $66 times 200 times 3$], c-img),
+    blk((1, 0), [Normalisation\ (fixed)], c-img),
+    blk((2, 0), [3 conv $5 times 5$\ stride 2\ 24, 36, 48], c-img),
+    blk((3, 0), [2 conv $3 times 3$\ stride 1\ 64, 64], c-img),
+    blk((4, 0), [FC 100\ FC 50\ FC 10], c-head),
+    blk((5, 0), [FC 1], c-head),
+    node((6, 0), [$1 \/ r$]),
+    edge((0, 0), (1, 0), arr),
+    edge((1, 0), (2, 0), arr),
+    edge((2, 0), (3, 0), arr),
+    edge((3, 0), (4, 0), arr),
+    edge((4, 0), (5, 0), arr),
+    edge((5, 0), (6, 0), arr),
+  )
+}

@@ -1,10 +1,17 @@
 = Firmware <ch:firmware>
 
 The firmware runs on the LilyGO T-Display-S3 (@sec:electronics) and connects the phone to
-the car's actuators. It has four tasks: it receives commands from the phone over the serial
-link, converts them into the pulse signals expected by the steering servo and the ESC,
-stops the car when the link to the phone is lost, and shows the car's state on the
-rear-facing display. It is written in C++ for the Arduino core of the ESP32 and is
+the car's actuators. It has four tasks:
+- *Command reception.* It receives commands from the phone over the serial link
+  (@sec:fw-protocol).
+- *Actuator control.* It converts them into the pulse signals expected by the steering
+  servo and the ESC (@sec:fw-actuators).
+- *Failsafe.* It stops the car when the link to the phone is lost, detected by missing
+  heartbeat messages.
+- *Status display.* It shows the car's state on the rear-facing display
+  (@sec:fw-display).
+
+It is written in C++ for the Arduino core of the ESP32 and is
 separate from OpenBot's own firmware, which supports OpenBot's robot bodies on an Arduino
 Nano or an ESP32 and interprets drive commands as left and right wheel speeds.
 
@@ -189,7 +196,12 @@ turn-signal animation.
 ) <fig:display-states>
 
 == Building and flashing <sec:fw-build>
-The firmware is built and flashed with `arduino-cli` and version 3.3 of the ESP32 Arduino
-core, using the "GFX Library for Arduino" for the display. The board must be configured with USB CDC
-enabled at boot, so that the serial port is provided on the USB-C connector to which the
-phone is attached; without it, the phone cannot communicate with the board.
+The firmware is built and flashed from the command line with `arduino-cli`. The build
+requires the following:
+- *Arduino core.* Version 3.3 of the ESP32 Arduino core.
+- *Display library.* The "GFX Library for Arduino", which drives the built-in display.
+- *USB CDC on boot.* The board must be configured with USB CDC enabled at boot, so that
+  the serial port is provided on the USB-C connector to which the phone is attached;
+  without it, the phone cannot communicate with the board.
+- *Memory settings.* The board is configured for its 16 MB of flash memory and its octal
+  PSRAM, with a partition scheme that reserves 3 MB for the program.

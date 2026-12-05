@@ -10,22 +10,6 @@ was extended in this work with a high-level command input and trained with OpenB
 turn-weighted loss. Both models are trained separately for forward and for backward
 driving, on the corresponding parts of the dataset described in @ch:dataset.
 
-== Problem formulation <sec:formulation>
-A driving policy $pi$ maps the camera view and a high-level command to a control command:
-
-$ (hat(s)_t, hat(t)_t) = pi(bold(I)_t, c_t), $
-
-where $bold(I)_t$ is the camera image at time $t$, $c_t in {-1, 0, 1, 2}$ is the command
-(left, straight, right, reverse), and $hat(s)_t$, $hat(t)_t$ are the predicted steering
-and throttle, normalised to $[-1, 1]$ as described in @ch:dataset. The images are RGB
-frames of $256 times 96$ pixels, as stored by the data logger. The policy is trained by
-behavioural cloning: its parameters are chosen to minimise a loss between its predictions
-and the commands of the human driver over the recorded frames.
-
-For the recurrent model, $bold(I)_t$ is replaced by a sequence of $K = 3$ frames,
-$(bold(I)_(t-6), bold(I)_(t-3), bold(I)_t)$. Consecutive frames are about 33 ms apart, so
-the sequence spans about 200 ms of driving.
-
 == Single-frame model: CIL-Mobile-Fast <sec:cil>
 CIL-Mobile-Fast is OpenBot's lightweight variant of conditional imitation learning
 @codevilla2018cil, designed to run in real time on a phone @muller2021openbot. Its
@@ -85,13 +69,13 @@ the policy this information by processing a short sequence of frames. It is base
 RNN pilot of DonkeyCar @donkeycar, which applies the same small convolutional network to
 every frame and combines the per-frame features with recurrent layers.
 
-Its architecture is shown in @fig:rnn-arch and its layers are listed in @tab:rnn-layers. Each of the three frames
-passes through the same convolutional network, applied to each frame with shared
-weights: four convolutional layers with 24, 32, 32 and 32 filters, each followed by
-dropout with a rate of 0.3, a $2 times 2$ max-pooling layer, and a fully connected layer
-that reduces each frame to 100 features. The three feature vectors are then processed in
-order, oldest first, by two LSTM layers @hochreiter1997lstm of 128 units, each followed by
-dropout with a rate of 0.1. Because the motion is read from features of whole frames, the
+Its architecture is shown in @fig:rnn-arch and its layers are listed in @tab:rnn-layers.
+Each of the three frames passes through the same convolutional network, applied to each
+frame with shared weights: four convolutional layers with 24, 32, 32 and 32 filters, each
+followed by dropout with a rate of 0.3, a $2 times 2$ max-pooling layer, and a fully
+connected layer that reduces each frame to 100 features. The three feature vectors are
+then processed in order, oldest first, by two LSTM layers @hochreiter1997lstm of 128
+units, each followed by dropout with a rate of 0.1. Because the motion is read from features of whole frames, the
 model can relate the position of the track in one frame to its position in the next.
 
 This work makes three changes to DonkeyCar's RNN pilot:
@@ -198,11 +182,14 @@ between left and right turns, and the angle term is averaged over the whole batc
 only the wheel-speed term is weighted per sample.
 
 == Training <sec:training-setup>
-Both models are trained with the Adam optimiser @kingma2015adam, a learning rate of
-$3 times 10^(-4)$ and a batch size of 128, for at most 100 epochs. The test recordings of
-the selected sessions (@ch:dataset) serve as the validation set. Training stops early when
-the validation loss has not improved for 20 epochs, and the checkpoint with the lowest
-validation loss is kept for deployment. Training was performed on an NVIDIA RTX 3050 GPU.
+Both models are trained with the same settings:
+- *Optimiser.* Adam @kingma2015adam with a learning rate of $3 times 10^(-4)$.
+- *Batches and epochs.* Batches of 128 samples, for at most 100 epochs.
+- *Validation set.* The test recordings of the selected sessions (@ch:dataset).
+- *Early stopping.* Training stops when the validation loss has not improved for
+  20 epochs.
+- *Checkpoint.* The checkpoint with the lowest validation loss is kept for deployment.
+- *Hardware.* Training was performed on an NVIDIA RTX 3050 GPU.
 
 The training images are augmented to make the models less sensitive to lighting:
 

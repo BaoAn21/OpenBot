@@ -4,11 +4,12 @@
 Autonomous driving has advanced rapidly over the past decade, yet the vehicles used in
 both industry and academic research remain expensive to build and operate. A typical
 research vehicle perceives its surroundings through a suite of complementary sensors,
-including several LiDAR units, radars, surround-view cameras and a GPS/IMU unit. Together
-with a brain using Rasperi Pi or Nvidia Jetson, which are hard to find and expensive to get
+including several LiDAR units, radars, surround-view cameras and a GPS/IMU unit, and even
+small-scale research cars carry a dedicated onboard computer, such as a Raspberry Pi or an
+NVIDIA Jetson, which can be hard to obtain and adds to the cost.
 
 The camera, by contrast, is the least expensive automotive sensor while carrying the
-richest information about the scene, and it is the primary sense through which humans
+most information about the scene, and it is the primary sense through which humans
 drive. Whether cameras alone are sufficient for autonomous driving remains an open
 question in industry: Waymo, which operates driverless robotaxis, combines LiDAR, radar
 and cameras @waymo2024sixth, whereas Tesla has removed radar and ultrasonic sensors from
@@ -25,10 +26,10 @@ smartphone mounted on a radio-controlled (RC) car therefore offers a low-cost pl
 which camera-only autonomous driving can be studied without dedicated sensors or
 computers.
 
-Motivated by these observations, this thesis investigates whether a RC car, which perceives its environment solely through the monocular
+Motivated by these observations, this thesis investigates whether a RC car, which sees its environment solely through the monocular
 camera of a smartphone and performs all computation on that phone, can learn to drive
 around a track from human demonstrations. The vehicle
-learns to predict steering and throttle directly from camera images, conditioned on
+learns to predict steering and throttle directly from camera images, with
 high-level commands, for both forward and reverse driving.
 
 == Objectives
@@ -39,10 +40,11 @@ imitation learning. To achieve this aim, the following objectives are defined:
   OpenBot-compatible robot, with a smartphone mount and an ESP32-S3 microcontroller that
   receives commands from the phone and drives the steering servo and the electronic
   speed controller (ESC).
-+ *Android Application* Modify the OpenBot Android application, which was designed
-  for differential-drive robots, to control the car by steering and throttle instead of
++ *Android Application* Modify the OpenBot Android application
+, to control the car by steering and throttle instead of
   left and right wheel speeds, and extend its command set with turn indicators and
   reverse driving.
+
 + *Data collection.* Prepare a test track and record driving demonstrations on it with
   the application's data-logging function, pairing each camera image with the steering,
   throttle and high-level command given by the human driver.
@@ -60,7 +62,7 @@ The main contributions of this thesis are:
 - *An Ackermann-steering extension of OpenBot.* The OpenBot Android application and its
   serial protocol are extended from differential drive to steering-and-throttle control,
   with turn-indicator and reverse commands. Together with new firmware for an ESP32-S3
-  board that drives a steering servo and an ESC, this allows an off-the-shelf RC car to
+  board that drives a steering servo and an ESC, this allows RC car to
   be driven by a smartphone, with the phone as the only sensor and computer on the
   vehicle.
 - *A camera-only driving dataset and training pipeline.* Driving demonstrations recorded
@@ -72,5 +74,13 @@ The main contributions of this thesis are:
   deployed on the phone and evaluated on the physical track, showing TODO: main result.
 
 == Thesis outline
-@ch:background reviews related work. @ch:hardware and @ch:firmware describe the vehicle,
-@ch:app the Android and web applications, @ch:dataset the dataset, @ch:training the driving models and their training, and @ch:results the evaluation.
+The remainder of the thesis is organised as follows:
+- @ch:background reviews OpenBot, DonkeyCar and the related work on end-to-end driving.
+- @ch:hardware describes the vehicle and the modifications made to it.
+- @ch:firmware describes the firmware of the microcontroller and its serial protocol.
+- @ch:app describes the Android application on the phone and the web application on the
+  training computer.
+- @ch:dataset describes the track, the collection of the driving data and its processing.
+- @ch:training describes the driving models and how they are trained.
+- @ch:results presents the offline and closed-loop evaluation of the models.
+- @ch:conclusion concludes the thesis and outlines future work.
