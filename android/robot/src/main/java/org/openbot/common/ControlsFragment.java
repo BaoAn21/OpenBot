@@ -99,6 +99,7 @@ public abstract class ControlsFragment extends Fragment implements ServerListene
                 return;
               }
               MotionEvent motionEvent = result.getParcelable(Constants.DATA);
+              onGamepadMotion(motionEvent);
               handleJoystickControl(
                   vehicle.getGameController().processJoystickInput(motionEvent, -1));
               processControllerKeyData(Constants.CMD_DRIVE);
@@ -113,6 +114,7 @@ public abstract class ControlsFragment extends Fragment implements ServerListene
                 return;
               }
               KeyEvent event = result.getParcelable(Constants.DATA);
+              onGamepadKey(event);
               if (KeyEvent.ACTION_UP == event.getAction()) {
                 processKeyEvent(result.getParcelable(Constants.DATA));
               }
@@ -208,6 +210,12 @@ public abstract class ControlsFragment extends Fragment implements ServerListene
 
     handlePhoneControllerEvents();
   }
+
+  /** Every gamepad motion event, before it becomes a control. For on-screen displays. */
+  protected void onGamepadMotion(MotionEvent event) {}
+
+  /** Every gamepad key event, press and release, before it is handled. For on-screen displays. */
+  protected void onGamepadKey(KeyEvent event) {}
 
   protected void processKeyEvent(KeyEvent keyCode) {
     if (vehicle == null) {

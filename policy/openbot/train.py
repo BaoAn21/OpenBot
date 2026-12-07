@@ -67,7 +67,7 @@ class Hyperparameters:
     TEST_BATCH_SIZE: int = 16
     LEARNING_RATE: float = 0.0003
     NUM_EPOCHS: int = 100
-    # Stop after this many epochs without a better val paper_metric; 0 trains all NUM_EPOCHS.
+    # Stop after this many epochs without a better val loss; 0 trains all NUM_EPOCHS.
     EARLY_STOP: int = 0
 
     BATCH_NORM: bool = True
@@ -105,12 +105,6 @@ class Hyperparameters:
     # The constant in the turn-weighted loss's weight (losses.turn_weighted); larger
     # counts straights more. For the models trained on that loss.
     TURN_FLOOR: float = losses.TURN_FLOOR
-    # Train on upstream OpenBot's code loss (losses.turn_weighted) instead of the
-    # paper's Eq. 1 (losses.openbot_eq1); the default before 2026-11-29.
-    UPSTREAM_LOSS: bool = False
-    # Steering tolerance of the angle/direction metrics, which pick best.tflite and
-    # drive early stopping (not the weights).
-    STEER_TOL: float = metrics.STEER_TOL
 
     # Records directory, absolute or relative to dataset/; empty means the default
     # for the configuration (tfrecords_path).
@@ -173,12 +167,8 @@ class Hyperparameters:
             model_name += "_turnloss"
         if self.MEM_AUG:
             model_name += "_memaug"
-        if self.UPSTREAM_LOSS:
-            model_name += "_upstreamloss"
         if self.TURN_FLOOR != losses.TURN_FLOOR:
             model_name += f"_floor{self.TURN_FLOOR:g}"
-        if self.STEER_TOL != metrics.STEER_TOL:
-            model_name += f"_tol{self.STEER_TOL:g}"
         if self.STEER_ONLY:
             # The web app's publish keeps it in the phone's file name, and the phone
             # won't drive such a model on its own throttle.
@@ -546,13 +536,9 @@ def do_training(tr: Training, callback: tf.keras.callbacks.Callback, verbose=0):
                 manifest, os.path.join(models_dir, tr.model_name, "data_manifest.txt")
             )
 
-    angle_metric, direction_metric, paper_metric = metrics.steering_metrics(
-        tr.hyperparameters.STEER_TOL
-    )
     tr.custom_objects = {
-        "direction_metric": direction_metric,
-        "angle_metric": angle_metric,
-        "paper_metric": paper_metric,
+        "direction_metric": metrics.direction_metric,
+        "angle_metric": metrics.angle_metric,
     }
 
     if tr.hyperparameters.WANDB:
@@ -625,11 +611,7 @@ def do_training(tr: Training, callback: tf.keras.callbacks.Callback, verbose=0):
     elif tr.hyperparameters.MODEL in CAT_MODELS:
         tr.loss_fn = losses.ce_angle
     elif tr.hyperparameters.POLICY == "autopilot":
-        tr.loss_fn = (
-            losses.turn_weighted(tr.hyperparameters.TURN_FLOOR)
-            if tr.hyperparameters.UPSTREAM_LOSS
-            else losses.openbot_eq1(tr.hyperparameters.TURN_FLOOR)
-        )
+        tr.loss_fn = losses.turn_weighted(tr.hyperparameters.TURN_FLOOR)
     elif tr.hyperparameters.POLICY == "point_goal_nav":
         tr.loss_fn = losses.mae_raw_weighted_mse_angle
     if tr.hyperparameters.STEER_ONLY:
@@ -643,7 +625,6 @@ def do_training(tr: Training, callback: tf.keras.callbacks.Callback, verbose=0):
         else "mean_absolute_error",
         tr.custom_objects["direction_metric"],
         tr.custom_objects["angle_metric"],
-        tr.custom_objects["paper_metric"],
     ]
     optimizer = tf.keras.optimizers.Adam(learning_rate=tr.hyperparameters.LEARNING_RATE)
 
@@ -662,7 +643,6 @@ def do_training(tr: Training, callback: tf.keras.callbacks.Callback, verbose=0):
         callbacks.checkpoint_last_cb(tr.checkpoint_path),
         callbacks.checkpoint_best_train_cb(tr.checkpoint_path),
         callbacks.checkpoint_best_val_cb(tr.checkpoint_path),
-        callbacks.checkpoint_best_valloss_cb(tr.checkpoint_path),
         callbacks.tensorboard_cb(tr.log_path),
         callbacks.logger_cb(tr.log_path, resume_training),
         callback,
@@ -730,7 +710,6 @@ def do_evaluation(tr: Training, callback: tf.keras.callbacks.Callback, verbose=0
     plt.figure().gca().xaxis.get_major_locator().set_params(integer=True)
     plt.plot(x, tr.history.history["angle_metric"], label="angle_metric")
     plt.plot(x, tr.history.history["val_angle_metric"], label="val_angle_metric")
-    plt.plot(x, tr.history.history["val_paper_metric"], label="val_paper_metric (picks best)")
     plt.xlabel("Epoch")
     plt.ylabel("Angle Metric")
     plt.legend(loc="lower right")
@@ -739,16 +718,13 @@ def do_evaluation(tr: Training, callback: tf.keras.callbacks.Callback, verbose=0
     def summarize(title, index):
         h = tr.history.history
         print(
-            "%s - angle: %.4f, val_angle: %.4f, direction: %.4f, val_direction: %.4f, "
-            "val_paper: %.4f, val_loss: %.4f"
+            "%s - angle: %.4f, val_angle: %.4f, direction: %.4f, val_direction: %.4f"
             % (
                 title,
                 h["angle_metric"][index],
                 h["val_angle_metric"][index],
                 h["direction_metric"][index],
                 h["val_direction_metric"][index],
-                h["val_paper_metric"][index],
-                h["val_loss"][index],
             )
         )
 
@@ -766,15 +742,8 @@ def do_evaluation(tr: Training, callback: tf.keras.callbacks.Callback, verbose=0
     best_val_tflite = utils.generate_tflite(tr.checkpoint_path, best_val_checkpoint)
     utils.save_tflite(best_val_tflite, tr.checkpoint_path, "best")
     utils.save_tflite(best_val_tflite, tr.checkpoint_path, "best-val")
-    # argmax keeps the first of equal values, as the checkpoint callback does.
-    best_val_index = np.argmax(np.array(tr.history.history["val_paper_metric"]))
+    best_val_index = np.argmin(np.array(tr.history.history["val_loss"]))
     summarize("Best Val Checkpoint (epoch %s)" % best_val_index, best_val_index)
-
-    best_valloss_checkpoint = "cp-best-valloss.ckpt"
-    best_valloss_tflite = utils.generate_tflite(tr.checkpoint_path, best_valloss_checkpoint)
-    utils.save_tflite(best_valloss_tflite, tr.checkpoint_path, "best-valloss")
-    best_valloss_index = np.argmin(np.array(tr.history.history["val_loss"]))
-    summarize("Best Val Loss Checkpoint (epoch %s)" % best_valloss_index, best_valloss_index)
 
     last_checkpoint = "cp-last.ckpt"
     last_tflite = utils.generate_tflite(tr.checkpoint_path, last_checkpoint)
@@ -1034,7 +1003,7 @@ if __name__ == "__main__":
         "--turn_loss",
         action="store_true",
         help="the donkey_memory models, donkey_rnn and donkey_3d: train on the turn-weighted "
-        "autopilot loss (losses.openbot_eq1) instead of donkeycar's mse",
+        "autopilot loss (losses.sq_weighted_mse_angle) instead of donkeycar's mse",
     )
     parser.add_argument(
         "--mem_aug",
@@ -1053,22 +1022,9 @@ if __name__ == "__main__":
         "--turn_floor",
         type=float,
         default=None,
-        help="models on the turn-weighted loss: b in the steering weight |steering| + b "
-        f"(default {losses.TURN_FLOOR}); larger counts straights more",
-    )
-    parser.add_argument(
-        "--upstream_loss",
-        action="store_true",
-        help="models on the turn-weighted loss: upstream OpenBot's code loss "
-        "(losses.sq_weighted_mse_angle, weight over throttle too) instead of the paper's "
-        "Eq. 1 (losses.openbot_eq1); the default before 2026-11-29",
-    )
-    parser.add_argument(
-        "--steer_tol",
-        type=float,
-        default=None,
-        help=f"steering tolerance of the angle/direction metrics (default {metrics.STEER_TOL}, "
-        "the paper's); they pick best.tflite and drive --early_stop, not the weights",
+        help="models on the turn-weighted loss, an experiment off the OpenBot baseline: "
+        f"the weight becomes |angle| + floor instead of OpenBot's |angle + {losses.TURN_FLOOR}|; "
+        "larger counts straights more",
     )
     parser.add_argument(
         "--records_dir",
@@ -1096,7 +1052,7 @@ if __name__ == "__main__":
         "--early_stop",
         type=int,
         default=0,
-        help="stop after this many epochs without a better val paper_metric "
+        help="stop after this many epochs without a better val loss "
         "(0 = off, train all --num_epochs)",
     )
     parser.add_argument("--batch_norm", action="store_true", help="use batch norm")
@@ -1246,24 +1202,13 @@ if __name__ == "__main__":
         params.TURN_LOSS = args.turn_loss
         params.BATCH_NORM = True
 
-    # The same choice do_training makes for the loss.
-    turn_loss = (
-        args.policy == "autopilot"
-        and params.MODEL not in CAT_MODELS
-        and (params.MODEL not in MSE_MODELS or params.TURN_LOSS)
-    )
-    if args.upstream_loss:
-        if not turn_loss:
-            parser.error(
-                f"--upstream_loss needs the turn-weighted loss, which {params.MODEL} "
-                + ("trains on only with --turn_loss" if params.MODEL in MSE_MODELS else "doesn't use")
-            )
-        params.UPSTREAM_LOSS = True
-    if args.steer_tol is not None:
-        if args.steer_tol <= 0:
-            parser.error("--steer_tol must be > 0")
-        params.STEER_TOL = args.steer_tol
     if args.turn_floor is not None:
+        # The same choice do_training makes for the loss.
+        turn_loss = (
+            args.policy == "autopilot"
+            and params.MODEL not in CAT_MODELS
+            and (params.MODEL not in MSE_MODELS or params.TURN_LOSS)
+        )
         if not turn_loss:
             parser.error(
                 f"--turn_floor needs the turn-weighted loss, which {params.MODEL} "

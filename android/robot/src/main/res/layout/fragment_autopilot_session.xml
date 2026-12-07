@@ -38,6 +38,30 @@
         app:backgroundTint="@color/green"
         android:layout_gravity="center_vertical|start" />
 
+    <TextView
+        android:id="@+id/drive_info"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="72dp"
+        android:layout_marginEnd="16dp"
+        android:background="@color/semi_transparent"
+        android:fontFamily="monospace"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp"
+        android:text="@string/drive_info_off"
+        android:textColor="@android:color/white"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <org.openbot.customview.GamepadView
+        android:id="@+id/gamepad_view"
+        android:layout_width="200dp"
+        android:layout_height="108dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="56dp"
+        android:contentDescription="@string/gamepad_view" />
+
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/aiBottomSheet"
         android:layout_width="match_parent"

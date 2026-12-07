@@ -11,6 +11,7 @@ import android.os.HandlerThread;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -632,6 +633,16 @@ public class AutopilotSessionFragment extends CameraFragment {
     }
 
     @Override
+    protected void onGamepadMotion(MotionEvent event) {
+        if (binding != null) binding.gamepadView.onMotion(event);
+    }
+
+    @Override
+    protected void onGamepadKey(KeyEvent event) {
+        if (binding != null) binding.gamepadView.onKey(event);
+    }
+
+    @Override
     protected void processControllerKeyData(String commandType) {
         switch (commandType) {
             case Constants.CMD_DRIVE:
@@ -856,6 +867,8 @@ public class AutopilotSessionFragment extends CameraFragment {
         binding.controllerContainer.speedMode.setAlpha(b ? 0.5f : 1f);
 
         if (!b) {
+            binding.driveInfo.setText(R.string.drive_info_off);
+            binding.driveInfo.setTextColor(Color.WHITE);
             setSpeedMode(Enums.SpeedMode.getByID(preferencesManager.getSpeedMode()));
             handler.postDelayed(() -> vehicle.setControl(0, 0), 500);
         } else {
@@ -1013,6 +1026,64 @@ public class AutopilotSessionFragment extends CameraFragment {
                             throttleMode.name().toLowerCase(Locale.US)),
                     input == null ? null : input.copy(Bitmap.Config.ARGB_8888, false));
         }
+        showDriveInfo(source, reverse, prediction, sent);
+    }
+
+    /**
+     * The HUD over the camera view, for screen recordings: who drives, the model's prediction and
+     * what the car got. Inference thread, every frame.
+     */
+    private void showDriveInfo(
+            String source, boolean reverse, @Nullable Control prediction, Control sent) {
+        final Model model = reverse ? backwardModel : forwardModel;
+        final String who;
+        final int color;
+        switch (source) {
+            case "model":
+                who = "MODEL " + (model == null ? "" : FileUtils.nameWithoutExtension(model.name));
+                color = R.color.green;
+                break;
+            case "human":
+                who = "HUMAN (takeover)";
+                color = R.color.red;
+                break;
+            case "pause":
+                who = "PAUSE";
+                color = R.color.yellow;
+                break;
+            default:
+                who = "NO MODEL";
+                color = R.color.yellow;
+        }
+        final String text =
+                String.format(
+                        Locale.US,
+                        "%s\npred  %s\nsent  %s\nthrottle %s",
+                        who,
+                        prediction == null ? "-" : controlText(prediction),
+                        controlText(sent),
+                        throttleMode == ThrottleMode.FIXED
+                                ? "FIXED " + fixedThrottle
+                                : throttleMode.name());
+        requireActivity()
+                .runOnUiThread(
+                        () -> {
+                            // A frame finishing after Auto Mode went off mustn't overwrite AUTO OFF.
+                            if (binding == null || !binding.autoSwitch.isChecked()) return;
+                            binding.driveInfo.setText(text);
+                            binding.driveInfo.setTextColor(ContextCompat.getColor(requireContext(), color));
+                        });
+    }
+
+    /** "steer  -77 L  thr   92": negative steering is left, as in the labels. */
+    private static String controlText(Control control) {
+        final int steering = Math.round(control.getSteering());
+        return String.format(
+                Locale.US,
+                "steer %4d %s  thr %4d",
+                steering,
+                steering < 0 ? "L" : steering > 0 ? "R" : " ",
+                Math.round(control.getThrottle()));
     }
 
     /**

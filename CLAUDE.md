@@ -90,43 +90,32 @@ ran as root through a bind mount); a `PermissionError` while writing
 `matched_frame_ctrl.txt` or `train_preview.png` means another one surfaced, and
 the fix is `sudo chown -R sim:sim policy/dataset policy/models`.
 
-**Follow the OpenBot paper's ideas, adapted to Ackermann, not upstream's code line for line.**
-The user's baseline is `paper/OpenBot.pdf` (quote it for any claim about what OpenBot does);
-tank-drive specifics that don't fit a car get adapted, and the adaptation is said to be ours.
-
-**Autopilot loss: the paper's Eq. 1 on Ackermann labels (`losses.openbot_eq1`).** Paper,
-Appendix X-D: against the label imbalance (most frames drive straight) a turn-weighted steering
-term plus a plain MSE "on the entire action vector to ensure that throttle is learned as well":
-`L = w^2 * MSE(s) + MSE(a)`. Here, per frame on `(steering, throttle)` / 255:
-`(|s| + b)^2 * ds^2 + (ds^2 + dt^2) / 2`. The turn weight multiplies only the steering error,
-throttle is learned on every frame, no `(left, right)` conversion. `|s| + b` instead of the
-paper's printed `(s + b)` keeps left and right turns equal (our choice). b is `--turn_floor`
-(default 0.05; folder gets `_floor<F>`, web app field "Turn floor"); refused for
-`cil_mobile_fast_cat` and for MSE models without `--turn_loss`. Default since 2026-11-29.
-`--upstream_loss` (folder `_upstreamloss`, web app checkbox) trains on what was used
-2026-11-21 to 2026-11-29: upstream's *code*, `losses.sq_weighted_mse_angle` via
-`losses.to_left_right` (left = t + s, right = t - s, the inverse of `Control.fromLeftRight`),
-which is not the paper's Eq. 1: w^2 = `|angle + 0.05|^2` multiplies the throttle error too
-(throttle barely trains on straights), the angle MSE is the batch mean, the weight is
-asymmetric. From 2026-10-04 to 2026-11-21 (`e03f2c11`) a per-sample version was used
-(`w = 2|steering| + 0.05`, `w^2 * (dt^2 + 5 * ds^2)`), straights ~1/1,700 of full lock. Loss
-values aren't comparable across the three.
-
-**Checkpoint choice: the paper's metrics (Appendix X-E).** `best.tflite` (= `best-val`,
-`cp-best-val.ckpt`) is the epoch with the best `val_paper_metric`, the average of
-`angle_metric` (|steering error| < tol) and `direction_metric` (same sign, or |prediction| <
-tol); `--early_stop` follows it too (both `mode="max"`: Keras's "auto" would minimise it).
-tol is `--steer_tol` (default 0.1, the paper's number applied to our steering; folder gets
-`_tol<T>` otherwise, web app field "Steering tolerance"). The metrics don't change the
-weights, only which epoch is kept and when training stops. `best-valloss.tflite` is the
-lowest val loss, `best.tflite`'s choice before 2026-11-29.
+**Autopilot loss is the official OpenBot loss, unchanged.** Labels here are
+`(steering, throttle)` / 255, not upstream's `(left, right)`, so
+`losses.sq_weighted_mse_angle` turns both back into `(left, right)` (`losses.to_left_right`,
+left = t + s, right = t - s, the inverse of `Control.fromLeftRight`) and runs upstream's code
+on them line for line: weight `|angle + 0.05|` with `angle = right - left`, times the angle MSE
+plus the `(left, right)` MSE. The Ackermann label is the only difference from OpenBot; the user
+wants it that way, so don't "fix" anything in it. That includes upstream's own behaviour: the
+weight is slightly asymmetric, and `mean_squared_error` on the 1-D angle tensor is the **batch
+mean**, so every sample gets the batch's average angle error and only the `(left, right)` MSE
+is turn-weighted per sample. It matches upstream's code exactly (max difference 0, same
+gradients, checked 2026-11-21). From 2026-10-04 to 2026-11-21 (`e03f2c11`) a per-sample version
+was used instead (`w = 2|steering| + 0.05`, `w^2 * (dt^2 + 5 * ds^2)` per frame), which made
+straight frames count ~1/1,700 of full lock for steering; every model trained in that window
+was trained on it, and its loss values aren't comparable. `--turn_floor F`
+(`losses.turn_weighted`, default 0.05 = `sq_weighted_mse_angle` itself) is an experiment off
+the baseline: weight `|angle| + F` (outside the abs, as a large F inside it would zero the
+weight at angle = -F). Opt-in for any model on the turn-weighted loss (refused for
+`cil_mobile_fast_cat` and for MSE models without `--turn_loss`); folder gets `_floor<F>`, web
+app field "Turn floor".
 
 **Memory model (`--model donkey_memory`).** donkeycar's memory pilot: one image plus
 the last `--mem_len` (default 3) predicted `(steering, throttle)` pairs. `--mem_cmd` adds
 the indicator, wired like `cil_mobile_fast` (own 16-16 MLP fused after the Dense(100), raw
 cmd again before the heads) - fed in raw beside the 8000 flattened image features it was
 barely used. `--color_aug` opts into the colour jitter every other model always gets (they
-reject the flag). Plain MSE (`--turn_loss` switches to the turn-weighted `openbot_eq1`); `--flip_aug` opt-in (the
+reject the flag). Plain MSE (`--turn_loss` switches to `sq_weighted_mse_angle`); `--flip_aug` opt-in (the
 memory's steering is mirrored too, `flip_sample_mem`), no cmd aug. Records live in `dataset/tfrecords_mem<N>/`,
 shared by runs with and without `--mem_cmd`, so rebuild them after any data change
 (`train_fwdbwd.py` does that for the fwdbwd data; `--create_tf_record` for `train_data`). That path only *reads* `matched_frame_ctrl_cmd_processed.txt` and never runs
@@ -224,7 +213,7 @@ so `check_tflite` leaves frames whose top two bins are within `TIE_MARGIN` (0.02
 `donkey_3d` (refused for memory models, whose memory holds throttle, and for
 `cil_mobile_fast_cat`). `losses.steer_only` wraps whichever loss the model would use: the
 throttle label is replaced by the stop-gradient prediction, so the throttle error and gradient
-are 0 and the steering term (and the turn weight) is untouched. val_loss, best-valloss and early
+are 0 and the steering term (and the turn weight) is untouched. val_loss, best-val and early
 stopping follow steering only; Keras's `mean_absolute_error` still averages in the untrained
 throttle, so compare by the angle metrics. Folder gets `_steeronly`, the web app's publish keeps
 it in the phone file name, and the Autopilot Session screen sends throttle 0 for a `steeronly`
@@ -241,7 +230,7 @@ and `python train_fwdbwd.py fwd|bwd [--sessions 1 3]` builds the records for tha
 `manifest.txt`) and runs
 `openbot.train`. The user-facing how-to is `policy/FWDBWD.md`. `openbot.train` takes
 `--run_name` (model folder prefix; `train_fwdbwd.py` uses `fwd_s1-2-3` style names) and
-`--early_stop N` (stop after N epochs without a better `val_paper_metric`; off by default, `train_fwdbwd.py`
+`--early_stop N` (stop after N epochs without a better val loss; off by default, `train_fwdbwd.py`
 passes 20; `best.tflite` is the best-val checkpoint either way), copies
 the records' `manifest.txt` into the model folder as `data_manifest.txt`, and when the
 model folder already exists (and no `--resume`) trains into `<name>_<YYYYMMDD-HHMM>` instead;
@@ -276,8 +265,7 @@ runs the existing scripts as detached jobs (own session, log and exit code in
 jobs (training, a real split) queue one at a time. Model choices and flags come from
 `train_fwdbwd.MODELS` / `train_both.MODELS`; keep `fwdbwd.OPTIONS` in step with the flags
 `train.py` accepts per model. Publish copies a checkpoint to `models/<name>.tflite`
-(`models/.published.json` remembers the source). Delete (model page, or tick folders on Models) moves a
-model folder to `models/.trash/`, hidden from the list; refused while it is published or a job uses it. The old prebuilt trainer UI
+(`models/.published.json` remembers the source). The old prebuilt trainer UI
 (`openbot_frontend` pip package) is at `/legacy/`.
 
 `policy/frontend` is a separate CRA app (own `package.json`): `npm start`, `npm run build`, `npm test` inside `policy/frontend`. It is the source of the old UI only.
