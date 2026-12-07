@@ -54,8 +54,27 @@ def weighted_mse_angle(y_gt, y_pred):
     return angle_weight(y_gt) * mse_angle(y_gt, y_pred)
 
 
-# The constant in sq_weighted_mse_angle's weight, upstream's 0.05.
+# b in turn_weighted's weight |steering| + b (--turn_floor changes it), and the
+# constant in upstream_loss's weight.
 TURN_FLOOR = 0.05
+
+
+def turn_weighted(floor=TURN_FLOOR):
+    # The autopilot loss: OpenBot's turn-weighted loss written for our (steering,
+    # throttle) labels. OpenBot's idea: weight each frame by how hard it turns, plus a
+    # plain MSE on the whole action so throttle is learned on every frame. Per frame,
+    # w = |steering| + floor, the same for left and right turns. Default since
+    # 2026-12-06; earlier models were trained on upstream_loss.
+    def loss(y_true, y_pred):
+        ds = angle(y_true) - angle(y_pred)  # steering error
+        dt = throttle(y_true) - throttle(y_pred)  # throttle error
+        w = tf.math.abs(angle(y_true)) + floor
+        return tf.math.square(w) * tf.math.square(ds) + 0.5 * (
+            tf.math.square(ds) + tf.math.square(dt)
+        )
+
+    loss.__name__ = "turn_weighted" if floor == TURN_FLOOR else f"turn_weighted_floor{floor:g}"
+    return loss
 
 
 def to_left_right(y):
@@ -64,13 +83,13 @@ def to_left_right(y):
     return tf.stack([throttle(y) + angle(y), throttle(y) - angle(y)], axis=1)
 
 
-def sq_weighted_mse_angle(y_true, y_pred):
-    # The official OpenBot loss, unchanged: the labels are turned back into (left,
-    # right) and upstream's code runs on them line for line, so the only difference
-    # from OpenBot is the Ackermann label. That includes upstream's own behaviour:
-    # the weight |angle + 0.05| is slightly asymmetric, and mean_squared_error on the
-    # 1-D angle tensor is the batch mean, so every sample gets the batch's average
-    # angle error and only the (left, right) MSE term is weighted per sample.
+def upstream_loss(y_true, y_pred):
+    # --upstream_loss: upstream OpenBot's sq_weighted_mse_angle line for line, on the
+    # labels turned back into (left, right); the default until 2026-12-06, so models
+    # trained before then used it. Upstream's own behaviour included: the weight
+    # |angle + 0.05| is slightly asymmetric, it multiplies the throttle error too, and
+    # mean_squared_error on the 1-D angle tensor is the batch mean, so every sample
+    # gets the batch's average angle error.
     y_true, y_pred = to_left_right(y_true), to_left_right(y_pred)
     angle_true = y_true[:, 1] - y_true[:, 0]
     angle_pred = y_pred[:, 1] - y_pred[:, 0]
@@ -79,28 +98,6 @@ def sq_weighted_mse_angle(y_true, y_pred):
         tf.keras.losses.mean_squared_error(angle_true, angle_pred)
         + tf.keras.losses.mean_squared_error(y_true, y_pred)
     )
-
-
-def turn_weighted(floor=TURN_FLOOR):
-    # --turn_floor: an experiment off the OpenBot baseline. sq_weighted_mse_angle with
-    # the weight |angle| + floor instead of |angle + 0.05| (inside the abs, a large
-    # floor would zero the weight at angle = -floor), so straights count more. The
-    # default is sq_weighted_mse_angle itself.
-    if floor == TURN_FLOOR:
-        return sq_weighted_mse_angle
-
-    def loss(y_true, y_pred):
-        y_true, y_pred = to_left_right(y_true), to_left_right(y_pred)
-        angle_true = y_true[:, 1] - y_true[:, 0]
-        angle_pred = y_pred[:, 1] - y_pred[:, 0]
-        weight = tf.math.abs(angle_true) + floor
-        return tf.math.square(weight) * (
-            tf.keras.losses.mean_squared_error(angle_true, angle_pred)
-            + tf.keras.losses.mean_squared_error(y_true, y_pred)
-        )
-
-    loss.__name__ = f"sq_weighted_mse_angle_floor{floor:g}"
-    return loss
 
 
 def steer_only(loss_fn):
@@ -132,7 +129,7 @@ def ce_angle(y_true, y_pred):
     # (STEER_SIGMA_BINS wide), so being one bin off costs less than being far off, and
     # the decoded steering can fall between centres; the probabilities are trained on it
     # with cross-entropy. Throttle stays a squared error.
-    # Unweighted, as donkeycar's KerasCategorical: with sq_weighted_mse_angle's turn
+    # Unweighted, as donkeycar's KerasCategorical: with upstream_loss's turn
     # weight w^2 (0.0025 straight, up to 4.2 on a hard turn) the "straight" bins got no
     # signal and the first run never predicted them, though 39% of its test frames are
     # straight driving (EXPERIMENTS.md).

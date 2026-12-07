@@ -5,7 +5,7 @@ Running log of the datasets, trained models and results, kept for the thesis.
 versioned record of what is in them. Add an entry for every new run (template at the
 bottom) and keep the old ones: negative results are results too.
 
-Last updated: 2026-11-29.
+Last updated: 2026-11-30.
 
 ## Setup in short
 
@@ -19,17 +19,17 @@ Last updated: 2026-11-29.
 - **Loss history:** before 2026-10-04 the autopilot models used the older loss, which folded
   throttle into the weight (`command_weight`). From commit `e03f2c11` on they use
   a per-sample turn-weighted loss; from 2026-11-21 upstream OpenBot's code loss,
-  `losses.sq_weighted_mse_angle` (turn weight over throttle too). **From 2026-11-29 the
-  default is the OpenBot paper's Eq. 1 on our labels, `losses.openbot_eq1`**: turn weight on
-  the steering error only, plain MSE on (steering, throttle) so throttle trains on every
-  frame (`--upstream_loss` gives the 11-21 loss back, folder `_upstreamloss`).
+  `losses.sq_weighted_mse_angle` (turn weight over throttle too), the default again. On
+  2026-11-29/30 (`f1614d6b`) the OpenBot paper's Eq. 1 on our labels (`openbot_eq1`: turn
+  weight on the steering error only, plain MSE on (steering, throttle)) was the default;
+  reverted 2026-11-30 together with the checkpoint choice below.
   `donkey_memory` uses plain MSE unless trained with `--turn_loss` (`_turnloss` in the name).
   **Loss values are not comparable across these groups; compare models by their metrics.**
-- **Checkpoint choice:** from 2026-11-29 `best.tflite` is the epoch with the best
-  `val_paper_metric`, the average of the angle (steering within `--steer_tol`, default 0.1)
-  and direction metrics, as the paper picks its checkpoints; early stopping follows it too.
-  Earlier runs' `best.tflite` is the lowest val loss, which new runs save as
-  `best-valloss.tflite`.
+- **Checkpoint choice:** `best.tflite` is the lowest val loss (upstream's code), and early
+  stopping follows val loss. Only runs from 2026-11-29/30 picked `best.tflite` by the best
+  `val_paper_metric` (average of the angle and direction metrics, the paper's Appendix X-E);
+  their lowest val loss is `best-valloss.tflite`. Reverted because that metric picked the
+  untrained epoch 0 (entry below).
 
 ## Datasets
 
@@ -235,6 +235,28 @@ as in `logs/log.csv` (counting from 0).
 - Conclusion / next step: far better on straights and on the newer sessions, under-steers hard
   reverse turns where cil (always near full lock) doesn't. A cil_mobile_fast trained on s1-8
   would separate the effect of the bins from that of the data.
+
+### fwd_s15-16-17-18-19-20-21-22_cil_mobile_fast_lr0.0003_bz128_bn_flip_20261130-0802, 2026-11-30
+- Command: `python train_fwdbwd.py fwd --sessions 15 16 17 18 19 20 21 22 --model cil_mobile_fast`
+  (web app)
+- Git commit: 197839a6 (clean), i.e. with `f1614d6b`'s paper Eq. 1 loss and paper-metric
+  checkpoint choice.
+- Trained on: fwd sessions 15-22 (`tfrecords_fwd`, 9,107 train / 1,517 test; 20-22 have no fwd
+  test data). Same data as the 11-25 run without the date suffix.
+- **best.tflite = epoch 0, untrained**: val paper metric 0.723 (angle 0.496, direction 0.949);
+  early stop at epoch 21 as nothing beat it. Its test scatter is flat: steering ~0, throttle
+  ~0.07 on every frame. best-valloss = epoch 16: val loss 0.084 (epoch 0: 0.291), angle 0.336,
+  direction 0.651.
+- Why: on the 1,517 test frames (50.8% with steering exactly 0), always predicting 0 scores
+  angle 0.508, direction 1.000 (`direction_metric` counts |prediction| < 0.1 as right),
+  paper metric 0.754; epoch 16 scores 0.335 / 0.650 / 0.492. Without the |prediction| clause
+  (3-way left/straight/right at 0.1) always-0 still wins, 0.508 vs 0.443: epoch 16 is within
+  0.1 on only ~37% of straight frames. It did learn turns: 3-way direction right on 74% of
+  turn frames vs 2% for epoch 0.
+- Robot test: not done (best.tflite is epoch 0).
+- Conclusion / next step: paper loss and paper-metric checkpoint choice reverted to the code
+  before `f1614d6b` (upstream's code loss, best.tflite = lowest val loss). Retrain the same
+  sessions on it.
 
 ### Earlier experiments (before the indicator work)
 

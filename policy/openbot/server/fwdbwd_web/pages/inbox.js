@@ -1,6 +1,6 @@
 // Inbox: what the phone uploaded and isn't split yet, the split into a session, parked
 // recordings, and where phone uploads go.
-import { h, clear, api, attempt, every, fileUrl, fmtS, fmtAgo, fmtMB, recDate, jobLog, toast } from '../lib.js';
+import { h, clear, api, attempt, every, fileUrl, fmtS, fmtAgo, fmtMB, recDate, jobLog, toast, recStats } from '../lib.js';
 import { dropzone } from '../upload.js';
 
 function dirBar(r) {
@@ -28,6 +28,7 @@ function card(r, refresh) {
       h('div', { class: 'row' }, h('span', { class: 'title' }, r.name), h('span', { class: 'muted' }, recDate(r.name))),
       h('div', { class: 'dim' }, `${fmtS(r.seconds)} · ${r.frames} frames`),
       dirBar(r),
+      recStats(r),
       flags.length ? h('div', { class: 'row' }, flags) : null,
       h('div', { class: 'actions' },
         h('button', { class: 'small', onclick: play }, '▶ Play'),

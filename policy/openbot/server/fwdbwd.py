@@ -46,6 +46,8 @@ import train_fwdbwd  # noqa: E402
 ROOT = os.path.join(dataset_dir, "fwdbwd")
 INBOX = os.path.join(ROOT, "inbox")
 RUNS = os.path.join(ROOT, autopilot_log.RUNS)
+# Removed runs, restorable; runs_state skips it (no log at its top).
+RUNS_REMOVED = os.path.join(RUNS, ".removed")
 PARKED = os.path.join(ROOT, "parked")
 STATE_DIR = os.path.join(ROOT, ".webapp")
 JOBS_DIR = os.path.join(STATE_DIR, "jobs")
@@ -69,8 +71,6 @@ STEER_ONLY_MODELS = ("cil_mobile_fast", "pilot_net") + SEQ_MODELS
 # Trained on the turn-weighted loss, so --turn_floor applies (MSE_MODELS only with
 # --turn_loss; cil_mobile_fast_cat is on ce_angle).
 TURN_FLOOR = 0.05
-# metrics.STEER_TOL: the angle/direction metrics' steering tolerance (picks best.tflite).
-STEER_TOL = 0.1
 # Opt-in openbot.train flags per model, as train.py accepts them; flags the script
 # already passes for a model (MODELS[direction][model]) show as fixed instead.
 ALL_MODELS = tuple(sorted({m for models in DIRECTIONS.values() for m in models}))
@@ -82,10 +82,10 @@ OPTIONS = {
     "turn_loss": ("turn-weighted loss instead of plain MSE", MSE_MODELS),
     "mem_cmd": ("feed the indicator to the memory model", DONKEY_MODELS),
     "steer_only": ("train steering only; drive it with Fixed or Manual throttle", STEER_ONLY_MODELS),
-    # The MSE models only with --turn_loss, which the form can't express: CLI only there.
+    # Like the turn floor, needs the turn-weighted loss (MSE_MODELS: --turn_loss too).
     "upstream_loss": (
-        "upstream OpenBot code's loss (turn weight over throttle too), the default before 2026-11-29",
-        tuple(m for m in ALL_MODELS if m not in MSE_MODELS and m != "cil_mobile_fast_cat"),
+        "upstream OpenBot's left/right loss instead (the default before 2026-12-06)",
+        tuple(m for m in ALL_MODELS if m != "cil_mobile_fast_cat"),
     ),
 }
 # Which of the flags above (and of the scripts' fixed flags) are augmentations.
@@ -256,6 +256,9 @@ def recording_frames(rec):
 
 
 _summary_cache = {}
+CMD_NAMES = {-1: "left", 0: "straight", 1: "right", 2: "reverse"}
+# Of 255: below this a frame counts as driving straight (0.1, the metrics' tolerance).
+STRAIGHT_STEERING = 25.5
 
 
 def recording_summary(rec):
@@ -275,10 +278,20 @@ def recording_summary(rec):
         fr, error = {"t": [], "img": [], "throttle": []}, str(e)
     n = len(fr["t"])
     secs = {"fwd": 0.0, "bwd": 0.0, "stop": 0.0}
+    cmd_s = {"left": 0.0, "straight": 0.0, "right": 0.0, "reverse": 0.0}
+    steer_s = {"left": 0.0, "straight": 0.0, "right": 0.0}
+    who_s = {"model": 0.0, "human": 0.0, "other": 0.0}
     for i in range(n - 1):
         dt = min(fr["t"][i + 1] - fr["t"][i], split_direction.MAX_GAP_S)
         t = fr["throttle"][i]
         secs["fwd" if t > 0 else "bwd" if t < 0 else "stop"] += dt
+        cmd_s[CMD_NAMES.get(fr["cmd"][i], "straight")] += dt
+        s = fr["steering"][i]
+        steer_s["straight" if abs(s) < STRAIGHT_STEERING else "left" if s < 0 else "right"] += dt
+        if "source" in fr:
+            who_s[fr["source"][i] if fr["source"][i] in ("model", "human") else "other"] += dt
+    fwd_t = sorted(t for t in fr["throttle"] if t > 0)
+    bwd_t = sorted(-t for t in fr["throttle"] if t < 0)
     try:
         reason = split_direction.unusable_reason(rec)
     except Exception as e:
@@ -291,6 +304,21 @@ def recording_summary(rec):
         "fwd_s": round(secs["fwd"], 1),
         "bwd_s": round(secs["bwd"], 1),
         "stop_s": round(secs["stop"], 1),
+        "cmd_s": {k: round(v, 1) for k, v in cmd_s.items()},
+        "steer_s": {k: round(v, 1) for k, v in steer_s.items()},
+        "throttle": {
+            "fwd_median": fwd_t[len(fwd_t) // 2] if fwd_t else None,
+            "fwd_max": fwd_t[-1] if fwd_t else None,
+            "bwd_median": bwd_t[len(bwd_t) // 2] if bwd_t else None,
+        },
+        # Autopilot Session logs only: who drove, and the Throttle spinner's modes
+        # (read_log puts a fixed or manual throttle into the model name).
+        "who_s": {k: round(v, 1) for k, v in who_s.items()} if "source" in fr else None,
+        "throttle_modes": sorted(
+            {(re.search(r"\[(\w+) throttle\]", m) or [None, "model"])[1] for m in fr["model"] if m}
+        )
+        if "model" in fr
+        else None,
         "thumb": rel_dataset(os.path.join(rec, "images", fr["img"][n // 2])) if n else None,
         "reason": reason,
         "autopilot": os.path.isfile(os.path.join(sensor, autopilot_log.LOG)),
@@ -464,8 +492,8 @@ def model_summary(name):
         return hit[1]
     header, data = read_log_csv(folder)
     best = last = best_by = None
-    # best.tflite's epoch: the best val paper_metric (first of equal values, as the
-    # checkpoint callback); runs from before 2026-11-29 picked the lowest val loss.
+    # best.tflite's epoch: the lowest val loss, except runs from 2026-11-29/30, which
+    # picked the best val paper_metric (first of equal values, as the checkpoint callback).
     if data and "val_paper_metric" in header:
         best_by = "val_paper_metric"
         vp = header.index(best_by)
@@ -548,7 +576,7 @@ def runs_state():
         if not os.path.isfile(os.path.join(path, "sensor_data", autopilot_log.LOG)):
             continue
         runs.append(run_summary(path))
-    return {"runs": list(reversed(runs)), "zips": zips}
+    return {"runs": list(reversed(runs)), "zips": zips, "removed": sorted(listdirs(RUNS_REMOVED), reverse=True)}
 
 
 _run_cache = {}
@@ -597,6 +625,10 @@ def run_summary(path):
         s = dict(s)
     taken = autopilot_log.extracted_already(ROOT, s["name"] + autopilot_log.SUFFIX)
     s["extracted"] = rel_dataset(taken) if taken else None
+    # The inbox cards' stats (thumbnail, indicator, steering, throttle, who drove); cached too.
+    rec = recording_summary(path)
+    for k in ("thumb", "cmd_s", "steer_s", "throttle", "who_s", "throttle_modes", "error"):
+        s[k] = rec[k]
     return s
 
 
@@ -896,7 +928,6 @@ def train_options():
         "directions": out,
         "common": COMMON,
         "turn_floor": TURN_FLOOR,
-        "steer_tol": STEER_TOL,
         "sessions": [{"number": s["number"], "note": s["note"], "counts": s["counts"]} for s in sessions],
     }
 
@@ -921,6 +952,8 @@ def train_command(p):
         if opt not in OPTIONS or model not in OPTIONS[opt][1] or f"--{opt}" in fixed:
             raise web.HTTPBadRequest(text=f"--{opt} doesn't apply to {model}")
         cmd.append(f"--{opt}")
+    if "--upstream_loss" in cmd and model in MSE_MODELS and "--turn_loss" not in cmd + fixed:
+        raise web.HTTPBadRequest(text="the upstream loss replaces the turn-weighted loss: tick --turn_loss")
     if model in MEMORY_MODELS and p.get("mem_len") and int(p["mem_len"]) != 3:
         cmd += ["--mem_len", str(int(p["mem_len"]))]
     if model in SEQ_MODELS and p.get("seq_offsets") and p["seq_offsets"].replace(" ", "") != "0,3,6":
@@ -937,12 +970,9 @@ def train_command(p):
             )
         if floor <= 0:
             raise web.HTTPBadRequest(text="turn floor must be > 0")
+        if "--upstream_loss" in cmd:
+            raise web.HTTPBadRequest(text="the upstream loss takes no turn floor")
         cmd += ["--turn_floor", f"{floor:g}"]
-    if p.get("steer_tol") not in (None, "") and float(p["steer_tol"]) != STEER_TOL:
-        tol = float(p["steer_tol"])
-        if tol <= 0:
-            raise web.HTTPBadRequest(text="steering tolerance must be > 0")
-        cmd += ["--steer_tol", f"{tol:g}"]
     for key, default in COMMON.items():
         value = p.get(key)
         if value in (None, ""):
@@ -1251,6 +1281,34 @@ async def api_runs_unpack(request):
     return ok()
 
 
+async def api_runs_remove(request):
+    p = await body(request)
+    name = p.get("name", "")
+    if not NAME_RE.match(name) or not os.path.isdir(os.path.join(RUNS, name)):
+        raise web.HTTPNotFound()
+    os.makedirs(RUNS_REMOVED, exist_ok=True)
+    if os.path.exists(os.path.join(RUNS_REMOVED, name)):
+        raise web.HTTPConflict(text="autopilot_runs/.removed already has one of that name")
+    shutil.move(os.path.join(RUNS, name), RUNS_REMOVED)
+    # Its zip too, or Unpack would bring the run back.
+    if os.path.isfile(os.path.join(RUNS, name + ".zip")):
+        shutil.move(os.path.join(RUNS, name + ".zip"), RUNS_REMOVED)
+    return ok()
+
+
+async def api_runs_restore(request):
+    p = await body(request)
+    name = p.get("name", "")
+    if not NAME_RE.match(name) or not os.path.isdir(os.path.join(RUNS_REMOVED, name)):
+        raise web.HTTPNotFound()
+    if os.path.exists(os.path.join(RUNS, name)):
+        raise web.HTTPConflict(text="autopilot_runs already has one of that name")
+    shutil.move(os.path.join(RUNS_REMOVED, name), RUNS)
+    if os.path.isfile(os.path.join(RUNS_REMOVED, name + ".zip")) and not os.path.exists(os.path.join(RUNS, name + ".zip")):
+        shutil.move(os.path.join(RUNS_REMOVED, name + ".zip"), RUNS)
+    return ok()
+
+
 async def api_runs_report(request):
     p = await body(request)
     names = [n for n in p.get("runs") or [] if NAME_RE.match(n)]
@@ -1362,6 +1420,8 @@ async def init_fwdbwd(app: web.Application):
     r.add_post("/fb/api/published/{target}/delete", api_unpublish)
     r.add_get("/fb/api/runs", api_runs)
     r.add_post("/fb/api/runs/unpack", api_runs_unpack)
+    r.add_post("/fb/api/runs/remove", api_runs_remove)
+    r.add_post("/fb/api/runs/restore", api_runs_restore)
     r.add_post("/fb/api/runs/report", api_runs_report)
     r.add_post("/fb/api/runs/extract", api_runs_extract)
     r.add_get("/fb/{path:.+}", handle_asset)

@@ -5,8 +5,8 @@ import { lineChart, legend } from '../charts.js';
 
 const METRICS = [
   ['loss', 'loss', (v) => fmt(v)],
-  ['paper_metric', 'avg of angle and direction (picks best)', pct],
-  ['angle_metric', 'steering within tolerance', pct],
+  ['paper_metric', 'avg of angle and direction (picked best 2026-11-29/30)', pct],
+  ['angle_metric', 'steering within 0.1', pct],
   ['direction_metric', 'steering direction', pct],
   ['mean_absolute_error', 'mean abs error', (v) => fmt(v)],
 ];
@@ -122,7 +122,7 @@ export async function render(view, params) {
               if (await attempt(() => api(`models/${encodeURIComponent(name)}/delete`, {}), 'Moved to models/.trash/') !== undefined) location.hash = '#/models';
             } }, 'Delete model')),
           h('div', { style: { marginTop: '8px' } }, pubList),
-          h('div', { class: 'muted', style: { fontSize: '12px', marginTop: '6px' } }, m.best_by === 'val_paper_metric' ? 'best.tflite = best-val.tflite, the checkpoint with the best average of the val angle and direction metrics (the paper\'s choice); best-valloss.tflite has the lowest val loss.' : 'best.tflite = best-val.tflite, the checkpoint with the lowest val loss (trained before 2026-11-29).')),
+          h('div', { class: 'muted', style: { fontSize: '12px', marginTop: '6px' } }, m.best_by === 'val_paper_metric' ? 'best.tflite = best-val.tflite, the checkpoint with the best average of the val angle and direction metrics (the paper\'s choice); best-valloss.tflite has the lowest val loss.' : 'best.tflite = best-val.tflite, the checkpoint with the lowest val loss.')),
         h('div', { class: 'card' }, h('h2', {}, 'Metrics'),
           metricRows.length ? h('table', {},
             h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', { class: 'num' }, 'val best'), h('th', { class: 'num' }, 'val last'), h('th', { class: 'num' }, 'train best'), h('th', { class: 'num' }, 'train last'))),

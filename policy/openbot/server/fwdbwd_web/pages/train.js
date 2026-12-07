@@ -21,7 +21,7 @@ function form(opts, onQueued) {
     sessions: new Set(JSON.parse(localStorage.getItem('fb.sessions') || '[]')),
     model: null,
     options: new Set(),
-    mem_len: 3, seq_offsets: '0,3,6', turn_floor: opts.turn_floor, steer_tol: opts.steer_tol,
+    mem_len: 3, seq_offsets: '0,3,6', turn_floor: opts.turn_floor,
     ...opts.common,
     run_name: '', resume: false,
   };
@@ -32,7 +32,7 @@ function form(opts, onQueued) {
   const payload = () => ({
     direction: st.direction, model: st.model, sessions: [...st.sessions],
     options: [...st.options], mem_len: st.mem_len, seq_offsets: st.seq_offsets,
-    turn_floor: turnFloorOn() ? st.turn_floor : null, steer_tol: st.steer_tol,
+    turn_floor: turnFloorOn() ? st.turn_floor : null,
     num_epochs: st.num_epochs, early_stop: st.early_stop, batch_size: st.batch_size, learning_rate: st.learning_rate,
     run_name: st.run_name, resume: st.resume,
   });
@@ -63,6 +63,8 @@ function form(opts, onQueued) {
   }
 
   function draw() {
+    // The redraw replaces the session list; keep its scroll, or ticking a session jumps to the top.
+    const listTop = box.querySelector('.session-list')?.scrollTop || 0;
     const models = opts.directions[st.direction];
     if (!models[st.model]) st.model = Object.keys(models)[0];
     const m = models[st.model];
@@ -102,7 +104,7 @@ function form(opts, onQueued) {
         h('button', { class: 'small', onclick: () => { st.sessions.clear(); draw(); } }, 'none'),
         h('span', { class: 'muted' }, `${tot[0]} train / ${tot[1]} test frames`),
         chosen.length && !tot[1] ? h('span', { class: 'tag bad' }, '✕ no test data') : null),
-      h('div', { style: { maxHeight: '260px', overflow: 'auto', paddingRight: '4px' } }, sessionRows),
+      h('div', { class: 'session-list', style: { maxHeight: '260px', overflow: 'auto', paddingRight: '4px' } }, sessionRows),
       h('h3', {}, 'Model'),
       h('select', { style: { width: '100%' }, onchange: (e) => { st.model = e.target.value; draw(); } },
         Object.keys(models).map((name) => h('option', { value: name, selected: name === st.model }, name))),
@@ -119,14 +121,13 @@ function form(opts, onQueued) {
       Object.entries(m.options).some(([k]) => !m.augmentations.includes(k)) ? h('h3', {}, 'Options') : null,
       optionChecks(Object.entries(m.options).filter(([k]) => !m.augmentations.includes(k))),
       turnFloorOn() ? h('div', { class: 'field' }, h('label', {}, 'Turn floor'), h('div', { class: 'row' }, num('turn_floor', 0.05),
-        h('span', { class: 'muted' }, `b in the steering weight |steering| + b (default ${opts.turn_floor}); larger counts straights more`))) : null,
+        h('span', { class: 'muted' }, `weight |steering| + floor (default ${opts.turn_floor}); larger counts straights more`))) : null,
       m.memory ? h('div', { class: 'field' }, h('label', {}, 'Memory length'), num('mem_len')) : null,
       m.seq ? h('div', { class: 'field' }, h('label', {}, 'Frame offsets'),
         h('input', { type: 'text', value: st.seq_offsets, onchange: (e) => { st.seq_offsets = e.target.value; schedulePreview(); } })) : null,
       h('details', {}, h('summary', {}, 'Epochs, early stop, batch, learning rate, run name'),
         h('div', { class: 'field' }, h('label', {}, 'Max epochs'), num('num_epochs')),
-        h('div', { class: 'field' }, h('label', {}, 'Early stop'), h('div', { class: 'row' }, num('early_stop'), h('span', { class: 'muted' }, 'epochs without a better val metric (0 = off)'))),
-        h('div', { class: 'field' }, h('label', {}, 'Steering tolerance'), h('div', { class: 'row' }, num('steer_tol', 0.05), h('span', { class: 'muted' }, `angle/direction metrics, which pick best.tflite (paper ${opts.steer_tol}); doesn't change training`))),
+        h('div', { class: 'field' }, h('label', {}, 'Early stop'), h('div', { class: 'row' }, num('early_stop'), h('span', { class: 'muted' }, 'epochs without a better val loss (0 = off)'))),
         h('div', { class: 'field' }, h('label', {}, 'Batch size'), num('batch_size')),
         h('div', { class: 'field' }, h('label', {}, 'Learning rate'), num('learning_rate', 0.0001)),
         h('div', { class: 'field' }, h('label', {}, 'Run name'),
@@ -139,6 +140,7 @@ function form(opts, onQueued) {
           const job = await attempt(() => api('train', payload()));
           if (job) { toast(job.status === 'running' ? 'Training started' : 'Queued; starts when the current run ends', 'good'); onQueued(); }
         } }, 'Start / queue training')));
+    box.querySelector('.session-list').scrollTop = listTop;
     schedulePreview();
   }
   draw();

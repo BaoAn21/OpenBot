@@ -102,9 +102,12 @@ class Hyperparameters:
     # the model is for the phone's Fixed or Manual throttle. Not for memory models
     # (their memory holds throttle) or cil_mobile_fast_cat.
     STEER_ONLY: bool = False
-    # The constant in the turn-weighted loss's weight (losses.turn_weighted); larger
+    # b in the turn-weighted loss's weight |steering| + b (losses.turn_weighted); larger
     # counts straights more. For the models trained on that loss.
     TURN_FLOOR: float = losses.TURN_FLOOR
+    # Upstream OpenBot's left/right loss (losses.upstream_loss) instead of the
+    # turn-weighted one, the default until 2026-12-06. Checkpoints are picked by val loss.
+    UPSTREAM_LOSS: bool = False
 
     # Records directory, absolute or relative to dataset/; empty means the default
     # for the configuration (tfrecords_path).
@@ -167,6 +170,8 @@ class Hyperparameters:
             model_name += "_turnloss"
         if self.MEM_AUG:
             model_name += "_memaug"
+        if self.UPSTREAM_LOSS:
+            model_name += "_upstreamloss"
         if self.TURN_FLOOR != losses.TURN_FLOOR:
             model_name += f"_floor{self.TURN_FLOOR:g}"
         if self.STEER_ONLY:
@@ -611,7 +616,10 @@ def do_training(tr: Training, callback: tf.keras.callbacks.Callback, verbose=0):
     elif tr.hyperparameters.MODEL in CAT_MODELS:
         tr.loss_fn = losses.ce_angle
     elif tr.hyperparameters.POLICY == "autopilot":
-        tr.loss_fn = losses.turn_weighted(tr.hyperparameters.TURN_FLOOR)
+        if tr.hyperparameters.UPSTREAM_LOSS:
+            tr.loss_fn = losses.upstream_loss
+        else:
+            tr.loss_fn = losses.turn_weighted(tr.hyperparameters.TURN_FLOOR)
     elif tr.hyperparameters.POLICY == "point_goal_nav":
         tr.loss_fn = losses.mae_raw_weighted_mse_angle
     if tr.hyperparameters.STEER_ONLY:
@@ -765,10 +773,20 @@ def do_evaluation(tr: Training, callback: tf.keras.callbacks.Callback, verbose=0
     )
     print(res)
 
-    utils.show_batch(
-        dataset=tr.test_ds, policy=tr.hyperparameters.POLICY, model=last_model
+    # The preview shows the model the phone gets: best.tflite comes from this checkpoint.
+    best_val_model = utils.load_model(
+        os.path.join(tr.checkpoint_path, best_val_checkpoint),
+        tr.loss_fn,
+        tr.metric_list,
+        tr.custom_objects,
     )
-    utils.savefig(os.path.join(tr.log_path, "test_preview.png"))
+    save_test_preview(
+        tr.test_ds,
+        tr.image_count_test,
+        best_val_model,
+        tr.log_path,
+        tr.hyperparameters.POLICY,
+    )
     utils.compare_tf_tflite(last_model, last_tflite, policy=tr.hyperparameters.POLICY)
     # The phone runs best.tflite frame after frame; check it computes what its checkpoint
     # does that way (python check_tflite.py <model folder> runs this on any folder).
@@ -783,18 +801,24 @@ def do_evaluation(tr: Training, callback: tf.keras.callbacks.Callback, verbose=0
 
     if tr.hyperparameters.POLICY == "autopilot":
         callback.broadcast("message", "Generate evaluation preview...")
-        best_val_model = utils.load_model(
-            os.path.join(tr.checkpoint_path, best_val_checkpoint),
-            tr.loss_fn,
-            tr.metric_list,
-            tr.custom_objects,
-        )
         eval_preview.run(
             best_val_model,
             tr.test_ds.unbatch(),
             tr.log_path,
             tfrec_path=tr.test_data_dir if tr.hyperparameters.MEM_LEN else None,
         )
+
+
+def save_test_preview(test_ds, image_count, model, log_path, policy, num_samples=15):
+    """logs/test_preview.png: labels and predictions on frames spread over the test set.
+
+    The test set is in recording order, so its first batch would be consecutive frames,
+    half a second of one recording; every step-th frame covers the whole set instead.
+    """
+    step = max(1, image_count // num_samples)
+    preview_ds = test_ds.unbatch().shard(step, 0).take(num_samples).batch(num_samples)
+    utils.show_batch(dataset=preview_ds, policy=policy, model=model)
+    utils.savefig(os.path.join(log_path, "test_preview.png"))
 
 
 def tfrecords_path(params: Hyperparameters):
@@ -1003,7 +1027,7 @@ if __name__ == "__main__":
         "--turn_loss",
         action="store_true",
         help="the donkey_memory models, donkey_rnn and donkey_3d: train on the turn-weighted "
-        "autopilot loss (losses.sq_weighted_mse_angle) instead of donkeycar's mse",
+        "autopilot loss (losses.turn_weighted) instead of donkeycar's mse",
     )
     parser.add_argument(
         "--mem_aug",
@@ -1022,9 +1046,14 @@ if __name__ == "__main__":
         "--turn_floor",
         type=float,
         default=None,
-        help="models on the turn-weighted loss, an experiment off the OpenBot baseline: "
-        f"the weight becomes |angle| + floor instead of OpenBot's |angle + {losses.TURN_FLOOR}|; "
-        "larger counts straights more",
+        help="models on the turn-weighted loss: b in the weight |steering| + b "
+        f"(default {losses.TURN_FLOOR}); larger counts straights more",
+    )
+    parser.add_argument(
+        "--upstream_loss",
+        action="store_true",
+        help="models on the turn-weighted loss: upstream OpenBot's left/right loss "
+        "instead (the default until 2026-12-06), to compare with older models",
     )
     parser.add_argument(
         "--records_dir",
@@ -1202,13 +1231,22 @@ if __name__ == "__main__":
         params.TURN_LOSS = args.turn_loss
         params.BATCH_NORM = True
 
+    # The same choice do_training makes for the loss.
+    turn_loss = (
+        args.policy == "autopilot"
+        and params.MODEL not in CAT_MODELS
+        and (params.MODEL not in MSE_MODELS or params.TURN_LOSS)
+    )
+    if args.upstream_loss:
+        if not turn_loss:
+            parser.error(
+                f"--upstream_loss replaces the turn-weighted loss, which {params.MODEL} "
+                + ("trains on only with --turn_loss" if params.MODEL in MSE_MODELS else "doesn't use")
+            )
+        if args.turn_floor is not None:
+            parser.error("--upstream_loss is upstream's loss as it was; it takes no --turn_floor")
+        params.UPSTREAM_LOSS = True
     if args.turn_floor is not None:
-        # The same choice do_training makes for the loss.
-        turn_loss = (
-            args.policy == "autopilot"
-            and params.MODEL not in CAT_MODELS
-            and (params.MODEL not in MSE_MODELS or params.TURN_LOSS)
-        )
         if not turn_loss:
             parser.error(
                 f"--turn_floor needs the turn-weighted loss, which {params.MODEL} "

@@ -181,3 +181,34 @@ export const MODEL_INFO = {
   donkey_rnn: "donkeycar's rnn pilot: a CNN per frame and two LSTMs over the frames 0, 3 and 6 back.",
   donkey_3d: "donkeycar's 3D CNN over the same frame stack (2D convolutions underneath, for TFLite 2.4).",
 };
+
+// One labelled bar of shares, e.g. seconds per indicator value: parts are [label, seconds, colour].
+function shareBar(name, parts) {
+  const total = parts.reduce((a, p) => a + p[1], 0) || 1;
+  const shown = parts.filter((p) => p[1] > 0);
+  return h('div', { class: 'statrow' },
+    h('span', { class: 'statname' }, name),
+    h('div', { style: { flex: 1, display: 'flex', flexDirection: 'column', gap: '3px' } },
+      h('div', { class: 'dirbar', title: shown.map((p) => `${p[0]} ${fmtS(p[1])}`).join(' · ') },
+        shown.map((p) => h('span', { style: { width: (100 * p[1] / total) + '%', background: p[2] } }))),
+      h('div', { class: 'legend-inline' },
+        shown.map((p) => h('span', {}, h('span', { class: 'sw', style: { background: p[2] } }), `${p[0]} ${fmtS(p[1])}`)))));
+}
+
+// A recording's indicator, steering and throttle at a glance (inbox and autopilot run cards).
+export function recStats(r) {
+  if (!r.cmd_s) return null;
+  const c = r.cmd_s, s = r.steer_s, t = r.throttle;
+  const L = 'var(--series-1)', R = 'var(--series-2)', S = 'var(--border)', B = 'var(--text-2)';
+  const thr = [
+    t.fwd_median != null ? `fwd median ${Math.round(t.fwd_median)} · max ${Math.round(t.fwd_max)}` : null,
+    t.bwd_median != null ? `rev median ${Math.round(t.bwd_median)}` : null,
+  ].filter(Boolean).join(' · ');
+  return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '5px' } },
+    shareBar('cmd', [['left', c.left, L], ['straight', c.straight, S], ['right', c.right, R], ['rev', c.reverse, B]]),
+    shareBar('steer', [['left', s.left, L], ['straight', s.straight, S], ['right', s.right, R]]),
+    h('div', { class: 'statrow' }, h('span', { class: 'statname' }, 'throttle'),
+      h('span', { class: 'legend-inline' }, thr || 'never moved')));
+}
+
+export { shareBar };

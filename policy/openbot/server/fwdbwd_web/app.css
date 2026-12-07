@@ -124,7 +124,7 @@ button:hover:not(:disabled) { background: var(--surface-2); }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 button.primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--accent); }
 button.danger { color: var(--bad); }
-button.small { padding: 3px 8px; font-size: 12px; }
+button.small, .btn.small { padding: 3px 8px; font-size: 12px; }
 button:disabled { opacity: .45; cursor: default; }
 input[type=text], input[type=number], select, textarea {
   font: inherit; font-size: 13px; color: var(--text); background: var(--surface);
@@ -230,3 +230,8 @@ details > summary { cursor: pointer; color: var(--text-2); padding: 4px 0; }
 .toast { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 6px; padding: 9px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.18); max-width: 420px; font-size: 13px; }
 .toast.bad { border-left-color: var(--bad); }
 .toast.good { border-left-color: var(--good); }
+.statrow { display: flex; gap: 8px; align-items: flex-start; }
+.statname { font-size: 11.5px; color: var(--muted); width: 48px; flex: none; margin-top: -4px; }
+.rec.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.rec .spacer { flex: 1; }
+a.btn { display: inline-block; text-decoration: none; }
