@@ -130,7 +130,35 @@ wheels off the ground, it first turns at about 1545 µs forward and 1444 µs in 
 throttle command is therefore converted into a narrow band on each side of neutral, which
 starts just where the motor begins to turn: 1540 to 1565 µs forward and 1455 to 1425 µs in
 reverse. Even the smallest throttle command thus moves the car, and full throttle stays at
-a speed that can be controlled on the track.
+a speed that can be controlled on the track. @lst:esc-throttle shows the conversion: the
+Arduino function `map` scales the throttle command linearly from one range to another.
+
+#figure(
+  ```cpp
+  #define ESC_NEUTRAL_US 1500
+  #define ESC_FORWARD_MAX_US 1565     // full forward
+  #define ESC_REVERSE_MAX_US 1425     // full reverse
+  #define ESC_FORWARD_DEADBAND_US 40  // gap to smallest forward throttle
+  #define ESC_REVERSE_DEADBAND_US 45  // gap to smallest reverse throttle
+
+  void write_throttle(int throttle) {
+    if (THROTTLE_INVERT) throttle = -throttle;
+    int us = ESC_NEUTRAL_US;  // motor stopped
+    if (throttle > 0) {
+      us = map(throttle, 1, CTRL_MAX,
+               ESC_NEUTRAL_US + ESC_FORWARD_DEADBAND_US,
+               ESC_FORWARD_MAX_US);
+    } else if (throttle < 0) {
+      us = map(throttle, -CTRL_MAX, -1,
+               ESC_REVERSE_MAX_US,
+               ESC_NEUTRAL_US - ESC_REVERSE_DEADBAND_US);
+    }
+    write_pulse_us(PIN_ESC, us);
+  }
+  ```,
+  caption: [Conversion of the throttle command ($plus.minus 255$, `CTRL_MAX`) into the
+    ESC's pulse width in the firmware.],
+) <lst:esc-throttle>
 
 The ESC is used in its forward/reverse mode, in which a pulse below neutral reverses the
 motor immediately (@sec:mods). In the alternative forward/brake/reverse mode, the first

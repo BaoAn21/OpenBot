@@ -1,5 +1,3 @@
-#import "../figures/architectures.typ": pilotnet-arch
-
 = Background and Related Work <ch:background>
 
 This chapter reviews the two open-source projects this thesis builds on, OpenBot and
@@ -147,19 +145,10 @@ races and is widely used for teaching and small-car racing.
     mount (image from the DonkeyCar project).],
 ) <fig:donkeycar>
 
-The software is organised around the following elements:
-- *Parts.* Small Python components for the camera, the controller, the actuators, the
-  pilot and the data recorder, which a vehicle loop calls in turn at a fixed rate, by
-  default 20 Hz. New sensors or actuators are added as further parts.
 - *Command-line tool.* Creates the application folder of a car, with its configuration
   file, and runs training on a computer.
 - *Web controller and gamepad.* A web page served by the car lets it be driven from the
   browser of a phone or computer; a gamepad can be used instead.
-- *Drive modes.* Three modes separate the human from the network: in _user_ mode the
-  person steers and sets the throttle, in _local angle_ mode the network steers while the
-  person sets the throttle, and in _local pilot_ mode the network does both.
-- *Model export.* Trained models can be converted to TensorFlow Lite or TensorRT for
-  faster inference on the car.
 - *Simulator.* A Unity-based simulator allows data collection, training and testing
   without hardware.
 
@@ -175,9 +164,9 @@ driving, which gives the policy a short memory of what it was doing.
 
 == End-to-end driving <sec:e2e>
 End-to-end driving learns the mapping from sensor input to control commands directly,
-instead of chaining hand-designed perception, planning and control stages. ALVINN
-@pomerleau1989alvinn already steered a vehicle with a small neural network in 1989.
-NVIDIA's PilotNet @bojarski2016pilotnet revived the idea with a convolutional network
+instead of chaining hand-designed perception, planning and control stages.
+
+NVIDIA's PilotNet @bojarski2016pilotnet has idea with a convolutional network
 that maps a single front-camera image to the steering command of a full-size car. Its
 architecture is shown in @fig:pilotnet. The input is a 66 × 200 pixel image in the YUV
 colour space, which a fixed normalisation layer scales before five convolutional layers:
@@ -193,9 +182,9 @@ labels were adjusted to steer back. Frames on curves were over-represented to co
 the bias towards driving straight.
 
 #figure(
-  pilotnet-arch,
-  caption: [Architecture of PilotNet @bojarski2016pilotnet. One camera image is mapped
-    to the inverse turning radius $1 \/ r$.],
+  image("../figures/pilotnet_architecture.jpg", width: 50%),
+  caption: [Architecture of PilotNet. One camera image is mapped to the inverse turning
+    radius $1 \/ r$ (figure from @bojarski2016pilotnet).],
   placement: auto,
 ) <fig:pilotnet>
 
@@ -279,9 +268,10 @@ to.
   to TensorFlow Lite follow OpenBot's pipeline, extended with a web application for
   managing recorded sessions and training runs (@sec:webapp).
 - *The network, loss and metrics.* The single-frame policy is OpenBot's
-  CIL-Mobile-Fast network (@sec:cil). Its turn-weighted loss is applied to steering
-  and throttle instead of the two wheel speeds (@sec:loss), and the checkpoint is
-  selected and the closed-loop runs are evaluated with the paper's metrics
+  CIL-Mobile-Fast network (@sec:cil). Its turn-weighted loss is written for the
+  steering and the throttle instead of the two wheel speeds (@sec:loss), the checkpoint
+  with the lowest validation loss is kept, and the closed-loop runs are evaluated with
+  the paper's metrics
   (@ch:results). Instead of injecting noise, recovery data is collected from human
   takeovers during autonomous driving (@sec:takeover-data).
 
@@ -293,6 +283,3 @@ to.
   RNN pilot, which processes a short sequence of frames with a shared convolutional
   network and LSTM layers; a command input, the turn-weighted loss and deployment on
   the phone were added (@sec:rnn).
-- *The memory model.* DonkeyCar's memory pilot, which receives its own recent controls
-  as an additional input, was brought into OpenBot's pipeline and app and conditioned
-  on the indicator (`donkey_memory`).

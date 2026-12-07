@@ -1,10 +1,10 @@
 = Hardware Platform <ch:hardware>
 
 This chapter describes the vehicle used throughout this thesis: a RC car
-whose original electronics were partly replaced so that it can be driven by a smartphone.
+with replaced parts so that it can be driven by a smartphone.
 @sec:base-car introduces the base vehicle, @sec:mods the modifications made to it, and
 @sec:electronics the control electronics and their wiring. The firmware running on the
-microcontroller is described separately in @ch:firmware.
+microcontroller is described in @ch:firmware.
 
 #figure(
   grid(
@@ -24,6 +24,12 @@ is controlled only by its 2.4 GHz handheld transmitter through an integrated rec
 board, which offers no interface for an external controller. Also a 5-wire servo can not
 intefere with external signal
 
+The WLtoys 144001 is built as a high-speed car, and at its full speed it cannot be driven
+safely on an indoor track. Its speed was therefore tuned down for this project: the
+firmware converts the throttle command into a narrow band of pulse widths close to
+neutral, so that even full throttle stays at a speed that can be controlled indoors
+(@sec:fw-actuators).
+
 #figure(
   image("../figures/wltoys_car.jpg", width: 50%),
   caption: [The WLtoys 144001.],
@@ -38,11 +44,22 @@ The stock receiver/ESC board was replaced by a standalone brushed ESC
 It has 2 wires to power motor, 2 wires for battery connection, a built-in BEC for 6V 
 power supply, which could be used to power steering servo, a power switch and signal wire, which
 will connect to micro controller.
-It supports Nipo and NiMH battery
-It has 3 modes : F/B/R means foward, brake and reverse, when apply reverse signal, it will brake
-first, then apply reverse later
-F/B which is foward and brake(no reversing)
-F/R this is the mode this project uses, normal foward and reverse drive
+It supports Nipo and NiMH battery. The ESC has three running modes:
+- *F/B/R (forward, brake, reverse).* When a reverse signal is applied, the ESC brakes
+  first and only then drives in reverse.
+- *F/B (forward, brake).* The ESC drives forward and brakes, but does not reverse.
+- *F/R (forward, reverse).* Normal forward and reverse driving. This is the mode used in
+  this project.
+
+@fig:esc-connection shows how the ESC is connected: the motor and the battery are plugged
+into its power leads, and its signal lead goes to the RC receiver. In this project the
+microcontroller takes the place of the receiver (@sec:electronics).
+
+// TODO: cite the source of this diagram (the ESC's manual?) in references.bib.
+#figure(
+  image("../figures/ESC-connection.png", width: 90%),
+  caption: [Connection of the brushed ESC to the motor, the battery and an RC receiver.],
+) <fig:esc-connection>
 
 
 === Steering
@@ -57,7 +74,7 @@ servo need some calibration first on the car
     columns: 2,
     gutter: 8pt,
     align: horizon,
-    image("../figures/esc_brushed.jpg", height: 4.2cm),
+    image("../figures/hobbywing_esc.jpg", height: 4.2cm),
     image("../figures/servo_RC.jpg", height: 4.2cm),
     [(a) Brushed ESC], [(b)Steering servo],
   ),

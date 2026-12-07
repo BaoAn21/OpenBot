@@ -3,6 +3,19 @@
 
 #let rule() = line(length: 100%, stroke: 0.5pt)
 
+// Appendices: `#show: appendix` before them numbers chapters A, B, ... ("Appendix A",
+// Listing A.1) instead of continuing the chapter numbers.
+#let in-appendix = state("in-appendix", false)
+#let appendix(body) = {
+  in-appendix.update(true)
+  counter(heading).update(0)
+  set heading(numbering: "A.1")
+  show heading.where(level: 1): set heading(supplement: [Appendix])
+  body
+}
+// Chapter number as shown: 3 in the main matter, A in the appendices.
+#let chapter-numbering(numbering) = if numbering == "A.1" { "A" } else { "1" }
+
 // Centred title of a front-matter text page (Commitment, Abstract, ...).
 #let fm-heading(title) = {
   v(2.2cm)
@@ -55,7 +68,7 @@
   })
   let label = if sections.len() > 0 {
     let s = sections.last()
-    [#numbering("1.1", ..counter(heading).at(s.location())). #h(0.2em) #s.body]
+    [#numbering(s.numbering, ..counter(heading).at(s.location())). #h(0.2em) #s.body]
   } else {
     upper(ch.body)
   }
@@ -92,6 +105,8 @@
   show raw: set text(font: "DejaVu Sans Mono", size: 9.5pt)
 
   // Code blocks: light grey box.
+  // Code blocks: smaller than the inline code, about 76 characters per line.
+  show raw.where(block: true): set text(size: 8.5pt)
   show raw.where(block: true): it => block(
     fill: luma(245), inset: 10pt, radius: 4pt, width: 100%, align(left, it),
   )
@@ -118,9 +133,9 @@
       rule-heading(upper(it.body))
     } else {
       v(1.6cm)
-      text(size: 11pt, weight: "bold", smallcaps[Chapter])
+      text(size: 11pt, weight: "bold", smallcaps(it.supplement))
       h(0.4em)
-      text(size: 22pt, weight: "bold", counter(heading).display("1"))
+      text(size: 22pt, weight: "bold", counter(heading).display(chapter-numbering(it.numbering)))
       v(0.3em)
       rule()
       v(0.2em)
@@ -137,8 +152,9 @@
     #if it.numbering != none [#counter(heading).display() #h(0.8em)]#it.body
   ])
 
-  set figure(numbering: n => numbering("1.1", counter(heading).get().first(), n))
-  set math.equation(numbering: n => numbering("(1.1)", counter(heading).get().first(), n))
+  set figure(numbering: n => numbering(if in-appendix.get() { "A.1" } else { "1.1" }, counter(heading).get().first(), n))
+  set math.equation(numbering: n => numbering(if in-appendix.get() { "(A.1)" } else { "(1.1)" }, counter(heading).get().first(), n))
+  show figure.where(kind: raw): set figure(supplement: [Listing])
   show figure.where(kind: table): set figure.caption(position: top)
   show figure.caption: set text(size: 10.5pt)
 
@@ -148,7 +164,7 @@
     if el.func() == figure {
       // "3.1  Caption ........ 42", like the LaTeX list of figures.
       let loc = el.location()
-      let num = [#counter(heading).at(loc).first().#el.counter.at(loc).first()]
+      let num = numbering(if in-appendix.at(loc) { "A.1" } else { "1.1" }, counter(heading).at(loc).first(), el.counter.at(loc).first())
       link(loc, grid(
         columns: (2.4em, 1fr),
         num, [#el.caption.body #box(width: 1fr, repeat[.#h(4pt)]) #it.page()],
@@ -156,7 +172,7 @@
     } else if el.func() == heading and el.level == 1 {
       // Chapters: bold, no dot leaders.
       v(1.1em, weak: true)
-      let prefix = if el.numbering != none [Chapter #counter(heading).at(el.location()).first(). ]
+      let prefix = if el.numbering != none [#el.supplement #numbering(chapter-numbering(el.numbering), counter(heading).at(el.location()).first()). ]
       link(el.location(), strong[#prefix#upper(el.body) #h(1fr) #it.page()])
     } else {
       it
@@ -245,6 +261,9 @@
   pagebreak()
   list-heading("Tables")
   outline(title: none, target: figure.where(kind: table))
+  pagebreak()
+  list-heading("List of listings")
+  outline(title: none, target: figure.where(kind: raw))
 
   // ---- Main matter (arabic page numbers, starting at the abbreviations page) ----
   set page(numbering: "1", header: main-header)

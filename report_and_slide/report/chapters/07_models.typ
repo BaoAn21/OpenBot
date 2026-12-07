@@ -2,13 +2,17 @@
 
 = Driving Policy Models <ch:training>
 
-This chapter describes the two driving policies studied in this thesis and how they are
+This chapter describes the three driving models studied in this thesis and how they are
 trained. The first, CIL-Mobile-Fast, is the fastest conditional model provided by OpenBot
-and serves as the single-frame baseline. The second is a recurrent model adapted from
-DonkeyCar's RNN pilot, which sees a short sequence of frames instead of a single image; it
-was extended in this work with a high-level command input and trained with OpenBot's
-turn-weighted loss. Both models are trained separately for forward and for backward
-driving, on the corresponding parts of the dataset described in @ch:dataset.
+and serves as the single-frame baseline. The second, PilotNet, is OpenBot's implementation
+of NVIDIA's network (@sec:e2e), a single-frame model with the same kind of command input
+but about seven times as many parameters; as in OpenBot @muller2021openbot, it serves as a
+second baseline. The third is a recurrent model adapted from DonkeyCar's RNN pilot, which
+sees a short sequence of frames instead of a single image; it was extended in this work
+with a high-level command input and trained with OpenBot's turn-weighted loss.
+CIL-Mobile-Fast and the recurrent model are trained separately for forward and for
+backward driving, on the corresponding parts of the dataset described in @ch:dataset.
+PilotNet is trained for forward driving only.
 
 == Single-frame model: CIL-Mobile-Fast <sec:cil>
 CIL-Mobile-Fast is OpenBot's lightweight variant of conditional imitation learning
@@ -62,6 +66,60 @@ robot, while here they are the steering and the throttle (@sec:app-control). The
   placement: auto,
 ) <fig:cil-arch>
 
+== Single-frame model: PilotNet <sec:pilotnet>
+OpenBot's code includes an implementation of PilotNet @bojarski2016pilotnet, which the
+OpenBot paper uses as a baseline for its own network: on the same data and the same phone,
+PilotNet reached the goal less often than CIL-Mobile-Fast (83 % against 89 % success), but
+ran faster (60 against 47 frames per second) @muller2021openbot. It is included in this
+work in the same role, as a second single-frame model that differs from CIL-Mobile-Fast
+mainly in its size. Its layers are listed in @tab:pilotnet-layers.
+
+The convolutional part is that of PilotNet (@fig:pilotnet): three convolutional layers with
+$5 times 5$ kernels, a stride of 2 and 24, 36 and 48 filters, followed by two layers with
+$3 times 3$ kernels, no stride and 64 filters each. Each convolutional layer is followed by
+batch normalisation. Because the last two layers do not reduce the resolution, the
+$96 times 256$ input image leaves a $5 times 25 times 64$ feature map, which is flattened
+into 8,000 features. Two fully connected layers of 1,164 and 100 units, each followed by
+batch normalisation, reduce these to 100 image features.
+
+The command is handled as in CIL-Mobile-Fast, but with a smaller command network: two
+fully connected layers of one unit each. Their output is concatenated with the image
+features and passed through a fully connected layer of 50 units; the raw command value is
+concatenated again before the following layer of 10 units and before the linear output
+layer with two units for the steering and the throttle. Unlike CIL-Mobile-Fast, the model
+uses no dropout.
+
+The implementation differs from the original PilotNet (@sec:e2e) in the command input, the
+two outputs, the batch normalisation and the additional fully connected layer of 1,164
+units. The architecture is used as provided by OpenBot, and its two outputs are
+interpreted as the steering and the throttle, as for CIL-Mobile-Fast. The model has
+9,572,660 parameters, in agreement with the 9.6 million reported by OpenBot
+@muller2021openbot. Of these, 9,313,164, or 97 %, belong to the first fully connected
+layer, which connects the 8,000 image features to 1,164 units.
+
+#figure(
+  table(
+    columns: (auto, auto, auto),
+    align: (left, left, right),
+    table.header([*Layer*], [*Output shape*], [*Parameters*]),
+    [Image input], [$96 times 256 times 3$], [--],
+    [Conv $5 times 5$, 24, stride 2], [$46 times 126 times 24$], [1,824],
+    [Conv $5 times 5$, 36, stride 2], [$21 times 61 times 36$], [21,636],
+    [Conv $5 times 5$, 48, stride 2], [$9 times 29 times 48$], [43,248],
+    [Conv $3 times 3$, 64, stride 1], [$7 times 27 times 64$], [27,712],
+    [Conv $3 times 3$, 64, stride 1], [$5 times 25 times 64$], [36,928],
+    [Flatten, FC 1164], [1164], [9,313,164],
+    [FC 100], [100], [116,500],
+    [Command MLP (1, 1)], [1], [4],
+    [Concatenate, FC 50], [50], [5,100],
+    [Concatenate command, FC 10], [10], [520],
+    [Concatenate command, FC 2 (linear)], [2], [24],
+  ),
+  caption: [Layers of PilotNet as implemented by OpenBot. Every convolutional layer and
+    the 1,164- and 100-unit layers are followed by batch normalisation; the batch
+    normalisation parameters (6,000) are included in the total of 9,572,660.],
+) <tab:pilotnet-layers>
+
 == Recurrent model <sec:rnn>
 A single image shows where the car is relative to the track, but not how it is moving: it
 does not show the car's speed, or whether it is already turning. The recurrent model gives
@@ -89,7 +147,7 @@ This work makes three changes to DonkeyCar's RNN pilot:
   that three frames cover about 200 ms. Over a span of only 66 ms the car moves too little
   for the difference between frames to be informative.
 + *Loss function.* DonkeyCar trains its pilots with the mean squared error. The model in
-  this work is trained with OpenBot's turn-weighted loss (@sec:loss), so that the rare
+  this work is trained with the turn-weighted loss (@sec:loss), so that the rare
   frames in turns are not outweighed by the many frames on straight sections.
 
 The model has 495,552 parameters, fewer than CIL-Mobile-Fast even though it processes
@@ -132,57 +190,81 @@ phone.
   placement: auto,
 ) <fig:rnn-arch>
 
-@tab:model-compare summarises the differences between the two models.
+@tab:model-compare summarises the differences between the three models.
 
 #figure(
+  {
+  set par(justify: false)
   table(
-    columns: (auto, 1fr, 1fr),
+    columns: (auto, 1fr, 1fr, 1fr),
     align: left,
-    table.header([], [*CIL-Mobile-Fast*], [*Recurrent model*]),
-    [Origin], [OpenBot, used unchanged], [DonkeyCar's RNN pilot, extended in this work],
-    [Image input], [1 frame], [3 frames, about 200 ms],
-    [Temporal processing], [None], [Two LSTM layers],
-    [Command input], [16-16 MLP, raw command before later layers], [Same as CIL-Mobile-Fast],
-    [Normalisation], [Batch normalisation], [None],
+    table.header([], [*CIL-Mobile-Fast*], [*PilotNet*], [*Recurrent model*]),
+    [Origin], [OpenBot, used unchanged], [OpenBot's implementation of PilotNet, used
+      unchanged], [DonkeyCar's RNN pilot, extended in this work],
+    [Image input], [1 frame], [1 frame], [3 frames, about 200 ms],
+    [Temporal processing], [None], [None], [Two LSTM layers],
+    [Command input], [16-16 MLP, raw command before later layers], [1-1 MLP, raw command
+      before later layers], [Same as CIL-Mobile-Fast],
+    [Normalisation], [Batch normalisation], [Batch normalisation], [None],
+    [Dropout], [0.2 after every convolutional and 512-unit layer], [None], [0.3 after every
+      convolutional layer and the 100-unit layer, 0.1 after each LSTM layer and the
+      128-unit layer],
     [Loss], [Turn-weighted (@sec:loss)], [Turn-weighted (@sec:loss)],
-    [Parameters], [1,324,564], [495,552],
-  ),
-  caption: [Comparison of the two driving models.],
+      [Turn-weighted (@sec:loss)],
+    [Driving directions], [Forward and backward], [Forward only], [Forward and backward],
+    [Parameters], [1,324,564], [9,572,660], [495,552],
+  )
+  },
+  caption: [Comparison of the three driving models.],
 ) <tab:model-compare>
 
 == Loss function <sec:loss>
 On the track used in this work, as on most tracks, the car drives straight far more often
 than it turns. Under a plain mean squared error, the frames in turns contribute little to
 the total loss, and a model can achieve a low loss while steering too little in turns.
-OpenBot addresses this with a loss that weights each sample by the sharpness of its turn,
-and the same loss is used for both models in this work.
+All three models are therefore trained with a turn-weighted loss, which gives each frame a weight
+that grows with the sharpness of its turn, following the idea of @muller2021openbot. The
+loss is written directly for the two outputs of the models, the steering $s$ and the
+throttle $t$. For a frame with target steering $s$, steering error $Delta s$ and throttle
+error $Delta t$, it is
 
-The loss is defined on OpenBot's left and right wheel speeds. The steering and throttle
-labels are therefore first converted to that form, $l = t + s$ and $r = t - s$, and the
-turn is measured by the angle $a = r - l$. For a batch of $B$ samples, the loss is
+$ cal(L) = w^2 Delta s^2 + 1 / 2 (Delta s^2 + Delta t^2), quad w = |s| + b, $ <eq:loss>
 
-$ cal(L) = 1 / B sum_(i=1)^B w_i^2 [1 / B sum_(j=1)^B (a_j - hat(a)_j)^2 + 1 / 2 ((l_i - hat(l)_i)^2 + (r_i - hat(r)_i)^2)], $ <eq:loss>
+with $b = 0.05$, and the loss of a batch is the mean over its frames. The loss consists of
+two terms:
 
-with the per-sample weight
+- *Turn-weighted steering term.* The squared steering error is multiplied by $w^2$. The
+  weight depends only on how far the target steering is from straight, so a left turn and
+  a right turn of the same sharpness count equally. A frame at full steering lock
+  ($|s| = 1$) has $w^2 = 1.10$, while a frame driving straight has $w^2 = 0.0025$, so a
+  steering error in a sharp turn counts about 440 times as much as the same error on a
+  straight. The constant $b$ keeps the weight of straight frames above zero.
+- *Plain term.* The mean squared error of the steering and the throttle, without weight.
+  It keeps the throttle trained on every frame, including the many straight frames, and
+  gives every steering error a minimum weight.
 
-$ w_i = |a_i + 0.05|, $ <eq:loss-weight>
+@lst:loss shows the implementation.
 
-where hats denote predictions. The first term inside the brackets is the mean squared
-error of the angle and the second is the mean squared error of the two wheel speeds. In
-terms of the steering and throttle errors $Delta s$ and $Delta t$, the angle error is
-$-2 Delta s$, and the second term equals $Delta s^2 + Delta t^2$, so steering errors
-are weighted more heavily than throttle errors.
+#figure(
+  ```python
+  TURN_FLOOR = 0.05   # b
 
-The weight $w_i = |0.05 - 2 s_i|$ grows with the magnitude of the target steering. A
-sample at full steering lock is weighted about 1,600 times more than a sample driving
-straight, and the constant 0.05 keeps the weight of straight samples above zero. The loss
-is implemented exactly as in OpenBot, so that the results remain comparable with it. This
-includes two properties of the original implementation: the weight is slightly asymmetric
-between left and right turns, and the angle term is averaged over the whole batch, so that
-only the wheel-speed term is weighted per sample.
+  def turn_weighted(floor=TURN_FLOOR):
+      def loss(y_true, y_pred):
+          ds = angle(y_true) - angle(y_pred)        # steering error
+          dt = throttle(y_true) - throttle(y_pred)  # throttle error
+          w = tf.math.abs(angle(y_true)) + floor
+          return tf.math.square(w) * tf.math.square(ds) + 0.5 * (
+              tf.math.square(ds) + tf.math.square(dt)
+          )
+      return loss
+  ```,
+  caption: [The turn-weighted loss (`policy/openbot/losses.py`, comments shortened).
+    `angle(y)` and `throttle(y)` return the steering and the throttle column.],
+) <lst:loss>
 
 == Training <sec:training-setup>
-Both models are trained with the same settings:
+All three models are trained with the same settings:
 - *Optimiser.* Adam @kingma2015adam with a learning rate of $3 times 10^(-4)$.
 - *Batches and epochs.* Batches of 128 samples, for at most 100 epochs.
 - *Validation set.* The test recordings of the selected sessions (@ch:dataset).
@@ -191,7 +273,8 @@ Both models are trained with the same settings:
 - *Checkpoint.* The checkpoint with the lowest validation loss is kept for deployment.
 - *Hardware.* Training was performed on an NVIDIA RTX 3050 GPU.
 
-The training images are augmented to make the models less sensitive to lighting:
+The training images are augmented to make the models less sensitive to lighting and to
+small changes of the camera's position, and to balance left and right turns:
 
 - *Colour jitter.* Random changes of hue (up to $plus.minus 0.08$), saturation (factor 0.6
   to 1.6), brightness (up to $plus.minus 0.05$) and contrast (factor 0.7 to 1.3). For the
@@ -200,21 +283,43 @@ The training images are augmented to make the models less sensitive to lighting:
   resemble motion.
 - *Horizontal flip.* With a probability of 0.5, the image is mirrored, the steering label
   is negated and a left command is exchanged for a right command and vice versa. This
-  doubles the variety of turns and balances left and right steering. Both models are
+  doubles the variety of turns and balances left and right steering. All three models are
   trained with this augmentation; for the recurrent model, all three frames of a sequence
   are mirrored together.
+- *Rotation.* Every training image is rotated about its centre by a random angle between
+  −5° and 5°, as if the camera were rolled slightly, for example when the car leans in a
+  turn or the phone sits slightly crooked in its mount. Since a roll of the camera does not
+  change where the car should drive, the labels are left unchanged. The corners uncovered
+  by the rotation are filled by reflecting the image rather than with black areas. All
+  three models are trained with this augmentation; for the recurrent model, the three
+  frames of a sequence are rotated by the same angle, so that the motion between them is
+  kept.
 
 == Deployment on the phone <sec:deployment>
 The trained models are converted to TensorFlow Lite and run on the phone's CPU. For the
-recurrent model, the conversion required special care. TensorFlow Lite's LSTM operator
-keeps its internal state from one call to the next, whereas the model is trained to start
-from a zero state for every sequence of three frames. Converted directly, the model on the
-phone therefore carried its state from frame to frame and its predictions matched the
-trained model only on the first call. The model is therefore exported with its LSTM layers
-unrolled into ordinary operations over the three time steps, with the same weights and no
-state kept between calls. Every exported model is checked automatically against the trained
-model on real test frames, by feeding them one after another as the phone does and
-verifying that the outputs agree and that nothing carries over between calls.
+recurrent model, TensorFlow Lite's LSTM operator keeps its state from one call to the next,
+whereas the model expects every stack of three frames to start from a zero state. The model
+is therefore exported with its LSTM layers unrolled, which keeps no state between calls
+(@lst:unroll), and every exported model is checked against the trained model on test
+frames fed one after another, as on the phone.
+
+#figure(
+  ```python
+  model = tf.keras.models.load_model(os.path.join(path, filename),
+                                     compile=False)
+  if any(isinstance(layer, tf.keras.layers.LSTM) for layer in model.layers):
+      config = model.get_config()
+      for layer in config["layers"]:
+          if layer["class_name"] == "LSTM":
+              layer["config"]["unroll"] = True
+      unrolled = tf.keras.Model.from_config(config)
+      unrolled.set_weights(model.get_weights())
+      converter = tf.lite.TFLiteConverter.from_keras_model(unrolled)
+  ```,
+  caption: [Export of a model with LSTM layers to TensorFlow Lite: the same architecture
+    is rebuilt with unrolled LSTM layers and given the trained weights
+    (`policy/openbot/utils.py`).],
+) <lst:unroll>
 
 On the phone, the three frames are taken from a history of recent camera frames at the ages
 used in training, independently of the inference rate (@sec:app-seq).

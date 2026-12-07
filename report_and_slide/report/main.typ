@@ -1,4 +1,4 @@
-#import "template.typ": thesis
+#import "template.typ": thesis, appendix
 
 #show: thesis.with(
   title: "Deep Learning Application on Smartphones for Autonomous Vehicles",
@@ -40,17 +40,23 @@
     immitation learning and comparison between single frame model vs sequence model.
 
     _Methodology._ Driving data were recorded on an indoor track:
-    Two end-to-end policies are trained by imitation learning and compared:
-    OpenBot's single-frame network CIL-Mobile-Fast, and a recurrent model adapted from
-    DonkeyCar that sees a short sequence of frames and was extended with a command input.
-    Both are trained with OpenBot's turn-weighted loss, converted to TensorFlow Lite and run
-    on the phone. They are evaluated offline on held-out recordings and in closed loop on
-    the track, following OpenBot's evaluation protocol of six segments per trial over
-    three trials, by success rate, distance driven, boundary crossings and inference speed.
+    Three end-to-end models are trained by imitation learning and compared:
+    OpenBot's single-frame network CIL-Mobile-Fast, OpenBot's implementation of NVIDIA's
+    PilotNet, and a recurrent model adapted from DonkeyCar that sees a short sequence of
+    frames and was extended with a command input. All are trained with a turn-weighted
+    loss, converted to TensorFlow Lite and run on the phone. They are evaluated offline on
+    held-out recordings and in closed loop on the track, following the idea of OpenBot's
+    evaluation: six segments covering straights, a left and a right turn and reversing out
+    of both branches, each driven ten times per model, by success rate and inference speed.
 
-    _Results._ TODO: closed-loop success rate and distance of the two policies, which
-    model performed better and on which manoeuvres, inference speed on the phone, and the
-    main limitation observed (e.g. sensitivity to lighting or the reverse manoeuvre).
+    _Results._ CIL-Mobile-Fast performed best on the track. It completed all 40 forward
+    trials and 16 of 20 reversing trials, 56 of 60 in total, at 20 ms per frame (50 frames
+    per second) on the phone. PilotNet, with seven times as many parameters, completed 33
+    of 40 forward trials at the same speed and overfitted the training data more strongly.
+    The recurrent model was the best model on every offline metric, but the weakest on the
+    track, with 41 of 60 trials, failing mostly in the left turn and when reversing out of
+    the same branch, and it needs 54 ms per frame. Offline metrics therefore did not
+    predict the closed-loop result, which agrees with the observation of OpenBot.
   ],
   keywords: ("smartphone", "RC car", "imitation learning", "OpenBot", "autopilot", "TFLite", "ESP32"),
   abbreviations: (
@@ -85,3 +91,6 @@
 #include "chapters/09_conclusion.typ"
 
 #bibliography("references.bib", title: "References", style: "ieee")
+
+#show: appendix
+#include "chapters/appendix.typ"

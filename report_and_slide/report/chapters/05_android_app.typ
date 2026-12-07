@@ -1,4 +1,4 @@
-#import "../figures/app_diagrams.typ": app-pipeline, frame-history
+#import "../figures/app_diagrams.typ": frame-history
 
 = Software Applications <ch:app>
 
@@ -114,7 +114,7 @@ In addition, the Robot Info screen sends the feature request `f`, and the board'
 identifies the robot type that the screen displays.
 
 === Autopilot pipeline <sec:app-pipeline>
-All autopilot screens process the camera images in the same way (@fig:app-pipeline). The
+All autopilot screens process the camera images in the same way. The
 camera delivers frames through Android's CameraX library at about 30 frames per second. For
 each frame:
 
@@ -135,13 +135,6 @@ each frame:
 
 The screen shows the current inference rate, so that the effective control frequency is
 visible while driving.
-
-#figure(
-  app-pipeline,
-  caption: [One step of the autopilot. The upper row runs on the phone for every processed
-    camera frame; the lower row carries the command to the car. The heartbeat is sent
-    independently of the inference.],
-) <fig:app-pipeline>
 
 === Autopilot Session screen <sec:app-session>
 The Autopilot Session screen (@fig:app-screens (b)) runs a complete autonomous run on a
@@ -170,7 +163,41 @@ Three throttle modes can be selected:
 
 In every mode, moving the gamepad's steering stick while the
 autopilot is active hands control to the person; the models resume driving 0.3 s after the
-stick has returned to the centre.
+stick has returned to the centre. In the Model and Fixed modes, the gamepad's throttle also
+hands control to the person, whereas in the Manual mode the throttle belongs to the person
+anyway, so only the steering does. @lst:takeover shows this logic: the gamepad input is
+stored for every event, and as long as the takeover lasts, the driving step sends it to the
+car on every frame instead of the model's output.
+
+#figure(
+  ```java
+  @Override
+  protected void handleJoystickControl(Control control) {
+    if (binding == null || !binding.autoSwitch.isChecked()) {
+      super.handleJoystickControl(control);  // autopilot off: drive
+      return;
+    }
+    humanControl = control;
+    final boolean takesOver =
+        control.getSteering() != 0
+            || (throttleMode != ThrottleMode.MANUAL
+                && control.getThrottle() != 0);
+    if (takesOver) {
+      humanUntilMs = Long.MAX_VALUE;         // until the stick is released
+      super.handleJoystickControl(control);  // at once, not next frame
+    } else if (humanUntilMs == Long.MAX_VALUE) {
+      // the models resume TAKEOVER_RELEASE_MS (300 ms) after the release
+      humanUntilMs = SystemClock.elapsedRealtime() + TAKEOVER_RELEASE_MS;
+    }
+  }
+
+  private boolean isTakenOver() {
+    return SystemClock.elapsedRealtime() < humanUntilMs;
+  }
+  ```,
+  caption: [Takeover by the person on the Autopilot Session screen
+    (`AutopilotSessionFragment`, comments shortened).],
+) <lst:takeover>
 
 When logging is enabled, the run is recorded in the same format as the data logger's
 recordings, so that the training pipeline can read it. In addition, a log is written with
@@ -239,6 +266,46 @@ first stack after the stop contains only frames of the stationary car.
     the label at the top shows the current direction and command.],
 ) <fig:app-screens>
 
+=== Development environment and build <sec:app-build>
+The application is written almost entirely in Java (139 source files, one in Kotlin) and is
+built with Gradle. The `android/` directory of the repository is a single Gradle project
+that contains two applications, the robot application used in this work and OpenBot's
+separate controller application, together with a shared library. The main versions are
+given in @tab:app-build.
+
+#figure(
+  table(
+    columns: (auto, auto),
+    align: left,
+    table.header([*Component*], [*Version*]),
+    [Java Development Kit (JDK)], [17],
+    [Gradle (wrapper)], [7.6.6],
+    [Android Gradle Plugin], [7.4.2],
+    [Kotlin], [1.8.0],
+    [Compile SDK / target SDK / minimum SDK], [API level 33 / 32 / 21],
+    [TensorFlow Lite (with GPU delegate)], [2.4.0],
+    [CameraX], [1.0.0],
+  ),
+  caption: [Build environment of the Android application.],
+) <tab:app-build>
+
+The JDK version is fixed by the project: the Java and Kotlin sources are compiled for Java
+17, and Gradle 7.6 cannot run on newer JDKs. On the development computer, whose default
+JDK is newer, Gradle fails with the error "Unsupported class file major version 71", so
+JDK 17 is selected explicitly before building by setting the `JAVA_HOME` environment
+variable to its installation directory.
+
+The application can be built in two ways:
+- *Android Studio.* The `android/` directory is opened as a project and the `robot` run
+  configuration is selected; Android Studio builds the application and installs it on a
+  phone connected over USB.
+- *Command line.* Inside `android/`, the command `./gradlew :robot:assembleDebug` builds
+  the robot application alone and writes the installable package to
+  `robot/build/outputs/apk/debug/robot-debug.apk`, which is then installed on the phone.
+  `./gradlew checkStyle` verifies that the Java code follows the formatting of
+  google-java-format, which the OpenBot project uses, and `./gradlew applyStyle` applies
+  it.
+
 == Web application for data and training <sec:webapp>
 Training a driving model involves many repeated steps: copying recordings from the phone,
 splitting them into forward and backward data, building the training records, running the
@@ -267,6 +334,34 @@ The application is organised into the following pages:
   of takeovers per minute for each model, and extracts the person's takeovers as new
   recordings. Each run can be played back with the model's predictions next to the
   commands that were sent to the car, with the takeovers marked (@fig:web-takeover).
+
+=== Implementation <sec:webapp-impl>
+The web application extends OpenBot's existing training server in the `policy/` part of
+the repository and runs in the same Conda environment as the training (Python 3.9,
+TensorFlow 2.9). It is started with `python -m openbot.server` and listens on port 8000.
+It consists of the following parts:
+
+- *Server.* The server is written in Python with aiohttp, an asynchronous web framework,
+  so that long operations such as reading a large session do not block other requests.
+  It provides a JSON interface for the pages, serves the recorded images and the model
+  files, and receives the uploads of the phone. As in OpenBot, the server announces itself
+  on the local network with Zeroconf, so that the Android application finds it without
+  entering an address.
+- *Pages.* The pages are written in plain JavaScript as ES modules, without a framework
+  and without a build step, so that a change to a page takes effect on the next reload of
+  the browser. The charts, such as the steering and throttle of a recording or the loss
+  curves of a training run, are drawn on an HTML canvas by a small module of the
+  application.
+- *Jobs.* Every action that changes data or trains a model starts the corresponding
+  script as a separate process in its own session. Its output is written to a log file,
+  and its state is kept in a file, so that the server can be restarted, for example after
+  a change to its code, without stopping a running training; after the restart it finds
+  the job again. Training runs and the actual split of the inbox are executed one at a
+  time from a queue, since the computer has a single GPU, while previews and reports start
+  immediately.
+- *Data.* The application keeps no database. It reads the recordings, sessions and models
+  directly from the folders that the scripts use, so that the application and the
+  command-line scripts always see the same data.
 
 #figure(
   image("../figures/data_visualize_web.png", width: 95%),

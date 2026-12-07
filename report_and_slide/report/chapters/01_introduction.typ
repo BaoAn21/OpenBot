@@ -70,8 +70,11 @@ The main contributions of this thesis are:
   training data for end-to-end policies, accompanied by a lightweight web interface for
   running it.
 - *A closed-loop evaluation of camera-only imitation learning on a real vehicle.*
-  The conditional imitation learning model `cil_mobile_fast` is trained on this data,
-  deployed on the phone and evaluated on the physical track, showing TODO: main result.
+  Three models, OpenBot's conditional imitation learning model CIL-Mobile-Fast, OpenBot's
+  implementation of PilotNet and a recurrent model adapted from DonkeyCar, are trained on
+  this data, deployed on the phone and evaluated on the physical track. CIL-Mobile-Fast
+  completed 56 of 60 trials, including every forward trial, while the recurrent model,
+  although best on the offline metrics, completed only 41 of 60.
 
 == Thesis outline
 The remainder of the thesis is organised as follows:
