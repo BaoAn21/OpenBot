@@ -81,6 +81,18 @@ servo need some calibration first on the car
   caption: [ESC and steering servo.],
 ) <fig:esc-servo>
 
+@fig:assembly-car shows the chassis after the ESC and the steering servo were installed,
+with the body shell removed and before the 3D-printed mounting plate was fitted. The ESC,
+with its red heat sink, sits in the middle of the chassis above the drive motor, and the
+green parts at both ends are the 3D-printed front and rear adapters described in the next
+section.
+
+#figure(
+  image("../figures/assembly_car.jpg", width: 75%),
+  caption: [The chassis with the ESC and the steering servo installed, before the mounting
+    plate was fitted.],
+) <fig:assembly-car>
+
 === 3D-printed parts
 The car's body shell was removed and replaced by 3D-printed parts that carry all added
 components (@fig:assembly). The individual parts are shown in @fig:printed-parts:

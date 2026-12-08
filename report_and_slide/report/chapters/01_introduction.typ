@@ -1,9 +1,9 @@
 = Introduction <ch:intro>
 
 == Motivation
-Autonomous driving has advanced rapidly over the past decade, yet the vehicles used in
+Autonomous driving has advanced rapidly over the past decade, the vehicles used in
 both industry and academic research remain expensive to build and operate. A typical
-research vehicle perceives its surroundings through a suite of complementary sensors,
+research vehicle perceives its surroundings through a suite of sensors,
 including several LiDAR units, radars, surround-view cameras and a GPS/IMU unit, and even
 small-scale research cars carry a dedicated onboard computer, such as a Raspberry Pi or an
 NVIDIA Jetson, which can be hard to obtain and adds to the cost.
@@ -29,8 +29,7 @@ computers.
 Motivated by these observations, this thesis investigates whether a RC car, which sees its environment solely through the monocular
 camera of a smartphone and performs all computation on that phone, can learn to drive
 around a track from human demonstrations. The vehicle
-learns to predict steering and throttle directly from camera images, with
-high-level commands, for both forward and reverse driving.
+learns to predict steering and throttle directly from camera images, for both forward and reverse driving.
 
 == Objectives
 The aim of this thesis is to develop a RC car that uses a smartphone as computer and learns to drive around a track from camera images through
@@ -42,12 +41,11 @@ imitation learning. To achieve this aim, the following objectives are defined:
   speed controller (ESC).
 + *Android Application* Modify the OpenBot Android application
 , to control the car by steering and throttle instead of
-  left and right wheel speeds, and extend its command set with turn indicators and
-  reverse driving.
+  left and right wheel speeds, extends its feature to include foward and reverse driving
 
 + *Data collection.* Prepare a test track and record driving demonstrations on it with
   the application's data-logging function, pairing each camera image with the steering,
-  throttle and high-level command given by the human driver.
+  throttle and a command signal given by the human driver.
 + *Policy learning.* Train end-to-end driving policies by imitation learning, with the
   conditional imitation learning network `cil_mobile_fast` @muller2021openbot
   @codevilla2018cil, and rnn model, supported by a small web application that
@@ -70,11 +68,8 @@ The main contributions of this thesis are:
   training data for end-to-end policies, accompanied by a lightweight web interface for
   running it.
 - *A closed-loop evaluation of camera-only imitation learning on a real vehicle.*
-  Three models, OpenBot's conditional imitation learning model CIL-Mobile-Fast, OpenBot's
-  implementation of PilotNet and a recurrent model adapted from DonkeyCar, are trained on
-  this data, deployed on the phone and evaluated on the physical track. CIL-Mobile-Fast
-  completed 56 of 60 trials, including every forward trial, while the recurrent model,
-  although best on the offline metrics, completed only 41 of 60.
+  Testing three models, two of single frame model offer by OpenBot (PilotNet and CIL Mobile Fast)
+  and a recurrent network model(rnn)
 
 == Thesis outline
 The remainder of the thesis is organised as follows:
