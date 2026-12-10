@@ -24,34 +24,35 @@
     experience they have shared with me during my study.
   ],
   abstract: [
-    _Motivation._ Research platforms for autonomous driving rely on expensive sensors 
-    and  onboard computers, which puts them out of reach of most students
-    and small laboratories. A smartphone, by contrast, combines a good camera, IMU
-    and a processor that can run neural networks in real time, and a
-    radio-controlled (RC) car provides good vehicle at low cost, making autopilot testing
-    and research safer and quicker
-    Using traditional Computer Vision technique is sensitive with envinronment, slightly changing
-    in lightning condition or small change in obstacle easily break the algorithm, and the code
-    need continuous tuning and fixing. In order to fix that, this thesis will research about 
-    Deep Learning approach, which can learn generalize
+    _Motivation._ Research platforms for autonomous driving rely on expensive sensors
+    and onboard computers, which puts them out of reach of most students and small
+    laboratories. A smartphone, by contrast, combines a good camera, an IMU and a processor
+    that can run neural networks in real time, and a radio-controlled (RC) car is a good
+    vehicle at low cost, which makes testing and research on autopilots safer and quicker.
+    Traditional computer vision techniques are sensitive to the environment: a small change
+    in the lighting or in the obstacles can easily break the algorithm, and the code needs
+    continuous tuning and fixing. To address this, this thesis studies a deep learning
+    approach, which can learn to generalise.
 
-    _Proposed approach._ Based on the open-source OpenBot platform. I will using it idea of
-    immitation learning and comparison between single frame model vs sequence model.
+    _Proposed approach._ The work is based on the open-source OpenBot platform. It uses
+    OpenBot's idea of imitation learning and compares single-frame models with a sequence
+    model.
 
-    _Methodology._ Driving data were recorded on an indoor track:
-    Three end-to-end models are trained by imitation learning and compared:
-    OpenBot's single-frame network CIL-Mobile-Fast, OpenBot's implementation of NVIDIA's
-    PilotNet, and a recurrent model that sees a short sequence of
-    frames converted to TensorFlow Lite and run on the phone. They are evaluated in closed loop on the track, following the idea of OpenBot's
-    evaluation: six segments covering straights, a left and a right turn and reversing out
-    of both branches, each driven ten times per model, by success rate and inference speed.
+    _Methodology._ Driving data were recorded on an indoor track. Three end-to-end models
+    are trained by imitation learning and compared: OpenBot's single-frame network
+    CIL-Mobile-Fast, OpenBot's implementation of NVIDIA's PilotNet, and a recurrent model
+    that sees a short sequence of frames. The models are converted to TensorFlow Lite and
+    run on the phone. They are evaluated in closed loop on the track, following the idea of
+    OpenBot's evaluation: six segments covering straights, a left and a right turn and
+    reversing out of both branches, each driven ten times per model. The models are
+    compared by success rate and inference speed.
 
-    _Results._ single frame performed best on the track. It completed all 40 forward
+    _Results._ The single-frame model CIL-Mobile-Fast performed best on the track. It completed all 40 forward
     trials and 16 of 20 reversing trials, 56 of 60 in total, at 20 ms per frame (50 frames
     per second) on the phone. PilotNet, with seven times as many parameters, completed 33
     of 40 forward trials at the same speed and overfitted the training data more strongly.
     The recurrent model was the best model on every offline metric, but the weakest on the
-    track, with 41 of 60 trials, it needs 54 ms per frame. Offline metrics therefore did not
+    track, with 41 of 60 trials, and it needs 54 ms per frame. Offline metrics therefore did not
     predict the closed-loop result, which agrees with the observation of OpenBot.
   ],
   keywords: ("smartphone", "RC car", "imitation learning", "OpenBot", "autopilot", "TFLite", "ESP32"),

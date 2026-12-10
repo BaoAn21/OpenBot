@@ -29,12 +29,8 @@ fully connected layers of 64 units. The raw command value is concatenated again 
 each of these layers, so that the command can directly influence the decision until the
 output. The output layer has two linear units for the steering and the throttle. Because
 the output is linear rather than bounded, the throttle can take negative values, which
-allows the same architecture to be used as the backward model.
-
-The architecture is used as provided by OpenBot. The only difference is the meaning of the
-two outputs: in OpenBot they are the left and right wheel speeds of a differential-drive
-robot, while here they are the steering and the throttle (@sec:app-control). The model has
-1,324,564 parameters.
+allows the same architecture to be used as the backward model. The model has 1,324,564
+parameters.
 
 #figure(
   table(
@@ -190,34 +186,6 @@ phone.
   placement: auto,
 ) <fig:rnn-arch>
 
-@tab:model-compare summarises the differences between the three models.
-
-#figure(
-  {
-  set par(justify: false)
-  table(
-    columns: (auto, 1fr, 1fr, 1fr),
-    align: left,
-    table.header([], [*CIL-Mobile-Fast*], [*PilotNet*], [*Recurrent model*]),
-    [Origin], [OpenBot, used unchanged], [OpenBot's implementation of PilotNet, used
-      unchanged], [DonkeyCar's RNN pilot, extended in this work],
-    [Image input], [1 frame], [1 frame], [3 frames, about 200 ms],
-    [Temporal processing], [None], [None], [Two LSTM layers],
-    [Command input], [16-16 MLP, raw command before later layers], [1-1 MLP, raw command
-      before later layers], [Same as CIL-Mobile-Fast],
-    [Normalisation], [Batch normalisation], [Batch normalisation], [None],
-    [Dropout], [0.2 after every convolutional and 512-unit layer], [None], [0.3 after every
-      convolutional layer and the 100-unit layer, 0.1 after each LSTM layer and the
-      128-unit layer],
-    [Loss], [Turn-weighted (@sec:loss)], [Turn-weighted (@sec:loss)],
-      [Turn-weighted (@sec:loss)],
-    [Driving directions], [Forward and backward], [Forward only], [Forward and backward],
-    [Parameters], [1,324,564], [9,572,660], [495,552],
-  )
-  },
-  caption: [Comparison of the three driving models.],
-) <tab:model-compare>
-
 == Loss function <sec:loss>
 On the track used in this work, as on most tracks, the car drives straight far more often
 than it turns. Under a plain mean squared error, the frames in turns contribute little to
@@ -259,8 +227,7 @@ two terms:
           )
       return loss
   ```,
-  caption: [The turn-weighted loss (`policy/openbot/losses.py`, comments shortened).
-    `angle(y)` and `throttle(y)` return the steering and the throttle column.],
+  caption: [The turn-weighted loss.],
 ) <lst:loss>
 
 == Training <sec:training-setup>
@@ -287,39 +254,8 @@ small changes of the camera's position, and to balance left and right turns:
   trained with this augmentation; for the recurrent model, all three frames of a sequence
   are mirrored together.
 - *Rotation.* Every training image is rotated about its centre by a random angle between
-  −5° and 5°, as if the camera were rolled slightly, for example when the car leans in a
-  turn or the phone sits slightly crooked in its mount. Since a roll of the camera does not
-  change where the car should drive, the labels are left unchanged. The corners uncovered
-  by the rotation are filled by reflecting the image rather than with black areas. All
-  three models are trained with this augmentation; for the recurrent model, the three
-  frames of a sequence are rotated by the same angle, so that the motion between them is
-  kept.
+  −5° and 5°.
 
 == Deployment on the phone <sec:deployment>
-The trained models are converted to TensorFlow Lite and run on the phone's CPU. For the
-recurrent model, TensorFlow Lite's LSTM operator keeps its state from one call to the next,
-whereas the model expects every stack of three frames to start from a zero state. The model
-is therefore exported with its LSTM layers unrolled, which keeps no state between calls
-(@lst:unroll), and every exported model is checked against the trained model on test
-frames fed one after another, as on the phone.
-
-#figure(
-  ```python
-  model = tf.keras.models.load_model(os.path.join(path, filename),
-                                     compile=False)
-  if any(isinstance(layer, tf.keras.layers.LSTM) for layer in model.layers):
-      config = model.get_config()
-      for layer in config["layers"]:
-          if layer["class_name"] == "LSTM":
-              layer["config"]["unroll"] = True
-      unrolled = tf.keras.Model.from_config(config)
-      unrolled.set_weights(model.get_weights())
-      converter = tf.lite.TFLiteConverter.from_keras_model(unrolled)
-  ```,
-  caption: [Export of a model with LSTM layers to TensorFlow Lite: the same architecture
-    is rebuilt with unrolled LSTM layers and given the trained weights
-    (`policy/openbot/utils.py`).],
-) <lst:unroll>
-
-On the phone, the three frames are taken from a history of recent camera frames at the ages
-used in training, independently of the inference rate (@sec:app-seq).
+The trained models are converted to TensorFlow Lite and run on the phone's CPU. The phone
+used is a Xiaomi 14T with a MediaTek CPU.

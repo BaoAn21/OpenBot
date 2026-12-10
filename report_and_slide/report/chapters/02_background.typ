@@ -21,10 +21,11 @@ battery voltage, and talks to the phone over a USB serial link.
 ) <fig:openbot>
 
 The body is built from cheap, readily available parts @muller2021openbot:
-- *Chassis.* A 3D-printed chasis \$5 of material, holding 4 wheels and phone
-- *Drive.* Four DC motors with wheels with L298N motor driver.
-- *Optional sensors.* Optional LM393 optical speed sensors read encoder disks on the front wheels for
-  wheel odometry, a sonar sensor.
+- *Chassis.* A 3D-printed chassis, about \$5 of material, which holds the four wheels and
+  the phone.
+- *Drive.* Four DC motors with wheels, driven by an L298N motor driver.
+- *Optional sensors.* LM393 optical speed sensors, which read encoder disks on the front
+  wheels for wheel odometry, and a sonar sensor.
 - *Optional PCB.* A custom printed circuit board with two TI DRV8871 motor drivers and
   battery monitoring replaces the hand wiring and shortens assembly when several robots
   are built.
@@ -32,7 +33,7 @@ The body is built from cheap, readily available parts @muller2021openbot:
 The finished robot measures 24 × 15 × 12 cm, weighs 0.7 kg, reaches 1.5 m/s and runs for
 more than 45 minutes on one charge.
 
-The authors give reasons for using a phone instead of a onboard
+The authors give the following reasons for using a phone instead of an onboard
 computer:
 - *Sensing.* A phone carries an HD camera, an IMU, GPS and further sensors that
   low-cost robots usually lack.
@@ -50,7 +51,7 @@ The software stack has three parts:
   drives with a Bluetooth game controller. The data logger stores the camera images
   together with the phone's sensors (gyroscope, accelerometer, magnetometer, ambient
   light, barometer and GPS) and the readings of the body (wheel odometry, sonar distance
-  and battery voltage). Trained networks run on the phone with TensorFlow Lite 
+  and battery voltage). Trained networks run on the phone with TensorFlow Lite.
 - A *training pipeline* in Python and TensorFlow that turns the recorded sessions into
   training data, trains a driving policy and exports it to TensorFlow Lite.
 - *Firmware* for the microcontroller, which converts the controls received over a simple
@@ -58,11 +59,11 @@ The software stack has three parts:
   the sensor readings back to the phone.
 
 
-The app uses these networks in several driving modes. T
+The app uses these networks in several driving modes.
 
-*Autopilot.* The autopilot drives the robot with the conditional imitation-learning.
-processor that runs it (CPU, GPU
-or NNAPI) 
+*Autopilot.* The autopilot drives the robot with the conditional imitation-learning
+network. The processor that runs the network (CPU, GPU or NNAPI) can be selected in the
+app.
 
 *Person following.* To follow a person, the app runs an object detector: SSD
 @liu2016ssd with a MobileNet backbone @howard2017mobilenets, pretrained on the COCO
@@ -70,7 +71,7 @@ dataset @lin2014coco and quantised for faster inference on phone CPUs
 @muller2021openbot.
 
 *Point-goal navigation.* In this mode the robot drives to a goal given relative to its
-starting position,
+starting position.
 
 
 == Small-scale self-driving cars
@@ -91,6 +92,7 @@ races and is widely used for teaching and small-car racing.
   caption: [A DonkeyCar: an RC car with a Raspberry Pi and a camera.],
 ) <fig:donkeycar>
 
+DonkeyCar provides the following tools:
 - *Command-line tool.* Creates the application folder of a car, with its configuration
   file, and runs training on a computer.
 - *Web controller and gamepad.* A web page served by the car lets it be driven from the
@@ -103,13 +105,13 @@ A complete car costs about \$250 @muller2021openbot.
 DonkeyCar offers several Keras network types: the basic *linear*
 model regresses steering and throttle from one image (similar to OpenBot), the *categorical* model predicts
 them as bins, and others add sequences of frames (recurrent or 3D-convolutional
-models), an IMU, or a behaviour input. A memory model, and a rnn model
+models), an IMU, or a behaviour input. Among them are a memory model and an RNN model.
 
 == End-to-end driving <sec:e2e>
 End-to-end driving learns the mapping from sensor input to control commands directly,
 instead of chaining hand-designed perception, planning and control stages.
 
-NVIDIA's PilotNet @bojarski2016pilotnet has idea with a convolutional network
+NVIDIA's PilotNet @bojarski2016pilotnet uses a convolutional network
 that maps a single front-camera image to the steering command of a full-size car. Its
 architecture is shown in @fig:pilotnet. The input is a 66 × 200 pixel image in the YUV
 colour space, which a fixed normalisation layer scales before five convolutional layers:
@@ -153,20 +155,7 @@ input and train the network to follow it; in their architecture each command sel
 its own output branch. OpenBot uses a lighter form: the command passes through a small
 network that is fused with the image features, and is fed again into the final layers.
 In this thesis the command is the car's indicator state (left, right or reverse), set by
-the driver during record computer. The OpenBot Android app is the basis
-of the robot software: camera handling, the data logger and its recording format,
-game-controller driving, model management and on-device inference with Tensor­
-Flow Lite. The control rrding and by the user at run time.
-
-*Temporal context.* A single image does not show how fast the car is moving or which
-way it is already turning. Policies can be given that context by stacking several
-frames, by recurrent layers, or, as in DonkeyCar's memory model, by feeding back their
-own recent outputs. More history is not automatically better: a policy given its past
-actions can learn to copy them instead of reading the image, the "copycat" problem
-@wen2020copycat, and behaviour cloning in general tends to pick up spurious
-correlations, such as staying still because the car was already still
-@codevilla2019limitations. The same problem appears in this thesis, where the memory
-model relies on its memory instead of the indicator (@ch:results).
+the driver during recording and by the user at run time.
 
 == Elements adopted in this work <sec:adopted>
 Neither platform is used unchanged. This section summarises what the system in this
@@ -179,23 +168,9 @@ to.
   game-controller driving, model management and on-device inference with TensorFlow
   Lite. The control representation was changed from wheel speeds to steering and
   throttle throughout the app, and new autopilot screens were added (@ch:app).
-- *The serial link to the body.* The phone still sends text messages over USB serial
-  to a microcontroller, but they carry steering and throttle and are handled by new
-  firmware for an ESP32-S3 board (@ch:firmware).
-- *The command input.* OpenBot's high-level command becomes the car's indicator state
-  (left, right or reverse), which the driver sets while recording and which is given
-  to the network as its command. The display of the microcontroller shows it as turn
-  signals and a reverse light (@sec:fw-display).
 - *The training pipeline.* Data preparation, image augmentation, training and export
   to TensorFlow Lite follow OpenBot's pipeline, extended with a web application for
   managing recorded sessions and training runs (@sec:webapp).
-- *The network, loss and metrics.* The single-frame policy is OpenBot's
-  CIL-Mobile-Fast network (@sec:cil). Its turn-weighted loss is written for the
-  steering and the throttle instead of the two wheel speeds (@sec:loss), the checkpoint
-  with the lowest validation loss is kept, and the closed-loop runs are evaluated with
-  the paper's metrics
-  (@ch:results). Instead of injecting noise, recovery data is collected from human
-  takeovers during autonomous driving (@sec:takeover-data).
 
 === From DonkeyCar
 - *The vehicle.* Following DonkeyCar, the robot is an off-the-shelf RC car with a
@@ -203,5 +178,5 @@ to.
   steering and throttle, instead of OpenBot's differential-drive body (@ch:hardware).
 - *The recurrent model.* The second policy of this thesis is adapted from DonkeyCar's
   RNN pilot, which processes a short sequence of frames with a shared convolutional
-  network and LSTM layers; a command input, the turn-weighted loss and deployment on
-  the phone were added (@sec:rnn).
+  network and LSTM layers. In this work, its loss function is changed and a command input
+  is added (@sec:rnn).

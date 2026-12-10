@@ -47,7 +47,6 @@ backward driving are handled by two separate models.
     turn when driving down the corridor.],
 ) <fig:track-paths>
 
-TODO: track dimensions (lane width, total length).
 
 == Data collection <sec:data-collection>
 All training data were recorded with the Data Collection screen of the Android application
@@ -72,8 +71,7 @@ Behavioural cloning suffers from a well-known mismatch between training and depl
 human driver, who stays close to the ideal path, whereas the model's own small errors
 accumulate and lead it into states that never occur in the training data. To obtain
 examples of corrections, part of the data was recorded with the noise function of the
-Android application, which is inherited from OpenBot @muller2021openbot and switched on and
-off with the gamepad's _options_ button. While it is active, the application periodically
+Android application, which is switched on and off with the gamepad's _options_ button. While it is active, the application periodically
 adds a disturbance to the steering command sent to the car: about once per second, a
 disturbance lasting 1 to 2 s is started in a random direction, its magnitude grows
 gradually to at most half of the full steering range and then decreases back to zero. The
@@ -96,12 +94,7 @@ collision.
 === Lighting conditions
 The track is indoors, but its appearance changes considerably over the day: in the morning
 it is lit by daylight from the windows, in the afternoon the daylight is dimmer, and in the
-evening the room lights produce a different colour and different shadows (@fig:lighting).
-In the frames recorded at night, the track is lit by the room lights and the floor appears
-bright and evenly coloured. In the morning, daylight from the window at the end of the
-corridor is reflected as a bright patch on the floor, while the rest of the image is darker
-and has less contrast, including the boundary tape that marks the track. The camera
-therefore sees the same track quite differently depending on the time of recording.
+evening the room lights produce a different colour and different shadows (@fig:lighting). The camera therefore sees the same track quite differently depending on the time of recording.
 A model trained on recordings from only one of these conditions was observed to drive
 poorly under another, so recordings were made at different times of day and the
 evaluation compares models under the same lighting.
@@ -117,11 +110,7 @@ evaluation compares models under the same lighting.
     image("../figures/morning_ride.png", width: 80%),
     [(c) Morning, straight section],
   ),
-  caption: [Camera frames recorded at night (a, b) and in the morning (c), as the models
-    receive them. At night the room lights illuminate the track evenly; in the morning,
-    daylight from the window at the end of the corridor is reflected on the floor and the
-    rest of the frame is darker.],
-  placement: auto,
+  caption: [Camera frames recorded at night (a, b) and in the morning (c).],
 ) <fig:lighting>
 
 === Takeover data <sec:takeover-data>
@@ -144,25 +133,19 @@ contains one row per processed frame with the following fields:
 - *Sent command.* The command that was actually sent to the car.
 - *Inference time.* The time the model needed for the frame.
 
-The run is uploaded to the training computer like any other
-recording.
+The first rows of such a file are shown in @fig:autopilot-log.
+
+#figure(
+  image("../figures/autopilot_takeover_data.png", width: 100%),
+  caption: [The first rows of `autopilotLog.txt` from a run in which PilotNet drives forward
+    in the Model throttle mode.],
+) <fig:autopilot-log>
+
+The run is uploaded to the training computer like any other recording.
 
 Only the frames driven by the person are useful as training data. They are extracted from
 the run by a script, which can also be started from the _Autopilot runs_ page of the web
 application, where each takeover is shown in the playback of the run (@fig:web-takeover).
-The script works in five steps:
-+ *Selection.* It selects the frames marked as driven by the person and groups them into
-  takeovers.
-+ *Start trim.* It removes the first 0.3 s of each takeover, during which the person is
-  still reacting and the car is still following the model's last command.
-+ *End trim.* It removes the last 0.3 s before the stick is released, while the stick is
-  returning to the centre.
-+ *Direction check.* Takeovers in which the person drove against the current direction,
-  for example reversing during a forward run to free the car from an obstacle, are
-  discarded entirely, since they do not show how the track should be driven.
-+ *Control log.* The control log of the new recording is written from
-  `autopilotLog.txt` rather than taken from the phone's own control log, because the
-  latter also contains the model's commands and its timestamps can lag behind the frames.
 
 The result is a normal recording that enters the same processing
 as all other data (@sec:data-processing).
@@ -185,10 +168,7 @@ from takeover recordings. The dataset is comparable in size to the one of
     [Backward], [221], [16,506], [4,224], [11.7 min],
     [Total], [646], [46,268], [10,224], [31.7 min],
   ),
-  caption: [Size of the dataset (sessions 15 to 37). Three recordings contain both
-    forward and backward driving, so the total number of recordings is smaller than the
-    sum of the two rows. The duration is the driving time of all frames, training and
-    test together.],
+  caption: [Size of the dataset.],
 ) <tab:dataset-size>
 
 == Data processing <sec:data-processing>
@@ -197,9 +177,7 @@ steering and throttle commands and the indicator state separately, each with its
 timestamp. After recording, each frame is matched to the control command and indicator
 state closest to it in time, which gives one labelled sample per frame
 (@fig:labels-raw). Control values are stored in the device units of the serial protocol,
-in the range $[-255, 255]$. The column names _left_ and _right_ are inherited from the
-original OpenBot pipeline, which was designed for differential-drive robots; in this work
-they hold the steering and the throttle respectively.
+in the range $[-255, 255]$. 
 
 #figure(
   image("../figures/dataset_processed.png", width: 85%),
@@ -249,12 +227,7 @@ Because recordings differ in length,
 the share of test frames is close to, but not exactly, 20%; the resulting numbers of frames
 are given in @tab:dataset-size.
 
-Takeover recordings (@sec:takeover-data) are treated differently: they are split as
-sessions of their own with a test share of zero, so that all of them are used for training.
-They consist of short corrections in the situations where a particular model failed, which
-is precisely what the training data lack, whereas the test set should remain ordinary
-driving that is comparable across all models. Keeping them in separate sessions also makes
-it possible to choose which models are trained with them.
+Takeover recordings (@sec:takeover-data) are used for training.
 
 === Processing in the web application
 All of these steps are carried out from the web application (@sec:webapp) rather than from
@@ -278,11 +251,3 @@ the command line, in the following order:
 + *Selection for training.* When a model is trained, the sessions to use are selected on
   the _Train_ page, and the training records are built from the training and test parts of
   exactly those sessions.
-
-TODO: screenshot of the Inbox page with the split form (session, note, test share,
-preview).
-// #figure(
-//   image("../figures/inbox_split_web.png", width: 95%),
-//   caption: [Splitting new recordings into a session in the web application: new or
-//     existing session, a note, the test share, and a preview of the split.],
-// ) <fig:web-split>

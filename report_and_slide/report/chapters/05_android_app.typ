@@ -16,32 +16,19 @@ on-device inference with TensorFlow Lite, a data logger that records camera fram
 with the control commands and the phone's sensors, support for Bluetooth gamepads, and
 communication with the microcontroller over USB serial. These parts were reused with minor
 changes, which allowed the work to concentrate on what this vehicle and task require.
-@tab:app-changes summarises which components were reused and which were added or modified,
-and @fig:app-screens (a) shows the main screen of the application.
+@fig:app-screens (a) shows the main screen of the application.
 
 #figure(
-  placement: auto,
-  table(
-    columns: (auto, 1fr),
-    align: left,
-    table.header([*Component*], [*Status in this work*]),
-    [Camera pipeline, TensorFlow Lite inference], [Reused from OpenBot],
-    [Data logger (frames, controls, phone sensors)], [Reused; the indicator log is used as
-      the high-level command],
-    [Gamepad support], [Reused; indicator buttons toggle like a car's turn-signal stalk,
-      with a third button for reverse],
-    [Upload of recordings and download of models], [Reused; served by the web application
-      of @sec:webapp],
-    [Vehicle control and serial protocol], [Modified: steering and throttle instead of
-      left and right wheel speeds (@sec:app-control)],
-    [Indicator states], [Modified: a reverse state added to left, off and right],
-    [Autopilot Session screen], [Added (@sec:app-session)],
-    [Autopilot Memory and Autopilot Seq screens], [Added, for models that take their own
-      previous outputs or a short sequence of frames as input],
+  grid(
+    columns: (32%, 32%),
+    column-gutter: 64pt,
+    row-gutter: 8pt,
+    image("../figures/OpenBot_mainscreen.jpg"),
+    image("../figures/autopilot_session_screen.jpg"),
+    [(a) Main screen], [(b) Autopilot Session],
   ),
-  caption: [Components of the Android application reused from OpenBot and those added or
-    modified in this work.],
-) <tab:app-changes>
+  caption: [The Android application.],
+) <fig:app-screens>
 
 === Features of the application <sec:app-features>
 The main screen (@fig:app-screens (a)) groups the application's functions into screens.
@@ -161,6 +148,25 @@ Three throttle modes can be selected:
   so that runs with different models compare their steering alone.
 - *Manual.* The person holding the gamepad controls the throttle while the model steers.
 
+@fig:session-driving shows the screen during runs. In @fig:session-driving (a), the
+recurrent models are selected for both directions in the Manual throttle mode, and the
+label at the top shows the left-turn command. In @fig:session-driving (b), PilotNet drives
+in the Model throttle mode; the overlay shows the model's predicted steering and throttle
+and the values sent to the car, and the gamepad drawn in the middle shows which of its
+buttons are held.
+
+#figure(
+  grid(
+    columns: 1,
+    row-gutter: 6pt,
+    image("../figures/autopilot_session_Screen_driving.jpg", width: 85%),
+    [(a) Manual throttle mode],
+    image("../figures/autopilot_with_inference.jpg", width: 85%),
+    [(b) Model throttle mode, with the model's output],
+  ),
+  caption: [The Autopilot Session screen during runs (screen recordings, landscape).],
+) <fig:session-driving>
+
 In every mode, moving the gamepad's steering stick while the
 autopilot is active hands control to the person; the models resume driving 0.3 s after the
 stick has returned to the centre. In the Model and Fixed modes, the gamepad's throttle also
@@ -237,37 +243,14 @@ stationary car, as at the start of a recording.
     inferences.],
 ) <fig:frame-history>
 
-The number of frames is read from the shape of the model's input, but the offsets are not
-stored in the TensorFlow Lite file. They are therefore written into the model's file name as
-a tag such as `_seq0-3-6` during training, kept when the model is published from the web
-application (@sec:webapp), and read by the application when the model is loaded. The frames
-are packed into the input in the same channel order as in training: for each pixel, the three
-colour values of the oldest frame first and those of the current frame last. An incorrect
-order would not cause an error, since the model would still produce plausible outputs, but
-it would no longer receive the motion it was trained on.
 
 On the Autopilot Session screen, each direction that uses a sequence model has its own frame
 history, and every camera frame is added to both. The history is not cleared when the
 direction changes: the 0.5 s stop is longer than the 200 ms covered by the stack, so the
 first stack after the stop contains only frames of the stationary car.
 
-#figure(
-  placement: auto,
-  grid(
-    columns: (32%, 32%),
-    gutter: 24pt,
-    image("../figures/OpenBot_mainscreen.jpg"),
-    image("../figures/autopilot_session_screen.jpg"),
-    [(a) Main screen], [(b) Autopilot Session],
-  ),
-  caption: [The Android application. (a) The main screen, with the screens added in this
-    work (Autopilot Seq, Autopilot Memory and Autopilot Session) next to those reused from
-    OpenBot. (b) The Autopilot Session screen with a forward and a backward model selected;
-    the label at the top shows the current direction and command.],
-) <fig:app-screens>
-
 === Development environment and build <sec:app-build>
-The application is written almost entirely in Java (139 source files, one in Kotlin) and is
+The application is written in Java and is
 built with Gradle. The `android/` directory of the repository is a single Gradle project
 that contains two applications, the robot application used in this work and OpenBot's
 separate controller application, together with a shared library. The main versions are
@@ -311,10 +294,7 @@ Training a driving model involves many repeated steps: copying recordings from t
 splitting them into forward and backward data, building the training records, running the
 training, inspecting the results and copying the selected model back to the phone.
 Performing these steps by hand from the command line was slow and error-prone, so a web
-application was developed on the training computer to perform them from a browser. It does
-not implement any new processing of its own: each action runs the same command-line
-scripts that are described in @ch:dataset and @ch:training, as a separate background process, so that a
-training run continues even if the web server is restarted.
+application was developed on the training computer to perform them from a browser.
 
 The application is organised into the following pages:
 
@@ -335,33 +315,6 @@ The application is organised into the following pages:
   recordings. Each run can be played back with the model's predictions next to the
   commands that were sent to the car, with the takeovers marked (@fig:web-takeover).
 
-=== Implementation <sec:webapp-impl>
-The web application extends OpenBot's existing training server in the `policy/` part of
-the repository and runs in the same Conda environment as the training (Python 3.9,
-TensorFlow 2.9). It is started with `python -m openbot.server` and listens on port 8000.
-It consists of the following parts:
-
-- *Server.* The server is written in Python with aiohttp, an asynchronous web framework,
-  so that long operations such as reading a large session do not block other requests.
-  It provides a JSON interface for the pages, serves the recorded images and the model
-  files, and receives the uploads of the phone. As in OpenBot, the server announces itself
-  on the local network with Zeroconf, so that the Android application finds it without
-  entering an address.
-- *Pages.* The pages are written in plain JavaScript as ES modules, without a framework
-  and without a build step, so that a change to a page takes effect on the next reload of
-  the browser. The charts, such as the steering and throttle of a recording or the loss
-  curves of a training run, are drawn on an HTML canvas by a small module of the
-  application.
-- *Jobs.* Every action that changes data or trains a model starts the corresponding
-  script as a separate process in its own session. Its output is written to a log file,
-  and its state is kept in a file, so that the server can be restarted, for example after
-  a change to its code, without stopping a running training; after the restart it finds
-  the job again. Training runs and the actual split of the inbox are executed one at a
-  time from a queue, since the computer has a single GPU, while previews and reports start
-  immediately.
-- *Data.* The application keeps no database. It reads the recordings, sessions and models
-  directly from the folders that the scripts use, so that the application and the
-  command-line scripts always see the same data.
 
 #figure(
   image("../figures/data_visualize_web.png", width: 95%),

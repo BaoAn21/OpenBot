@@ -2,7 +2,7 @@
 
 The firmware runs on the LilyGO T-Display-S3 (@sec:electronics) and connects the phone to
 the car's actuators. It has four tasks:
-- *Command reception.* It receives commands from the phone over the serial link
+- *UART communication.* It receives commands from the phone over the serial link
   (@sec:fw-protocol).
 - *Actuator control.* It converts them into the pulse signals expected by the steering
   servo and the ESC (@sec:fw-actuators).
@@ -11,9 +11,6 @@ the car's actuators. It has four tasks:
 - *Status display.* It shows the car's state on the rear-facing display
   (@sec:fw-display).
 
-It is written in C++ for the Arduino core of the ESP32 and is
-separate from OpenBot's own firmware, which supports OpenBot's robot bodies on an Arduino
-Nano or an ESP32 and interprets drive commands as left and right wheel speeds.
 
 == Board and pin assignment <sec:fw-pins>
 The LilyGO T-Display-S3 (@fig:lilygo) combines an ESP32-S3 microcontroller with 16 MB of
@@ -23,18 +20,14 @@ are available on the headers. The car needs only two of them, one for the steeri
 and one for the ESC (@tab:pins); the phone is connected to the USB-C port, which carries
 the serial link and powers the board.
 
+
 #figure(
-  placement: auto,
-  grid(
-    columns: (32%, 62%),
-    gutter: 12pt,
-    align: horizon,
-    image("../figures/lilygo.jpg"),
-    image("../figures/LILYGO-T-DISPLAY-S3_4_pinmap.webp"),
-    [(a) Front and back], [(b) Pin map],
-  ),
-  caption: [The LilyGO T-Display-S3 development board (manufacturer's images).],
-) <fig:lilygo>
+  image("../figures/wiring.png", width: 90%),
+  caption: [Wiring of the control electronics. The phone powers the T-Display-S3 (labelled
+    ESP32) and exchanges serial messages with it over USB-C. GPIO 1 carries the throttle
+    signal to the ESC and GPIO 10 the steering signal to the servo. The battery powers the
+    ESC, whose 6 V BEC output powers the servo, and all grounds are connected.],
+) <fig:wiring>
 
 #figure(
   table(
@@ -77,10 +70,7 @@ for features it does not have, such as the sensor settings the app can send.
   caption: [Serial protocol between the phone and the microcontroller.],
 ) <tab:protocol>
 
-The drive message keeps the form of OpenBot's, `c<a>,<b>`, but its two values are now the
-steering and the throttle rather than the left and right wheel speeds. The indicator
-message was extended with the optional reverse field. The four indicator states of the app
-(@sec:app-control) are sent as shown in @tab:indicator-msg, and a typical sequence of
+The four indicator states of the app (@sec:app-control) are sent as shown in @tab:indicator-msg, and a typical sequence of
 messages is shown in @lst:serial.
 
 #figure(
@@ -189,9 +179,7 @@ at the top of the program and have to be measured again for a different car, ser
 
 == Status display <sec:fw-display>
 The board's built-in 320 × 170 pixel display faces backwards from the rear of the car
-(@fig:car-rear) and replaces the turn-signal LEDs of OpenBot's robot body. Because the
-board is mounted upside down, the image is rotated by 180°. The display has four elements
-(@fig:display-states):
+(@fig:car-rear). The display has four elements (@fig:display-states):
 
 - *Turn signals.* At each edge, three amber chevrons light up one after another, from the
   centre outwards, like a sequential turn signal on a car: each chevron lights 140 ms
@@ -204,11 +192,6 @@ board is mounted upside down, the image is rotated by 180°. The display has fou
   forward and orange in reverse.
 - *Link status.* At the bottom, _PHONE_ while the phone is connected and _NO LINK_ when
   the heartbeat has timed out.
-
-To keep the main loop short, so that serial messages are processed without delay, the
-firmware keeps the last drawn value of each element and redraws only the elements whose
-value has changed, at most every 20 ms. This is fast enough for the 140 ms steps of the
-turn-signal animation.
 
 #figure(
   grid(
@@ -224,8 +207,8 @@ turn-signal animation.
 ) <fig:display-states>
 
 == Building and flashing <sec:fw-build>
-The firmware is built and flashed from the command line with `arduino-cli`. The build
-requires the following:
+The firmware is written in C++ and is built and flashed from the command line with
+`arduino-cli`. The build requires the following:
 - *Arduino core.* Version 3.3 of the ESP32 Arduino core.
 - *Display library.* The "GFX Library for Arduino", which drives the built-in display.
 - *USB CDC on boot.* The board must be configured with USB CDC enabled at boot, so that

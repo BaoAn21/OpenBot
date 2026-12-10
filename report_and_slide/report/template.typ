@@ -102,6 +102,12 @@
   )
   set text(font: "New Computer Modern", size: 12pt, lang: "en")
   set par(justify: true, leading: 0.75em, spacing: 0.75em, first-line-indent: (amount: 1.2em, all: true))
+  // Lists: bullets indented like a paragraph's first line, and a gap above and below, so the
+  // paragraph after a list is not read as part of its last item.
+  set list(indent: 1.2em)
+  set enum(indent: 1.2em)
+  show list: set block(above: 1.3em, below: 1.3em)
+  show enum: set block(above: 1.3em, below: 1.3em)
   show raw: set text(font: "DejaVu Sans Mono", size: 9.5pt)
 
   // Code blocks: light grey box.
