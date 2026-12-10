@@ -68,7 +68,9 @@ timing on screen is `run` plus reading the output back.
 The old app's GAME drive mode: left stick x steers, right trigger minus left trigger is the
 throttle. Square / circle / triangle toggle the left / right / reverse indicator (press the
 active one again for off), L3 / R3 lower / raise the speed mode (the fixed throttle while
-autopilot is on), R1 toggles autopilot.
+autopilot is on), R1 toggles autopilot, LB slides the options panel out and in (also the
+button at the camera view's top right) for a full camera view in screen recordings. The pad
+overlay on the camera view (the old app's GamepadView) lights up whatever is held.
 
 ## Code
 

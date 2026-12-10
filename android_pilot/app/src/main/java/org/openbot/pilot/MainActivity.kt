@@ -54,9 +54,12 @@ class MainActivity : ComponentActivity() {
             PilotTheme {
                 val state by session.state.collectAsState()
                 val surfaceRequest by camera.surfaceRequest.collectAsState()
+                val gamepad by session.gamepad.collectAsState()
                 SessionScreen(
                     state = state,
+                    gamepad = gamepad,
                     surfaceRequest = surfaceRequest,
+                    onTogglePanel = session::togglePanel,
                     onConnect = session::connect,
                     onDisconnect = session::disconnect,
                     onIndicator = session::toggleIndicator,

@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.openbot.pilot.inference.Backend
 import org.openbot.pilot.input.Gamepad
+import org.openbot.pilot.input.GamepadState
 import org.openbot.pilot.model.ModelStore
 import org.openbot.pilot.vehicle.Control
 import org.openbot.pilot.vehicle.Indicator
@@ -55,6 +56,8 @@ data class SessionState(
     val fps: Int = 0,
     val frameSize: Size? = null,
     val input: Bitmap? = null,
+    // Screen
+    val panelOpen: Boolean = true,
 )
 
 /** Owns the serial link, the vehicle and the autopilot for the activity's lifetime. */
@@ -69,6 +72,10 @@ class SessionViewModel(app: Application) :
     private var manualSpeedMode = SpeedMode.FAST
     private val _state = MutableStateFlow(SessionState())
     val state: StateFlow<SessionState> = _state.asStateFlow()
+
+    // Apart from the screen state: it changes with every stick move.
+    private val _gamepad = MutableStateFlow(GamepadState())
+    val gamepad: StateFlow<GamepadState> = _gamepad.asStateFlow()
 
     init {
         runner.throttleMode = ThrottleMode.valueOf(prefs.getString(KEY_THROTTLE, ThrottleMode.FIXED.name)!!)
@@ -109,16 +116,19 @@ class SessionViewModel(app: Application) :
     // --- Gamepad ------------------------------------------------------------------------------
 
     fun onJoystick(event: MotionEvent) {
+        _gamepad.update { it.withMotion(event) }
         val control = Gamepad.control(event)
         if (runner.onHuman(control)) drive(control)
     }
 
     fun onGamepadKey(event: KeyEvent) {
+        _gamepad.update { it.withKey(event) }
         when (val action = Gamepad.action(event)) {
             is Gamepad.Action.ToggleIndicator -> toggleIndicator(action.indicator)
             Gamepad.Action.SpeedDown -> speedButton(up = false)
             Gamepad.Action.SpeedUp -> speedButton(up = true)
             Gamepad.Action.ToggleAutopilot -> setAutopilot(!runner.enabled)
+            Gamepad.Action.TogglePanel -> togglePanel()
             Gamepad.Action.Cross, null -> {}
         }
     }
@@ -131,6 +141,13 @@ class SessionViewModel(app: Application) :
             val step = if (up) AutopilotRunner.FIXED_THROTTLE_STEP else -AutopilotRunner.FIXED_THROTTLE_STEP
             setFixedThrottle(runner.fixedThrottle + step)
         }
+    }
+
+    // --- Screen -------------------------------------------------------------------------------
+
+    /** Slides the options panel out (full camera view for recordings) or back in. */
+    fun togglePanel() {
+        _state.update { it.copy(panelOpen = !it.panelOpen) }
     }
 
     // --- Manual controls ----------------------------------------------------------------------

@@ -2,6 +2,9 @@ package org.openbot.pilot.ui
 
 import androidx.camera.compose.CameraXViewfinder
 import androidx.camera.core.SurfaceRequest
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +51,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 import org.openbot.pilot.inference.Backend
+import org.openbot.pilot.input.GamepadState
 import org.openbot.pilot.session.SessionState
 import org.openbot.pilot.session.ThrottleMode
 import org.openbot.pilot.vehicle.Control
@@ -61,7 +65,9 @@ private val Yellow = Color(0xFFFFC107)
 @Composable
 fun SessionScreen(
     state: SessionState,
+    gamepad: GamepadState,
     surfaceRequest: SurfaceRequest?,
+    onTogglePanel: () -> Unit,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
     onIndicator: (Indicator) -> Unit,
@@ -79,26 +85,43 @@ fun SessionScreen(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            CameraPane(state, surfaceRequest, Modifier.weight(1.5f).fillMaxHeight())
-            Column(
-                modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            CameraPane(state, gamepad, surfaceRequest, onTogglePanel, Modifier.weight(1.5f).fillMaxHeight())
+            // Slides out to the right for a full camera view (button on the camera, or LB).
+            AnimatedVisibility(
+                visible = state.panelOpen,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                enter = slideInHorizontally { it },
+                exit = slideOutHorizontally { it },
             ) {
-                UsbRow(state, onConnect, onDisconnect)
-                HorizontalDivider()
-                ModelSection(state, onSelectModel, onRefreshModels, onImportModel, onBackend)
-                HorizontalDivider()
-                AutopilotSection(state, onAutopilot, onThrottleMode, onFixedThrottle)
-                HorizontalDivider()
-                ManualSection(state, onIndicator, onSpeedMode)
+                Column(
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    UsbRow(state, onConnect, onDisconnect)
+                    HorizontalDivider()
+                    ModelSection(state, onSelectModel, onRefreshModels, onImportModel, onBackend)
+                    HorizontalDivider()
+                    AutopilotSection(state, onAutopilot, onThrottleMode, onFixedThrottle)
+                    HorizontalDivider()
+                    ManualSection(state, onIndicator, onSpeedMode)
+                }
             }
         }
     }
 }
 
-/** Camera view with the HUD (who drives, prediction, what was sent, timing) and the model input. */
+/**
+ * Camera view with the HUD (who drives, prediction, what was sent, timing), the model input, the
+ * gamepad overlay and the button that slides the options panel out and in.
+ */
 @Composable
-private fun CameraPane(state: SessionState, surfaceRequest: SurfaceRequest?, modifier: Modifier) {
+private fun CameraPane(
+    state: SessionState,
+    gamepad: GamepadState,
+    surfaceRequest: SurfaceRequest?,
+    onTogglePanel: () -> Unit,
+    modifier: Modifier,
+) {
     Box(modifier = modifier.background(Color.Black), contentAlignment = Alignment.Center) {
         Box(modifier = Modifier.aspectRatio(16f / 9f)) {
             surfaceRequest?.let { CameraXViewfinder(surfaceRequest = it, modifier = Modifier.fillMaxSize()) }
@@ -129,6 +152,17 @@ private fun CameraPane(state: SessionState, surfaceRequest: SurfaceRequest?, mod
                     modifier = Modifier.align(Alignment.BottomStart).padding(8.dp).width(256.dp).height(96.dp),
                 )
             }
+            GamepadOverlay(
+                gamepad,
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).width(200.dp).height(108.dp),
+            )
+        }
+        // On the pane, not the 16:9 image, so it stays at the screen edge with the panel out.
+        TextButton(
+            onClick = onTogglePanel,
+            modifier = Modifier.align(Alignment.TopEnd).background(Color(0x99000000)),
+        ) {
+            Text(if (state.panelOpen) "Hide ›" else "‹ Options", color = Color.White)
         }
     }
 }
