@@ -1,17 +1,28 @@
 package org.openbot.pilot.inference
 
+import android.content.Context
 import com.google.ai.edge.litert.Accelerator
+import com.google.ai.edge.litert.BuiltinNpuAcceleratorProvider
 import com.google.ai.edge.litert.CompiledModel
 import com.google.ai.edge.litert.Environment
+import com.google.ai.edge.litert.NpuCompatibilityChecker
 import com.google.ai.edge.litert.TensorBuffer
 import java.io.File
 
+/** Where a model runs. */
+enum class Backend {
+    CPU,
+    GPU,
+    NPU,
+}
+
 /**
  * A CMDNAV model (`img_input` [1, h, w, c], `cmd_input` [1, 1] -> [1, 2]) on LiteRT's
- * CompiledModel. GPU runs with the CPU as fallback for operators the GPU lacks. Buffers are made
- * once and reused; the constructor ends with one warm-up run (GPU shader compilation).
+ * CompiledModel, on exactly one accelerator: GPU and NPU get no CPU fallback, so if the model
+ * loads it runs there entirely, and if any operator can't, the constructor throws. Buffers are
+ * made once and reused; the constructor ends with one warm-up run (GPU shaders, NPU compilation).
  */
-class LiteRtEngine(file: File, useGpu: Boolean, numThreads: Int = 4) : Engine {
+class LiteRtEngine(context: Context, file: File, backend: Backend, numThreads: Int = 4) : Engine {
 
     private val model: CompiledModel
     private var inputs: List<TensorBuffer> = emptyList()
@@ -20,7 +31,12 @@ class LiteRtEngine(file: File, useGpu: Boolean, numThreads: Int = 4) : Engine {
     private val cmdIndex: Int
     private val cmd = FloatArray(1)
 
-    override val label = if (useGpu) "LiteRT GPU" else "LiteRT CPU x$numThreads"
+    override val label =
+        when (backend) {
+            Backend.CPU -> "LiteRT CPU x$numThreads"
+            Backend.GPU -> "LiteRT GPU"
+            Backend.NPU -> "LiteRT NPU (MediaTek)"
+        }
     override val inputWidth: Int
     override val inputHeight: Int
     override val inputChannels: Int
@@ -31,10 +47,14 @@ class LiteRtEngine(file: File, useGpu: Boolean, numThreads: Int = 4) : Engine {
 
     init {
         val options =
-            if (useGpu) CompiledModel.Options(Accelerator.GPU, Accelerator.CPU)
-            else CompiledModel.Options(Accelerator.CPU)
+            when (backend) {
+                Backend.CPU -> CompiledModel.Options(Accelerator.CPU)
+                Backend.GPU -> CompiledModel.Options(Accelerator.GPU).disableAutoFallbackToCpu()
+                Backend.NPU -> CompiledModel.Options(Accelerator.NPU).disableAutoFallbackToCpu()
+            }
         options.cpuOptions = CompiledModel.CpuOptions(numThreads = numThreads)
-        model = CompiledModel.create(file.path, options, environment)
+        val env = if (backend == Backend.NPU) npuEnvironment(context) else environment
+        model = CompiledModel.create(file.path, options, env)
         try {
             val dims =
                 model.getInputTensorType(IMG_INPUT, SIGNATURE).layout?.dimensions
@@ -80,7 +100,19 @@ class LiteRtEngine(file: File, useGpu: Boolean, numThreads: Int = 4) : Engine {
         private const val SIGNATURE = "serving_default"
         private const val IMG_INPUT = "img_input"
 
-        /** One per process, kept open, so the GPU accelerator library loads once. */
+        /** CPU and GPU: one per process, kept open, so the GPU library loads once. */
         private val environment by lazy { Environment.create() }
+
+        /** NPU: its own environment, made on first use, so an NPU problem never touches CPU/GPU. */
+        @Volatile
+        private var npu: Environment? = null
+
+        @Synchronized
+        private fun npuEnvironment(context: Context): Environment {
+            npu?.let { return it }
+            val provider = BuiltinNpuAcceleratorProvider(context.applicationContext, NpuCompatibilityChecker.Mediatek)
+            require(provider.isDeviceSupported()) { "this phone's chip isn't on LiteRT's MediaTek NPU list" }
+            return Environment.create(context.applicationContext, provider).also { npu = it }
+        }
     }
 }

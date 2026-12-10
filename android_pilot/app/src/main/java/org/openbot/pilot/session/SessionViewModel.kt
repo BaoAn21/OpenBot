@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.openbot.pilot.inference.Backend
 import org.openbot.pilot.input.Gamepad
 import org.openbot.pilot.model.ModelStore
 import org.openbot.pilot.vehicle.Control
@@ -33,14 +34,16 @@ data class SessionState(
     val steering: Int = 0,
     val sentThrottle: Int = 0,
     val indicator: Indicator = Indicator.OFF,
-    val speedMode: SpeedMode = SpeedMode.NORMAL,
+    val speedMode: SpeedMode = SpeedMode.FAST,
     val lastLine: String = "",
     // Model
     val models: List<String> = emptyList(),
     val modelName: String? = null,
-    val useGpu: Boolean = false,
+    val backend: Backend = Backend.CPU,
     val modelStatus: String = "No model",
     val modelLoaded: Boolean = false,
+    /** Loaded on the CPU because the chosen backend couldn't run it. */
+    val modelFallback: Boolean = false,
     // Autopilot
     val autopilot: Boolean = false,
     val throttleMode: ThrottleMode = ThrottleMode.FIXED,
@@ -61,18 +64,21 @@ class SessionViewModel(app: Application) :
     private val prefs = app.getSharedPreferences("pilot", Context.MODE_PRIVATE)
     private val link = SerialLink(app, this)
     private val vehicle = Vehicle(link)
-    private val runner = AutopilotRunner(vehicle, this)
+    private val runner = AutopilotRunner(app, vehicle, this)
     private val store = ModelStore(app)
-    private var manualSpeedMode = SpeedMode.NORMAL
+    private var manualSpeedMode = SpeedMode.FAST
     private val _state = MutableStateFlow(SessionState())
     val state: StateFlow<SessionState> = _state.asStateFlow()
 
     init {
         runner.throttleMode = ThrottleMode.valueOf(prefs.getString(KEY_THROTTLE, ThrottleMode.FIXED.name)!!)
         runner.fixedThrottle = prefs.getInt(KEY_FIXED, AutopilotRunner.FIXED_THROTTLE_DEFAULT)
+        manualSpeedMode = SpeedMode.valueOf(prefs.getString(KEY_SPEED, SpeedMode.FAST.name)!!)
+        vehicle.speedMode = manualSpeedMode
         _state.update {
             it.copy(
-                useGpu = prefs.getBoolean(KEY_GPU, false),
+                backend = Backend.valueOf(prefs.getString(KEY_BACKEND, Backend.CPU.name)!!),
+                speedMode = manualSpeedMode,
                 throttleMode = runner.throttleMode,
                 fixedThrottle = runner.fixedThrottle,
             )
@@ -139,6 +145,7 @@ class SessionViewModel(app: Application) :
     fun setSpeedMode(mode: SpeedMode) {
         if (runner.enabled) return // autopilot drives at FAST, the throttle mode decides
         manualSpeedMode = mode
+        prefs.edit { putString(KEY_SPEED, mode.name) }
         vehicle.speedMode = mode
         // Re-send so the new scale applies without waiting for the next stick move.
         drive(vehicle.control)
@@ -165,13 +172,13 @@ class SessionViewModel(app: Application) :
             return
         }
         prefs.edit { putString(KEY_MODEL, name) }
-        _state.update { it.copy(modelName = name, modelLoaded = false, modelStatus = "Loading…") }
-        runner.load(file, _state.value.useGpu)
+        _state.update { it.copy(modelName = name, modelLoaded = false, modelFallback = false, modelStatus = "Loading…") }
+        runner.load(file, _state.value.backend)
     }
 
-    fun setUseGpu(useGpu: Boolean) {
-        prefs.edit { putBoolean(KEY_GPU, useGpu) }
-        _state.update { it.copy(useGpu = useGpu) }
+    fun setBackend(backend: Backend) {
+        prefs.edit { putString(KEY_BACKEND, backend.name) }
+        _state.update { it.copy(backend = backend) }
         _state.value.modelName?.let { selectModel(it) }
     }
 
@@ -238,10 +245,9 @@ class SessionViewModel(app: Application) :
         _state.update { it.copy(lastLine = line) }
     }
 
-    override fun onModelLoaded(name: String, label: String, inputSize: Size) {
-        _state.update {
-            it.copy(modelLoaded = true, modelStatus = "$label, input ${inputSize.width}x${inputSize.height}")
-        }
+    override fun onModelLoaded(name: String, label: String, inputSize: Size, note: String?) {
+        val status = "$label, input ${inputSize.width}x${inputSize.height}" + (note?.let { "\n$it" } ?: "")
+        _state.update { it.copy(modelLoaded = true, modelStatus = status, modelFallback = note != null) }
     }
 
     override fun onModelError(name: String, message: String) {
@@ -279,7 +285,8 @@ class SessionViewModel(app: Application) :
 
     companion object {
         private const val KEY_MODEL = "model"
-        private const val KEY_GPU = "gpu"
+        private const val KEY_BACKEND = "backend"
+        private const val KEY_SPEED = "speed_mode"
         private const val KEY_THROTTLE = "throttle_mode"
         private const val KEY_FIXED = "fixed_throttle"
     }

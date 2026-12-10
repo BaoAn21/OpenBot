@@ -1,5 +1,6 @@
 package org.openbot.pilot.session
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.os.SystemClock
 import android.util.Log
@@ -7,6 +8,7 @@ import android.util.Size
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import org.openbot.pilot.inference.Backend
 import org.openbot.pilot.inference.Engine
 import org.openbot.pilot.inference.LiteRtEngine
 import org.openbot.pilot.model.Preprocess
@@ -43,10 +45,15 @@ data class FrameResult(
  * >= 0 here, forward only for now), moving the stick takes over until it has been centred for
  * [TAKEOVER_RELEASE_MS], and a "steeronly" model gets throttle 0 under MODEL.
  */
-class AutopilotRunner(private val vehicle: Vehicle, private val listener: Listener) {
+class AutopilotRunner(
+    private val context: Context,
+    private val vehicle: Vehicle,
+    private val listener: Listener,
+) {
 
     interface Listener {
-        fun onModelLoaded(name: String, label: String, inputSize: Size)
+        /** [note] says why it runs on the CPU when another backend was asked for; else null. */
+        fun onModelLoaded(name: String, label: String, inputSize: Size, note: String?)
 
         fun onModelError(name: String, message: String)
 
@@ -89,14 +96,24 @@ class AutopilotRunner(private val vehicle: Vehicle, private val listener: Listen
     @Volatile
     private var humanUntilMs = 0L
 
-    fun load(file: File, useGpu: Boolean) {
+    /** Loads on [backend]; if GPU or NPU can't run the whole model, on the CPU, saying why. */
+    fun load(file: File, backend: Backend) {
         if (executor.isShutdown) return
         executor.execute {
             engine?.close()
             engine = null
             inputSize = null
             try {
-                val e = LiteRtEngine(file, useGpu)
+                var note: String? = null
+                val e =
+                    try {
+                        LiteRtEngine(context, file, backend)
+                    } catch (failed: Exception) {
+                        if (backend == Backend.CPU) throw failed
+                        Log.w(TAG, "${file.name} on $backend failed, using the CPU", failed)
+                        note = "$backend can't run it: ${failed.message ?: failed}"
+                        LiteRtEngine(context, file, Backend.CPU)
+                    }
                 if (e.inputChannels != 3) {
                     e.close()
                     throw IllegalArgumentException("Frame-stack model (${e.inputChannels} channels); comes later")
@@ -107,7 +124,7 @@ class AutopilotRunner(private val vehicle: Vehicle, private val listener: Listen
                 floats = FloatArray(e.inputWidth * e.inputHeight * 3)
                 val size = Size(e.inputWidth, e.inputHeight)
                 inputSize = size
-                listener.onModelLoaded(modelName, e.label, size)
+                listener.onModelLoaded(modelName, e.label, size, note)
             } catch (e: Exception) {
                 Log.w(TAG, "Cannot load ${file.name}", e)
                 listener.onModelError(file.nameWithoutExtension, e.message ?: e.toString())

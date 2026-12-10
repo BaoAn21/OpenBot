@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
                     onSelectModel = session::selectModel,
                     onRefreshModels = session::refreshModels,
                     onImportModel = { pickModel.launch(arrayOf("*/*")) },
-                    onUseGpu = session::setUseGpu,
+                    onBackend = session::setBackend,
                     onAutopilot = session::setAutopilot,
                     onThrottleMode = session::setThrottleMode,
                     onFixedThrottle = session::setFixedThrottle,

@@ -24,7 +24,7 @@ class Vehicle(private val link: SerialLink) {
         private set
 
     @Volatile
-    var speedMode: SpeedMode = SpeedMode.NORMAL
+    var speedMode: SpeedMode = SpeedMode.FAST
 
     /** Throttle as sent: the command scaled by the speed mode, as the old app's getThrottle(). */
     val sentThrottle: Int

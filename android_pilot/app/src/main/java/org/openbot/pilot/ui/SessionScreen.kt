@@ -47,6 +47,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import java.util.Locale
+import org.openbot.pilot.inference.Backend
 import org.openbot.pilot.session.SessionState
 import org.openbot.pilot.session.ThrottleMode
 import org.openbot.pilot.vehicle.Control
@@ -68,7 +69,7 @@ fun SessionScreen(
     onSelectModel: (String) -> Unit,
     onRefreshModels: () -> Unit,
     onImportModel: () -> Unit,
-    onUseGpu: (Boolean) -> Unit,
+    onBackend: (Backend) -> Unit,
     onAutopilot: (Boolean) -> Unit,
     onThrottleMode: (ThrottleMode) -> Unit,
     onFixedThrottle: (Int) -> Unit,
@@ -85,7 +86,7 @@ fun SessionScreen(
             ) {
                 UsbRow(state, onConnect, onDisconnect)
                 HorizontalDivider()
-                ModelSection(state, onSelectModel, onRefreshModels, onImportModel, onUseGpu)
+                ModelSection(state, onSelectModel, onRefreshModels, onImportModel, onBackend)
                 HorizontalDivider()
                 AutopilotSection(state, onAutopilot, onThrottleMode, onFixedThrottle)
                 HorizontalDivider()
@@ -173,7 +174,7 @@ private fun ModelSection(
     onSelectModel: (String) -> Unit,
     onRefreshModels: () -> Unit,
     onImportModel: () -> Unit,
-    onUseGpu: (Boolean) -> Unit,
+    onBackend: (Backend) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -204,14 +205,25 @@ private fun ModelSection(
         }
         TextButton(onClick = onImportModel) { Text("Import") }
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("GPU", modifier = Modifier.weight(1f))
-        Switch(checked = state.useGpu, onCheckedChange = onUseGpu)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Backend.entries.forEach { backend ->
+            FilterChip(
+                selected = state.backend == backend,
+                onClick = { onBackend(backend) },
+                label = { Text(backend.name) },
+            )
+        }
     }
+    // The status names where it really runs; yellow when that's the CPU instead of the choice.
     Text(
         state.modelStatus,
         style = MaterialTheme.typography.bodySmall,
-        color = if (state.modelStatus.startsWith("Error")) Red else Color.Unspecified,
+        color =
+            when {
+                state.modelStatus.startsWith("Error") -> Red
+                state.modelFallback -> Yellow
+                else -> Color.Unspecified
+            },
     )
 }
 

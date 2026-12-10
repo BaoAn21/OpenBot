@@ -19,6 +19,10 @@ android {
     }
 
     buildFeatures { compose = true }
+
+    // The NPU runtime loads its compiler plugin and dispatch library from nativeLibraryDir,
+    // which only holds the .so files when they are extracted at install.
+    packaging { jniLibs { useLegacyPackaging = true } }
 }
 
 dependencies {
@@ -32,5 +36,7 @@ dependencies {
     implementation(libs.litert)
     // Without it Accelerator.GPU silently runs on the CPU.
     implementation(libs.litert.gpu)
+    // MediaTek NPU (Dimensity, e.g. the 14T's MT6897): compiles the model for the NPU on device.
+    implementation(libs.litert.npu.mediatek)
     implementation(libs.usb.serial)
 }
