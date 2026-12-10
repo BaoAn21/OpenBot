@@ -10,7 +10,8 @@ import org.openbot.pilot.vehicle.Indicator
 /**
  * The old app's gamepad mapping in its GAME drive mode: left stick x steers, right trigger minus
  * left trigger is the throttle. Buttons, on release: square/circle/triangle toggle the left/right/
- * reverse indicator like a car's stalk, the stick clicks change the speed mode, cross is logging.
+ * reverse indicator like a car's stalk, the stick clicks change the speed mode (the fixed throttle
+ * while autopilot is on), R1 toggles autopilot, cross is logging.
  */
 object Gamepad {
 
@@ -20,6 +21,8 @@ object Gamepad {
         data object SpeedDown : Action
 
         data object SpeedUp : Action
+
+        data object ToggleAutopilot : Action
 
         data object Cross : Action
     }
@@ -50,6 +53,7 @@ object Gamepad {
             KeyEvent.KEYCODE_BUTTON_Y -> Action.ToggleIndicator(Indicator.REVERSE) // triangle
             KeyEvent.KEYCODE_BUTTON_THUMBL -> Action.SpeedDown
             KeyEvent.KEYCODE_BUTTON_THUMBR -> Action.SpeedUp
+            KeyEvent.KEYCODE_BUTTON_R1 -> Action.ToggleAutopilot
             KeyEvent.KEYCODE_BUTTON_A -> Action.Cross
             else -> null
         }
