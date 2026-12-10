@@ -41,9 +41,16 @@ Import button (file picker, e.g. from Downloads) or with
 adb push policy/models/fwd_cil_final.tflite /sdcard/Android/data/org.openbot.pilot/files/models/
 ```
 
-For now CMDNAV models (`img_input` [1, 96, 256, 3] + `cmd_input` -> steering, throttle): cil,
-PilotNet, cat. Memory and frame-stack models, and the backward model, come next. Inputs are found
-by the `serving_default` signature, so the models need no re-export.
+A forward and a backward model, each a CMDNAV model (`img_input` [1, 96, 256, 3] + `cmd_input`
+-> steering, throttle: cil, PilotNet, cat) or a CMDNAV_SEQ frame-stack model (`img_input`
+[1, 96, 256, 3 x frames]: donkey_rnn, donkey_3d). Memory models are not supported. Inputs are
+found by the `serving_default` signature, so the models need no re-export.
+
+A frame-stack model's offsets come from the `_seq0-3-6` tag in its file name (frames of the 30 fps
+recordings, so 0 / 100 / 200 ms back); without the tag, a stride of 2. As in the old app, every
+camera frame goes into its own time-stamped history (`model/FrameHistory.kt`) and the stack is
+the frame nearest each age, packed oldest first and interleaved per pixel. `./gradlew
+testDebugUnitTest` checks that order and the offset parsing.
 
 The model input is made exactly as in the old app (`model/Preprocess.kt`): 1280x720 camera frame,
 top 240 rows dropped, scaled by 0.2 with a plain Canvas draw (nearest neighbour), RGB / 255. One
@@ -54,10 +61,12 @@ used RenderScript. Both use the BT.601 formula, but rounding can differ by a lev
 
 The model runs on every frame it keeps up with, autopilot on or off, so the screen shows its
 prediction and timing on the bench. With autopilot on (switch or R1) it steers and the throttle
-mode sets the throttle: `model`, `fixed` (default 130, L3/R3 in steps of 10) or `manual`
-(gamepad). Rules as in the old Autopilot Session: throttle clamped to >= 0 (forward only for now;
-triangle/reverse stops the car until a backward model exists), moving the stick takes over until
-it has been centred for 300 ms, a `steeronly` model gets throttle 0 under `model`. The speed mode
+mode sets the throttle: `model`, `fixed` (default 130, L3/R3 in steps of 10, negated backward)
+or `manual` (gamepad). Rules as in the old Autopilot Session: the indicator picks the model
+(triangle/reverse = backward), every switch stops the car for 500 ms, the throttle is clamped to
+>= 0 forward and <= 0 backward, moving the stick takes over until it has been centred for
+300 ms, a `steeronly` model gets throttle 0 under `model`. A direction without a model stands
+still. The speed mode
 is FAST while autopilot is on, so the throttle goes out unscaled.
 
 GPU uses LiteRT's GPU accelerator with the CPU as fallback for any operator the GPU lacks; the
@@ -79,7 +88,7 @@ overlay on the camera view (the old app's GamepadView) lights up whatever is hel
 | `vehicle/` | `SerialLink` (USB), `Vehicle` (protocol, heartbeat, one writer thread), `Control` |
 | `input/` | `Gamepad` (axis and button mapping) |
 | `camera/` | `CameraSource` (CameraX preview + 1280x720 RGBA analysis frames) |
-| `model/` | `Preprocess` (the old app's crop and normalisation), `ModelStore` (model files) |
+| `model/` | `Preprocess` (the old app's crop, normalisation, stack packing), `FrameHistory`, `ModelStore` |
 | `inference/` | `Engine` interface, `LiteRtEngine` (CompiledModel, CPU / GPU) |
 | `session/` | `AutopilotRunner` (inference thread, who drives), `SessionViewModel` (screen state) |
 | `ui/` | Compose screen |

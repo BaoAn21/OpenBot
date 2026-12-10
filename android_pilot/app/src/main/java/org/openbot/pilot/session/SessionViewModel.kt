@@ -28,6 +28,15 @@ import org.openbot.pilot.vehicle.SerialLink
 import org.openbot.pilot.vehicle.SpeedMode
 import org.openbot.pilot.vehicle.Vehicle
 
+/** One direction's model, for the screen. */
+data class ModelSlotState(
+    val name: String? = null,
+    val status: String = "No model",
+    val loaded: Boolean = false,
+    /** Loaded on the CPU because the chosen backend couldn't run it. */
+    val fallback: Boolean = false,
+)
+
 /** What the screen shows. */
 data class SessionState(
     val usbStatus: String = "Not connected",
@@ -39,17 +48,17 @@ data class SessionState(
     val lastLine: String = "",
     // Model
     val models: List<String> = emptyList(),
-    val modelName: String? = null,
+    val forward: ModelSlotState = ModelSlotState(),
+    val backward: ModelSlotState = ModelSlotState(),
     val backend: Backend = Backend.CPU,
-    val modelStatus: String = "No model",
-    val modelLoaded: Boolean = false,
-    /** Loaded on the CPU because the chosen backend couldn't run it. */
-    val modelFallback: Boolean = false,
+    val importStatus: String = "",
     // Autopilot
     val autopilot: Boolean = false,
     val throttleMode: ThrottleMode = ThrottleMode.FIXED,
     val fixedThrottle: Int = AutopilotRunner.FIXED_THROTTLE_DEFAULT,
     val source: String = "",
+    val direction: Direction = Direction.FORWARD,
+    val detail: String = "",
     val prediction: Control? = null,
     val sent: Control? = null,
     val inferenceMs: Float = 0f,
@@ -91,7 +100,20 @@ class SessionViewModel(app: Application) :
             )
         }
         refreshModels()
-        prefs.getString(KEY_MODEL, null)?.let { selectModel(it) }
+        // "model" is where the single-model build kept the forward one.
+        (prefs.getString(KEY_MODEL_FWD, null) ?: prefs.getString(KEY_MODEL_OLD, null))
+            ?.let { selectModel(Direction.FORWARD, it) }
+        prefs.getString(KEY_MODEL_BWD, null)?.let { selectModel(Direction.BACKWARD, it) }
+    }
+
+    private fun slot(state: SessionState, direction: Direction) =
+        if (direction == Direction.FORWARD) state.forward else state.backward
+
+    private fun updateSlot(direction: Direction, change: (ModelSlotState) -> ModelSlotState) {
+        _state.update {
+            if (direction == Direction.FORWARD) it.copy(forward = change(it.forward))
+            else it.copy(backward = change(it.backward))
+        }
     }
 
     // --- USB --------------------------------------------------------------------------------
@@ -180,23 +202,32 @@ class SessionViewModel(app: Application) :
         _state.update { it.copy(models = store.list().map { f -> f.name }) }
     }
 
-    fun selectModel(name: String) {
-        // No frames are inferred while loading, so the car would keep its last command.
+    /** Loads [name] as the [direction] model; null unloads it. */
+    fun selectModel(direction: Direction, name: String?) {
+        // While loading that direction infers nothing, so the car would keep its last command.
         setAutopilot(false)
-        val file = store.find(name)
-        if (file == null) {
-            _state.update { it.copy(modelName = null, modelLoaded = false, modelStatus = "Not found: $name") }
+        val key = if (direction == Direction.FORWARD) KEY_MODEL_FWD else KEY_MODEL_BWD
+        if (name == null) {
+            prefs.edit { remove(key) }
+            updateSlot(direction) { ModelSlotState() }
+            runner.unload(direction)
             return
         }
-        prefs.edit { putString(KEY_MODEL, name) }
-        _state.update { it.copy(modelName = name, modelLoaded = false, modelFallback = false, modelStatus = "Loading…") }
-        runner.load(file, _state.value.backend)
+        val file = store.find(name)
+        if (file == null) {
+            updateSlot(direction) { ModelSlotState(status = "Not found: $name") }
+            return
+        }
+        prefs.edit { putString(key, name) }
+        updateSlot(direction) { ModelSlotState(name = name, status = "Loading…") }
+        runner.load(direction, file, _state.value.backend)
     }
 
+    /** Reloads both models on the new backend. */
     fun setBackend(backend: Backend) {
         prefs.edit { putString(KEY_BACKEND, backend.name) }
         _state.update { it.copy(backend = backend) }
-        _state.value.modelName?.let { selectModel(it) }
+        Direction.entries.forEach { d -> slot(_state.value, d).name?.let { selectModel(d, it) } }
     }
 
     fun importModel(uri: Uri) {
@@ -204,9 +235,9 @@ class SessionViewModel(app: Application) :
             try {
                 val file = withContext(Dispatchers.IO) { store.import(uri) }
                 refreshModels()
-                selectModel(file.name)
+                _state.update { it.copy(importStatus = "Imported ${file.name}") }
             } catch (e: Exception) {
-                _state.update { it.copy(modelStatus = "Import failed: ${e.message}") }
+                _state.update { it.copy(importStatus = "Import failed: ${e.message}") }
             }
         }
     }
@@ -216,7 +247,7 @@ class SessionViewModel(app: Application) :
     /** On: the model's throttle goes out unscaled (FAST), as in the old app. Off: stop. */
     fun setAutopilot(on: Boolean) {
         if (on == runner.enabled) return
-        if (on && !_state.value.modelLoaded) return
+        if (on && !_state.value.forward.loaded && !_state.value.backward.loaded) return
         vehicle.speedMode = if (on) SpeedMode.FAST else manualSpeedMode
         runner.setEnabled(on)
         _state.update {
@@ -262,14 +293,14 @@ class SessionViewModel(app: Application) :
         _state.update { it.copy(lastLine = line) }
     }
 
-    override fun onModelLoaded(name: String, label: String, inputSize: Size, note: String?) {
-        val status = "$label, input ${inputSize.width}x${inputSize.height}" + (note?.let { "\n$it" } ?: "")
-        _state.update { it.copy(modelLoaded = true, modelStatus = status, modelFallback = note != null) }
+    override fun onModelLoaded(direction: Direction, name: String, label: String, detail: String, note: String?) {
+        val status = "$label, $detail" + (note?.let { "\n$it" } ?: "")
+        updateSlot(direction) { it.copy(loaded = true, status = status, fallback = note != null) }
     }
 
-    override fun onModelError(name: String, message: String) {
+    override fun onModelError(direction: Direction, name: String, message: String) {
         if (runner.enabled) setAutopilot(false)
-        _state.update { it.copy(modelLoaded = false, modelStatus = "Error: $message") }
+        updateSlot(direction) { it.copy(loaded = false, status = "Error: $message") }
     }
 
     private var lastFrameMs = 0L
@@ -282,6 +313,8 @@ class SessionViewModel(app: Application) :
         _state.update {
             it.copy(
                 source = result.source,
+                direction = result.direction,
+                detail = result.detail,
                 prediction = result.prediction,
                 sent = sent,
                 inferenceMs = result.inferenceMs,
@@ -301,7 +334,9 @@ class SessionViewModel(app: Application) :
     }
 
     companion object {
-        private const val KEY_MODEL = "model"
+        private const val KEY_MODEL_OLD = "model"
+        private const val KEY_MODEL_FWD = "model_fwd"
+        private const val KEY_MODEL_BWD = "model_bwd"
         private const val KEY_BACKEND = "backend"
         private const val KEY_SPEED = "speed_mode"
         private const val KEY_THROTTLE = "throttle_mode"

@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import java.util.Locale
 import org.openbot.pilot.inference.Backend
 import org.openbot.pilot.input.GamepadState
+import org.openbot.pilot.session.Direction
+import org.openbot.pilot.session.ModelSlotState
 import org.openbot.pilot.session.SessionState
 import org.openbot.pilot.session.ThrottleMode
 import org.openbot.pilot.vehicle.Control
@@ -72,7 +74,7 @@ fun SessionScreen(
     onDisconnect: () -> Unit,
     onIndicator: (Indicator) -> Unit,
     onSpeedMode: (SpeedMode) -> Unit,
-    onSelectModel: (String) -> Unit,
+    onSelectModel: (Direction, String?) -> Unit,
     onRefreshModels: () -> Unit,
     onImportModel: () -> Unit,
     onBackend: (Backend) -> Unit,
@@ -132,6 +134,7 @@ private fun CameraPane(
                 Text(who, color = color, fontFamily = FontFamily.Monospace)
                 Text("pred  ${controlText(state.prediction)}", fontFamily = FontFamily.Monospace)
                 Text("sent  ${controlText(state.sent)}", fontFamily = FontFamily.Monospace)
+                if (state.detail.isNotEmpty()) Text(state.detail, fontFamily = FontFamily.Monospace)
                 Text(
                     String.format(
                         Locale.US,
@@ -170,7 +173,11 @@ private fun CameraPane(
 private fun whoDrives(state: SessionState): Pair<String, Color> =
     when {
         !state.autopilot -> "AUTOPILOT OFF" to Color.White
-        state.source == "model" -> "MODEL ${state.modelName.orEmpty().removeSuffix(".tflite")}" to Green
+        state.source == "model" -> {
+            val slot = if (state.direction == Direction.FORWARD) state.forward else state.backward
+            val arrow = if (state.direction == Direction.FORWARD) "fwd" else "bwd"
+            "MODEL $arrow ${slot.name.orEmpty().removeSuffix(".tflite")}" to Green
+        }
         state.source == "human" -> "HUMAN (takeover)" to Red
         else -> state.source.uppercase(Locale.US) to Yellow
     }
@@ -205,39 +212,22 @@ private fun UsbRow(state: SessionState, onConnect: () -> Unit, onDisconnect: () 
 @Composable
 private fun ModelSection(
     state: SessionState,
-    onSelectModel: (String) -> Unit,
+    onSelectModel: (Direction, String?) -> Unit,
     onRefreshModels: () -> Unit,
     onImportModel: () -> Unit,
     onBackend: (Backend) -> Unit,
 ) {
-    var open by remember { mutableStateOf(false) }
+    ModelPicker("Forward", state.forward, state.models, onRefreshModels) { onSelectModel(Direction.FORWARD, it) }
+    ModelPicker("Backward (triangle)", state.backward, state.models, onRefreshModels) {
+        onSelectModel(Direction.BACKWARD, it)
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(modifier = Modifier.weight(1f)) {
-            OutlinedButton(
-                onClick = {
-                    onRefreshModels()
-                    open = true
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(state.modelName ?: "Pick a model", maxLines = 1)
-            }
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                if (state.models.isEmpty()) {
-                    DropdownMenuItem(text = { Text("No .tflite yet, use Import") }, onClick = { open = false })
-                }
-                state.models.forEach { name ->
-                    DropdownMenuItem(
-                        text = { Text(name) },
-                        onClick = {
-                            open = false
-                            onSelectModel(name)
-                        },
-                    )
-                }
-            }
-        }
-        TextButton(onClick = onImportModel) { Text("Import") }
+        Text(
+            state.importStatus,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        TextButton(onClick = onImportModel) { Text("Import .tflite") }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Backend.entries.forEach { backend ->
@@ -248,14 +238,59 @@ private fun ModelSection(
             )
         }
     }
+}
+
+/** One direction's model: a dropdown (with "none") and its status line. */
+@Composable
+private fun ModelPicker(
+    label: String,
+    slot: ModelSlotState,
+    models: List<String>,
+    onRefreshModels: () -> Unit,
+    onSelect: (String?) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Text(label, style = MaterialTheme.typography.labelLarge)
+    Box {
+        OutlinedButton(
+            onClick = {
+                onRefreshModels()
+                open = true
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(slot.name ?: "None", maxLines = 1)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text("None") },
+                onClick = {
+                    open = false
+                    onSelect(null)
+                },
+            )
+            if (models.isEmpty()) {
+                DropdownMenuItem(text = { Text("No .tflite yet, use Import") }, onClick = { open = false })
+            }
+            models.forEach { name ->
+                DropdownMenuItem(
+                    text = { Text(name) },
+                    onClick = {
+                        open = false
+                        onSelect(name)
+                    },
+                )
+            }
+        }
+    }
     // The status names where it really runs; yellow when that's the CPU instead of the choice.
     Text(
-        state.modelStatus,
+        slot.status,
         style = MaterialTheme.typography.bodySmall,
         color =
             when {
-                state.modelStatus.startsWith("Error") -> Red
-                state.modelFallback -> Yellow
+                slot.status.startsWith("Error") -> Red
+                slot.fallback -> Yellow
                 else -> Color.Unspecified
             },
     )
@@ -270,7 +305,7 @@ private fun AutopilotSection(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Autopilot (R1)", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        Switch(checked = state.autopilot, onCheckedChange = onAutopilot, enabled = state.modelLoaded)
+        Switch(checked = state.autopilot, onCheckedChange = onAutopilot, enabled = state.forward.loaded || state.backward.loaded)
     }
     Text("Throttle", style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -6,6 +6,7 @@ activity = "1.13.0"
 camerax = "1.7.0"
 litert = "2.4.1"
 usbSerial = "3.12.0"
+junit = "4.13.2"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -18,6 +19,7 @@ camera-compose = { module = "androidx.camera:camera-compose", version.ref = "cam
 litert = { module = "com.google.ai.edge.litert:litert", version.ref = "litert" }
 litert-gpu = { module = "com.google.ai.edge.litert:litert-gpu", version.ref = "litert" }
 litert-npu-mediatek = { module = "com.google.ai.edge.litert:litert-npu-runtime-mediatek", version.ref = "litert" }
+junit = { module = "junit:junit", version.ref = "junit" }
 usb-serial = { module = "com.github.mik3y:usb-serial-for-android", version.ref = "usbSerial" }
 
 [plugins]

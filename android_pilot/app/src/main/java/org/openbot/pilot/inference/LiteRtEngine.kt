@@ -17,7 +17,8 @@ enum class Backend {
 }
 
 /**
- * A CMDNAV model (`img_input` [1, h, w, c], `cmd_input` [1, 1] -> [1, 2]) on LiteRT's
+ * A CMDNAV or CMDNAV_SEQ model (`img_input` [1, h, w, 3 x frames], `cmd_input` [1, 1] -> [1, 2])
+ * on LiteRT's
  * CompiledModel, on exactly one accelerator: GPU and NPU get no CPU fallback, so if the model
  * loads it runs there entirely, and if any operator can't, the constructor throws. Buffers are
  * made once and reused; the constructor ends with one warm-up run (GPU shaders, NPU compilation).
@@ -70,7 +71,7 @@ class LiteRtEngine(context: Context, file: File, backend: Backend, numThreads: I
             imgIndex = sizes.indexOf(inputHeight * inputWidth * inputChannels)
             cmdIndex = sizes.indexOf(1)
             require(inputs.size == 2 && imgIndex >= 0 && cmdIndex >= 0) {
-                "Not a CMDNAV model (inputs $sizes); memory models come later"
+                "Not a single-frame or frame-stack model (inputs $sizes); memory models aren't supported"
             }
             predict(FloatArray(inputHeight * inputWidth * inputChannels), 0f)
         } catch (e: Exception) {

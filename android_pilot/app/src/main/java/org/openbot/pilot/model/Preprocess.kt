@@ -100,6 +100,23 @@ object Preprocess {
         }
     }
 
+    /**
+     * AutopilotSeq.convertFramesToByteBuffer: a stack of crops (oldest first) as one NHWC tensor
+     * with the frames concatenated on the channel axis, so per pixel the RGB of the oldest frame,
+     * then the next, ending with the newest. Wrong order fails silently, the model still answers.
+     */
+    fun stackToFloats(frames: Array<IntArray>, out: FloatArray) {
+        var k = 0
+        for (p in frames[0].indices) {
+            for (frame in frames) {
+                val v = frame[p]
+                out[k++] = ((v shr 16) and 0xFF) / 255.0f
+                out[k++] = ((v shr 8) and 0xFF) / 255.0f
+                out[k++] = (v and 0xFF) / 255.0f
+            }
+        }
+    }
+
     /** Network.convertBitmapToByteBuffer + Autopilot.addPixelValue: RGB / 255, row by row. */
     fun toFloats(bitmap: Bitmap, pixels: IntArray, out: FloatArray) {
         bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)

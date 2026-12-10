@@ -39,4 +39,5 @@ dependencies {
     // MediaTek NPU (Dimensity, e.g. the 14T's MT6897): compiles the model for the NPU on device.
     implementation(libs.litert.npu.mediatek)
     implementation(libs.usb.serial)
+    testImplementation(libs.junit)
 }

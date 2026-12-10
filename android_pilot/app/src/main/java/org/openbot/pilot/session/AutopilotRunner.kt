@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import org.openbot.pilot.inference.Backend
 import org.openbot.pilot.inference.Engine
 import org.openbot.pilot.inference.LiteRtEngine
+import org.openbot.pilot.model.FrameHistory
 import org.openbot.pilot.model.Preprocess
 import org.openbot.pilot.vehicle.Control
 import org.openbot.pilot.vehicle.Indicator
@@ -23,27 +24,39 @@ enum class ThrottleMode {
     MANUAL,
 }
 
+/** The two models of the Autopilot Session; the indicator picks: REVERSE backward, else forward. */
+enum class Direction {
+    FORWARD,
+    BACKWARD,
+}
+
 /** One inferred frame, for the screen. */
 data class FrameResult(
-    /** "model", "human" (takeover), "off" (autopilot off, prediction only), "no bwd model". */
+    /** "model", "human" (takeover), "pause" (direction switch), "off", "no fwd/bwd model". */
     val source: String,
-    val prediction: Control,
+    val direction: Direction,
+    /** Null without a model for this direction, or before a stack has frames. */
+    val prediction: Control?,
     val sent: Control?,
     val inferenceMs: Float,
-    val processingMs: Long,
     val frameSize: Size,
-    /** A copy of the model's input crop. */
-    val input: Bitmap,
+    /** A copy of the model's input crop (the newest frame of a stack). */
+    val input: Bitmap?,
+    /** For a stack: its offsets and the time it spans. */
+    val detail: String,
 )
 
 /**
- * Runs the model on camera frames and, with autopilot on, drives with it. The model runs on every
- * frame it can keep up with whether autopilot is on or not, so its prediction shows on the bench.
- * One inference thread owns the engine: load, run and close all happen there.
+ * Runs the Autopilot Session's forward and backward models on camera frames and, with autopilot on,
+ * drives with the one the indicator picks. The active model runs on every frame it keeps up with,
+ * autopilot on or off, so its prediction shows on the bench. One inference thread owns the engines.
  *
- * Driving rules of the old Autopilot Session: the throttle never changes direction (clamped to
- * >= 0 here, forward only for now), moving the stick takes over until it has been centred for
- * [TAKEOVER_RELEASE_MS], and a "steeronly" model gets throttle 0 under MODEL.
+ * Driving rules of the old AutopilotSessionFragment: on every direction switch the car stands still
+ * for [SWITCH_PAUSE_MS] before the other model drives; the throttle is clamped to >= 0 forward and
+ * <= 0 backward (the switch decides the direction, the model only how much); moving the stick takes
+ * over until it has been centred for [TAKEOVER_RELEASE_MS]; a "steeronly" model gets throttle 0
+ * under MODEL. A frame-stack model (CMDNAV_SEQ) gets its own [FrameHistory], fed every camera
+ * frame on the camera thread, so its stack holds frames of the ages it was trained with.
  */
 class AutopilotRunner(
     private val context: Context,
@@ -53,28 +66,46 @@ class AutopilotRunner(
 
     interface Listener {
         /** [note] says why it runs on the CPU when another backend was asked for; else null. */
-        fun onModelLoaded(name: String, label: String, inputSize: Size, note: String?)
+        fun onModelLoaded(direction: Direction, name: String, label: String, detail: String, note: String?)
 
-        fun onModelError(name: String, message: String)
+        fun onModelError(direction: Direction, name: String, message: String)
 
         fun onFrame(result: FrameResult)
+    }
+
+    /** A loaded model. Immutable apart from [crop], which only the camera thread touches. */
+    private class Slot(
+        val engine: Engine,
+        val name: String,
+        val width: Int,
+        val height: Int,
+        /** Frame-stack models only. */
+        val history: FrameHistory?,
+        val agesMs: FloatArray,
+        val offsets: IntArray,
+    ) {
+        val steerOnly = name.contains("steeronly")
+        val numPixels = width * height
+        val pixels = IntArray(numPixels)
+        val stack = Array(agesMs.size) { IntArray(numPixels) }
+        val floats = FloatArray(numPixels * 3 * agesMs.size)
+
+        /** Camera thread only. */
+        var crop: Preprocess.Crop? = null
     }
 
     private val executor = Executors.newSingleThreadExecutor { Thread(it, "inference") }
     private val busy = AtomicBoolean(false)
 
-    // Inference thread only.
-    private var engine: Engine? = null
-    private var modelName = ""
-    private var pixels = IntArray(0)
-    private var floats = FloatArray(0)
-
-    // Camera thread only.
-    private var crop: Preprocess.Crop? = null
-
-    /** The loaded model's input size; null while none is loaded. */
     @Volatile
-    private var inputSize: Size? = null
+    private var forward: Slot? = null
+
+    @Volatile
+    private var backward: Slot? = null
+
+    // Inference thread only.
+    private var lastReverse = false
+    private var switchUntilMs = 0L
 
     @Volatile
     var enabled = false
@@ -97,12 +128,10 @@ class AutopilotRunner(
     private var humanUntilMs = 0L
 
     /** Loads on [backend]; if GPU or NPU can't run the whole model, on the CPU, saying why. */
-    fun load(file: File, backend: Backend) {
+    fun load(direction: Direction, file: File, backend: Backend) {
         if (executor.isShutdown) return
         executor.execute {
-            engine?.close()
-            engine = null
-            inputSize = null
+            setSlot(direction, null)?.engine?.close()
             try {
                 var note: String? = null
                 val e =
@@ -114,29 +143,62 @@ class AutopilotRunner(
                         note = "$backend can't run it: ${failed.message ?: failed}"
                         LiteRtEngine(context, file, Backend.CPU)
                     }
-                if (e.inputChannels != 3) {
+                if (e.inputChannels % 3 != 0) {
                     e.close()
-                    throw IllegalArgumentException("Frame-stack model (${e.inputChannels} channels); comes later")
+                    throw IllegalArgumentException("Input depth ${e.inputChannels} is not a multiple of 3")
                 }
-                engine = e
-                modelName = file.nameWithoutExtension
-                pixels = IntArray(e.inputWidth * e.inputHeight)
-                floats = FloatArray(e.inputWidth * e.inputHeight * 3)
-                val size = Size(e.inputWidth, e.inputHeight)
-                inputSize = size
-                listener.onModelLoaded(modelName, e.label, size, note)
+                val seqLen = e.inputChannels / 3
+                val offsets = if (seqLen > 1) FrameHistory.seqOffsets(file.name, seqLen) else intArrayOf(0)
+                val slot =
+                    Slot(
+                        engine = e,
+                        name = file.nameWithoutExtension,
+                        width = e.inputWidth,
+                        height = e.inputHeight,
+                        // Room for the deepest offset several times over, as in the old app.
+                        history = if (seqLen > 1) FrameHistory(offsets.last() * 3 + 5, e.inputWidth * e.inputHeight) else null,
+                        agesMs = FloatArray(seqLen) { offsets[it] * FrameHistory.DATASET_FRAME_PERIOD_MS },
+                        offsets = offsets,
+                    )
+                setSlot(direction, slot)
+                val detail =
+                    "input ${e.inputWidth}x${e.inputHeight}" +
+                        if (seqLen > 1) ", stack of $seqLen, offsets ${offsets.joinToString("-")}" else ""
+                listener.onModelLoaded(direction, slot.name, e.label, detail, note)
             } catch (e: Exception) {
                 Log.w(TAG, "Cannot load ${file.name}", e)
-                listener.onModelError(file.nameWithoutExtension, e.message ?: e.toString())
+                listener.onModelError(direction, file.nameWithoutExtension, e.message ?: e.toString())
             }
         }
+    }
+
+    fun unload(direction: Direction) {
+        if (executor.isShutdown) return
+        executor.execute { setSlot(direction, null)?.engine?.close() }
+    }
+
+    /** Swaps the slot, returning the old one. Inference thread. */
+    private fun setSlot(direction: Direction, slot: Slot?): Slot? {
+        val old = if (direction == Direction.FORWARD) forward else backward
+        if (direction == Direction.FORWARD) forward = slot else backward = slot
+        return old
     }
 
     fun setEnabled(on: Boolean) {
         enabled = on
         humanUntilMs = 0
-        // Queued behind a frame in flight, so that frame's command can't follow the stop.
-        if (!on && !executor.isShutdown) executor.execute { vehicle.setControl(Control.STOP) }
+        if (executor.isShutdown) return
+        executor.execute {
+            if (on) {
+                // The run starts in whichever direction the indicator says, without a pause: the
+                // car is standing still anyway.
+                lastReverse = isReversing()
+                switchUntilMs = 0
+            } else {
+                // Behind a frame in flight, so that frame's command can't follow the stop.
+                vehicle.setControl(Control.STOP)
+            }
+        }
     }
 
     /**
@@ -155,23 +217,26 @@ class AutopilotRunner(
         return false
     }
 
-    /** Camera thread. Skips the frame while the previous one is still being inferred. */
+    /**
+     * Camera thread. Every frame goes into the frame-stack models' histories (both directions, so a
+     * switch finds a full stack); inference runs unless the previous frame is still in flight.
+     */
     fun onFrame(frame: Bitmap) {
-        val size = inputSize ?: return
-        if (executor.isShutdown || !busy.compareAndSet(false, true)) return
-        val start = SystemClock.elapsedRealtime()
-        var c = crop
-        if (c == null || c.frameWidth != frame.width || c.frameHeight != frame.height ||
-            c.bitmap.width != size.width || c.bitmap.height != size.height
-        ) {
-            c = Preprocess.Crop(frame.width, frame.height, size.width, size.height, sensorOrientation)
-            crop = c
-        }
-        val input = c.from(frame)
+        if (executor.isShutdown) return
+        val fwd = forward
+        val bwd = backward
+        val nowMs = SystemClock.elapsedRealtime()
+        fwd?.history?.add(nowMs, crop(fwd, frame))
+        bwd?.history?.add(nowMs, crop(bwd, frame))
+        if (!busy.compareAndSet(false, true)) return
+        val reverse = isReversing()
+        val slot = if (reverse) bwd else fwd
+        // A single-frame model's input is cropped here, from this frame, before the next arrives.
+        val input = if (slot != null && slot.history == null) crop(slot, frame) else null
         val frameSize = Size(frame.width, frame.height)
         executor.execute {
             try {
-                drive(input, frameSize, start)
+                drive(slot, input, reverse, frameSize)
             } catch (e: Exception) {
                 Log.w(TAG, "Inference failed", e)
             } finally {
@@ -180,58 +245,114 @@ class AutopilotRunner(
         }
     }
 
-    private fun drive(input: Bitmap, frameSize: Size, startMs: Long) {
-        val e = engine ?: return
-        if (input.width != e.inputWidth || input.height != e.inputHeight) return // model just changed
-        Preprocess.toFloats(input, pixels, floats)
-        val out = e.predict(floats, vehicle.indicator.value.toFloat())
-        val prediction = Control.clamped(out[0] * Control.MAX, out[1] * Control.MAX)
+    private fun crop(slot: Slot, frame: Bitmap): Bitmap {
+        var c = slot.crop
+        if (c == null || c.frameWidth != frame.width || c.frameHeight != frame.height) {
+            c = Preprocess.Crop(frame.width, frame.height, slot.width, slot.height, sensorOrientation)
+            slot.crop = c
+        }
+        return c.from(frame)
+    }
+
+    private fun isReversing() = vehicle.indicator == Indicator.REVERSE
+
+    private fun drive(slot: Slot?, input: Bitmap?, reverse: Boolean, frameSize: Size) {
+        val nowMs = SystemClock.elapsedRealtime()
+        if (reverse != lastReverse) {
+            lastReverse = reverse
+            switchUntilMs = nowMs + SWITCH_PAUSE_MS
+            Log.i(TAG, "Switched to the ${if (reverse) "backward" else "forward"} model")
+        }
+        val direction = if (reverse) Direction.BACKWARD else Direction.FORWARD
+
+        // The active model's prediction, if it has one for this frame.
+        var prediction: Control? = null
+        var shown: Bitmap? = null
+        var detail = ""
+        if (slot != null && slot.engine === (if (reverse) backward else forward)?.engine) {
+            val history = slot.history
+            val ready =
+                if (history != null) {
+                    val spanMs = history.fill(slot.agesMs, slot.stack)
+                    if (spanMs >= 0) {
+                        Preprocess.stackToFloats(slot.stack, slot.floats)
+                        detail = "stack ${slot.offsets.joinToString("-")}, span $spanMs ms"
+                        shown = Bitmap.createBitmap(slot.stack.last(), slot.width, slot.height, Bitmap.Config.ARGB_8888)
+                    }
+                    // Nothing recorded yet only right after loading: no prediction, stand still.
+                    spanMs >= 0
+                } else if (input != null) {
+                    Preprocess.toFloats(input, slot.pixels, slot.floats)
+                    shown = input.copy(Bitmap.Config.ARGB_8888, false)
+                    true
+                } else {
+                    false
+                }
+            if (ready) {
+                val out = slot.engine.predict(slot.floats, vehicle.indicator.value.toFloat())
+                prediction = Control.clamped(out[0] * Control.MAX, out[1] * Control.MAX)
+            }
+        }
 
         val source: String
         var sent: Control? = null
         when {
             !enabled -> source = "off"
-            SystemClock.elapsedRealtime() < humanUntilMs -> {
+            nowMs < humanUntilMs -> {
                 // You drive; re-sent every frame so nothing else overwrites it.
                 source = "human"
                 sent = humanControl
             }
-            vehicle.indicator == Indicator.REVERSE -> {
-                source = "no bwd model"
+            nowMs < switchUntilMs -> {
+                // Let the car stop before the other model drives.
+                source = "pause"
+                sent = Control.STOP
+            }
+            slot == null || prediction == null -> {
+                source = if (slot == null) (if (reverse) "no bwd model" else "no fwd model") else "filling stack"
                 sent = Control.STOP
             }
             else -> {
                 source = "model"
-                sent = Control(prediction.steering, throttleFor(prediction))
+                sent = Control(prediction.steering, throttleFor(prediction, reverse, slot))
             }
         }
         if (sent != null) vehicle.setControl(sent)
         listener.onFrame(
             FrameResult(
-                source,
-                prediction,
-                sent,
-                e.lastInferenceMs,
-                SystemClock.elapsedRealtime() - startMs,
-                frameSize,
-                input.copy(Bitmap.Config.ARGB_8888, false),
+                source = source,
+                direction = direction,
+                prediction = prediction,
+                sent = sent,
+                inferenceMs = if (prediction != null) slot!!.engine.lastInferenceMs else 0f,
+                frameSize = frameSize,
+                input = shown,
+                detail = detail,
             )
         )
     }
 
-    private fun throttleFor(prediction: Control): Float =
-        when (throttleMode) {
-            ThrottleMode.FIXED -> fixedThrottle.toFloat()
-            ThrottleMode.MANUAL -> humanControl.throttle
-            // A steering-only model's throttle output is untrained: stand still instead.
-            ThrottleMode.MODEL -> if (modelName.contains("steeronly")) 0f else prediction.throttle
-        }.coerceAtLeast(0f)
+    /**
+     * The throttle sent while a model drives. Clamped to the direction: the cil models' output is
+     * linear, and with the ESC in F/R mode a small throttle of the wrong sign would change direction
+     * in the middle of a run.
+     */
+    private fun throttleFor(prediction: Control, reverse: Boolean, slot: Slot): Float {
+        val throttle =
+            when (throttleMode) {
+                ThrottleMode.FIXED -> if (reverse) -fixedThrottle.toFloat() else fixedThrottle.toFloat()
+                ThrottleMode.MANUAL -> humanControl.throttle
+                // A steering-only model's throttle output is untrained: stand still instead.
+                ThrottleMode.MODEL -> if (slot.steerOnly) 0f else prediction.throttle
+            }
+        return if (reverse) throttle.coerceAtMost(0f) else throttle.coerceAtLeast(0f)
+    }
 
     fun release() {
         if (executor.isShutdown) return
         executor.execute {
-            engine?.close()
-            engine = null
+            setSlot(Direction.FORWARD, null)?.engine?.close()
+            setSlot(Direction.BACKWARD, null)?.engine?.close()
         }
         executor.shutdown()
     }
@@ -239,6 +360,9 @@ class AutopilotRunner(
     companion object {
         private const val TAG = "AutopilotRunner"
         const val TAKEOVER_RELEASE_MS = 300L
+
+        /** How long the car stands still on a switch before the other model drives. */
+        const val SWITCH_PAUSE_MS = 500L
 
         /** The old Session's FIXED default: about the median forward throttle of the recordings. */
         const val FIXED_THROTTLE_DEFAULT = 130
