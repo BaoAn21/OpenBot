@@ -24,53 +24,71 @@
     experience they have shared with me during my study.
   ],
   abstract: [
-    _Motivation._ Research platforms for autonomous driving rely on expensive sensors
-    and onboard computers, which puts them out of reach of most students and small
-    laboratories. A smartphone, by contrast, combines a good camera, an IMU and a processor
-    that can run neural networks in real time, and a radio-controlled (RC) car is a good
-    vehicle at low cost, which makes testing and research on autopilots safer and quicker.
-    Traditional computer vision techniques are sensitive to the environment: a small change
-    in the lighting or in the obstacles can easily break the algorithm, and the code needs
-    continuous tuning and fixing. To address this, this thesis studies a deep learning
-    approach, which can learn to generalise.
+    _Motivation._ Research platforms for autonomous driving rely on expensive sensors and
+    onboard computers, which puts them out of reach of most students and small laboratories.
+    A smartphone, by contrast, combines a good camera, an inertial measurement unit and a
+    processor that can run neural networks in real time, and a radio-controlled (RC) car is a
+    capable vehicle at low cost, which makes testing and research on autopilots safer and
+    quicker. Traditional computer vision pipelines are sensitive to the environment: a small
+    change in the lighting or in the obstacles can easily break the algorithm, and the code
+    needs continuous tuning. To address this, this thesis studies a deep learning approach
+    that learns to drive directly from demonstrations.
 
-    _Proposed approach._ The work is based on the open-source OpenBot platform. It uses
-    OpenBot's idea of imitation learning and compares single-frame models with a sequence
-    model.
+    _Proposed approach._ The work builds on the open-source OpenBot platform and extends it
+    from differential-drive robots to an Ackermann-steered RC car with forward and reverse
+    driving. It adopts OpenBot's conditional imitation learning and compares two single-frame
+    models with a sequence model that sees a short history of frames.
 
-    _Methodology._ Driving data were recorded on an indoor track. Three end-to-end models
-    are trained by imitation learning and compared: OpenBot's single-frame network
-    CIL-Mobile-Fast, OpenBot's implementation of NVIDIA's PilotNet, and a recurrent model
-    that sees a short sequence of frames. The models are converted to TensorFlow Lite and
-    run on the phone. They are evaluated in closed loop on the track, following the idea of
-    OpenBot's evaluation: six segments covering straights, a left and a right turn and
-    reversing out of both branches, each driven ten times per model. The models are
-    compared by success rate and inference speed.
+    _Methodology._ A WLtoys 144001 RC car was rebuilt with a standalone ESC, a standard
+    steering servo, an ESP32-S3 microcontroller and 3D-printed mounts, so that a smartphone is
+    the only sensor and computer on the vehicle. Driving data (56,492 frames, about 32
+    minutes) were recorded on an indoor track with normal, noise-injected, recovery and
+    takeover driving. Three end-to-end models are trained by imitation learning with a
+    turn-weighted loss: OpenBot's single-frame network CIL-Mobile-Fast, OpenBot's
+    implementation of NVIDIA's PilotNet, and a recurrent model adapted from DonkeyCar that
+    sees three frames spanning 200 ms. The models are converted to TensorFlow Lite and run on
+    the phone. They are evaluated offline and in closed loop on the track, following the
+    protocol of OpenBot: six segments covering straights, a left and a right turn and
+    reversing out of both branches, each driven ten times per model. As an extension, a new
+    application runs the same models on LiteRT, and a U-Net, trained on automatically
+    generated labels, provides obstacle detection and a lane departure warning from the
+    phone's single camera.
 
-    _Results._ The single-frame model CIL-Mobile-Fast performed best on the track. It completed all 40 forward
-    trials and 16 of 20 reversing trials, 56 of 60 in total, at 20 ms per frame (50 frames
-    per second) on the phone. PilotNet, with seven times as many parameters, completed 33
-    of 40 forward trials at the same speed and overfitted the training data more strongly.
-    The recurrent model was the best model on every offline metric, but the weakest on the
-    track, with 41 of 60 trials, and it needs 54 ms per frame. Offline metrics therefore did not
+    _Results._ The single-frame model CIL-Mobile-Fast performed best on the track. It
+    completed all 40 forward trials and 16 of 20 reversing trials, 56 of 60 in total, at 20 ms
+    per frame on the phone. PilotNet, with seven times as many parameters, completed 33 of 40
+    forward trials at the same speed and overfitted the training data more strongly. The
+    recurrent model was the best model on every offline metric but the weakest on the track,
+    with 41 of 60 trials, and it needs 54 ms per frame. Offline metrics therefore did not
     predict the closed-loop result, which agrees with the observation of OpenBot.
+    // TODO(user): add one or two sentences with the measured results of the extensions.
   ],
-  keywords: ("smartphone", "RC car", "imitation learning", "OpenBot", "autopilot", "TFLite", "ESP32"),
+  keywords: ("smartphone", "RC car", "imitation learning", "end-to-end driving", "OpenBot",
+    "autopilot", "TensorFlow Lite", "LiteRT", "U-Net", "ESP32"),
   abbreviations: (
     ("AI", "Artificial Intelligence"),
     ("BC", "Behavioural Cloning"),
+    ("BEC", "Battery Eliminator Circuit"),
     ("BN", "Batch Normalisation"),
     ("CIL", "Conditional Imitation Learning"),
     ("CNN", "Convolutional Neural Network"),
+    ("DAgger", "Dataset Aggregation"),
     ("ESC", "Electronic Speed Controller"),
     ("FPS", "Frames Per Second"),
     ("GPU", "Graphics Processing Unit"),
+    ("HSV", "Hue, Saturation, Value"),
+    ("IMU", "Inertial Measurement Unit"),
+    ("LiDAR", "Light Detection and Ranging"),
+    ("LSTM", "Long Short-Term Memory"),
     ("MAE", "Mean Absolute Error"),
     ("MCU", "Microcontroller Unit"),
     ("ML", "Machine Learning"),
     ("MSE", "Mean Squared Error"),
+    ("NNAPI", "Android Neural Networks API"),
+    ("NPU", "Neural Processing Unit"),
     ("PWM", "Pulse-Width Modulation"),
     ("RC", "Radio-Controlled"),
+    ("RNN", "Recurrent Neural Network"),
     ("TFLite", "TensorFlow Lite"),
     ("UART", "Universal Asynchronous Receiver-Transmitter"),
     ("USB", "Universal Serial Bus"),
@@ -79,13 +97,11 @@
 
 #include "chapters/01_introduction.typ"
 #include "chapters/02_background.typ"
-#include "chapters/03_hardware.typ"
-#include "chapters/04_firmware.typ"
-#include "chapters/05_android_app.typ"
-#include "chapters/06_dataset.typ"
-#include "chapters/07_models.typ"
-#include "chapters/08_results.typ"
-#include "chapters/09_conclusion.typ"
+#include "chapters/03_platform.typ"
+#include "chapters/04_learning.typ"
+#include "chapters/05_evaluation.typ"
+#include "chapters/06_extensions.typ"
+#include "chapters/07_conclusion.typ"
 
 #bibliography("references.bib", title: "References", style: "ieee")
 

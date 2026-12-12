@@ -161,8 +161,10 @@
   set figure(numbering: n => numbering(if in-appendix.get() { "A.1" } else { "1.1" }, counter(heading).get().first(), n))
   set math.equation(numbering: n => numbering(if in-appendix.get() { "(A.1)" } else { "(1.1)" }, counter(heading).get().first(), n))
   show figure.where(kind: raw): set figure(supplement: [Listing])
-  show figure.where(kind: table): set figure.caption(position: top)
+  show figure.where(kind: table): set figure.caption(position: bottom)
   show figure.caption: set text(size: 10.5pt)
+  // Space between a figure's caption and the following paragraph (and above the figure).
+  show figure: set block(above: 1.6em, below: 2em)
 
   // ---- Table of contents and lists ----
   show outline.entry: it => {
@@ -290,3 +292,19 @@
 
   body
 }
+
+// ---- Review markers (docx rewrite) ----
+// ai-added: content that the professor's AI-regenerated docx added and that has to be
+// verified before submission. docx-note: the docx's own notes on missing information.
+// Both are visible on purpose; remove the wrapper once a part is checked.
+#let ai-added(body) = block(
+  width: 100%, breakable: true, fill: rgb("#fff4c2"), radius: 2pt,
+  stroke: (left: 3pt + rgb("#e0a800")), inset: (x: 8pt, y: 6pt),
+)[#text(size: 8pt, weight: "bold", fill: rgb("#9a6b00"))[AI-ADDED IN DOCX – REVIEW]
+  #parbreak() #body]
+#let ai-inline(body) = highlight(fill: rgb("#fff4c2"), body)
+#let docx-note(body) = block(
+  width: 100%, breakable: true, fill: luma(240), radius: 2pt,
+  stroke: (left: 3pt + luma(140)), inset: (x: 8pt, y: 6pt),
+)[#text(size: 8pt, weight: "bold", fill: luma(80))[DOCX NOTE – DELETE WHEN DONE]
+  #parbreak() #set text(size: 9.5pt); #body]
