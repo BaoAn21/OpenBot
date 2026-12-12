@@ -144,12 +144,12 @@ steering depends on the throttle mode, and its sign on the direction.
     handleDriveCommand(sent);
   } else {
     source = "model";
-    prediction = predict(net, input, memory, seq);
+    prediction = predict(net, input, seq);
     sent = new Control(prediction.getSteering(),
                        throttleFor(prediction, reverse));
     handleDriveCommand(sent);
   }
-  // (logging and memory updates omitted)
+  // (logging omitted)
 
   private float throttleFor(Control prediction, boolean reverse) {
     final float throttle;

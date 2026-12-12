@@ -2,11 +2,9 @@
 
 = Conclusions and Future Work <ch:conclusion>
 
-#ai-added[
 This chapter summarises the thesis. @sec:thesis-summary reviews how the objectives were
 achieved, @sec:rq-answers answers the research questions of @sec:problem, @sec:limitations
 states the limitations of the work, and @sec:future outlines directions for future work.
-]
 
 == Summary of the Thesis <sec:thesis-summary>
 The aim of this thesis was to build an RC car that uses a smartphone as its only sensor and
@@ -41,7 +39,6 @@ The objectives of @sec:objectives were achieved as follows:
 // TODO(user): add the main results of @ch:extensions once they are measured.
 
 == Answers to the Research Questions <sec:rq-answers>
-#ai-added[
 *RQ1 – Feasibility.* Yes. With about half an hour of demonstrations, enriched with
 noise-injected, recovery and takeover data, a smartphone-only RC car with Ackermann steering
 completed all 40 forward trials, including both junction turns, and 16 of 20 reversing
@@ -61,17 +58,14 @@ closed loop.
 
 In addition, a larger model was not better: PilotNet, with seven times as many parameters
 as CIL-Mobile-Fast, completed fewer trials and was not faster on the phone.
-]
 
 == Limitations <sec:limitations>
-#ai-added[
 The conclusions are subject to the limitations of the evaluation discussed in
 @sec:threats: each model was trained once, each segment was driven ten times under one
 lighting condition, the models drove at their own predicted speeds, and all experiments
 took place on one indoor track with one car and one phone. The models also did not learn to
 vary the throttle beyond its average (@sec:offline-compare), so their speed control is
 limited.
-]
 
 The extensions of @ch:extensions have not yet been evaluated on the car, and the obstacle
 detection measures the free floor in rows of the image rather than in centimetres, since the
@@ -96,10 +90,10 @@ Several ideas could not be carried out within the time of this thesis.
   steps, the features of each frame could be computed once and reused. This could make the
   model about as fast as the single-frame models, and would show whether its slower reaction
   contributes to its failures on the track.
-- #ai-inline[*More robust evaluation.* Training each model several times with different
+- *More robust evaluation.* Training each model several times with different
   random seeds, driving more trials under several lighting conditions, using the Fixed
   throttle mode to compare steering alone, and recording the distance between failures would
-  make the comparison of the models more reliable.]
+  make the comparison of the models more reliable.
 - *Driver assistance.* The obstacle detection could follow the path of the car by bending
   its corridor with the steering, so that it watches the path through a turn rather than the
   wall at its side. With a calibrated camera, the free floor could be measured in

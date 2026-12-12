@@ -48,7 +48,6 @@ NVIDIA Jetson (@fig:onboard-computers), which can be hard to obtain and adds to 
   caption: [Onboard computers commonly used on small-scale self-driving cars.],
 ) <fig:onboard-computers>
 
-#ai-added[
 This cost has two consequences for research and education. First, it limits the number of
 groups that can experiment with real vehicles, so much of the work in learning-based
 driving is carried out only in simulation. Second, testing on a full-size vehicle is slow
@@ -56,7 +55,6 @@ and risky: every new policy must be validated carefully before it can be driven,
 failure can damage the vehicle or its surroundings. A small, inexpensive vehicle on which a
 policy can be trained and tested within hours, and on which a collision is harmless,
 therefore lowers the barrier to experimenting with learning-based driving (@tab:cost).
-]
 
 Small self-driving platforms that carry their own computer cost several hundred dollars
 (@tab:cost): OpenBot lists a DonkeyCar with a Raspberry Pi at \$250, the JetBot with an
@@ -69,7 +67,7 @@ camera, an IMU and WiFi built in; OpenBot points out that second-hand smartphone
 cheaply and can be given a second life as a robot @muller2021openbot. The car built in this
 work uses an RC car with an ESC and a steering servo, but it needs no Raspberry Pi and no
 camera, since the phone provides both; only a small microcontroller is added
-(@ch:platform). Without the smartphone, it costs about \$100.
+(@ch:platform). Without the smartphone, its parts cost 2,970,000 VND (@tab:bom).
 
 #figure(
   table(
@@ -80,10 +78,11 @@ camera, since the phone provides both; only a small microcontroller is added
     [DonkeyCar], [Raspberry Pi], [\$250],
     [JetBot], [NVIDIA Jetson], [\$250],
     [OpenBot], [Smartphone (not included)], [\$50],
-    [This work], [Smartphone (not included)], [about \$100],
+    [This work], [Smartphone (not included)], [2,970,000 VND],
   ),
   caption: [Cost of small self-driving platforms. The first four rows are the retail costs
-    reported by OpenBot @muller2021openbot; the cost of the smartphone is not included.],
+    in US dollars reported by OpenBot @muller2021openbot; the last row is the price paid for
+    the parts of this work (@tab:bom). The cost of the smartphone is not included.],
 ) <tab:cost>
 
 == Camera-Only Driving and Smartphones as Robot Computers <sec:camera-only>
@@ -119,14 +118,13 @@ demonstrations.
 At the same time, modern smartphones integrate a high-quality camera, an inertial
 measurement unit and a processor capable of running neural networks in real time, which
 allows a phone to serve as the complete sensing and computing unit of a small robot
-@muller2021openbot. #ai-inline[Phones are mass-produced, improve every year, and come with a
+@muller2021openbot. Phones are mass-produced, improve every year, and come with a
 mature software ecosystem, so that the drivers for the camera and the sensors, as well as
 libraries for on-device inference, are available without effort from the robotics
-community.] A smartphone mounted on a radio-controlled (RC) car therefore offers a low-cost
+community. A smartphone mounted on a radio-controlled (RC) car therefore offers a low-cost
 platform on which camera-only autonomous driving can be studied without dedicated sensors
 or computers.
 
-#ai-added[
 Classical computer vision pipelines for lane or track following, which detect edges or
 colour markings and compute a steering command with hand-designed rules, are a natural
 first approach on such a platform. They are, however, sensitive to the environment: a
@@ -134,8 +132,8 @@ change of lighting, a reflection on the floor or an unexpected obstacle can brea
 hand-designed rules, and the code needs continuous tuning. Learning-based approaches
 instead learn the mapping from images to controls from examples, and can be made robust to
 such variations by including them in the training data. This thesis follows the
-learning-based approach.
-]
+learning-based approach; the two classical methods tried in the previous phase of this
+thesis, and their limits, are described in @sec:classical.
 
 == Problem Statement and Research Questions <sec:problem>
 Motivated by these observations, this thesis investigates whether an RC car, which sees its
@@ -145,7 +143,6 @@ vehicle learns to predict steering and throttle directly from camera images, for
 forward and reverse driving, and it follows a high-level command (go straight, turn left,
 turn right, reverse) given by the user.
 
-#ai-added[
 Three research questions guide the work:
 
 - *RQ1 – Feasibility.* Can a smartphone-only RC car with Ackermann steering, trained by
@@ -156,7 +153,6 @@ Three research questions guide the work:
   frame?
 - *RQ3 – Evaluation.* Do offline metrics computed on recorded test data predict how well a
   model drives in closed loop on the real track?
-]
 
 == Objectives <sec:objectives>
 The aim of this thesis is to develop an RC car that uses a smartphone as its computer and
@@ -182,7 +178,6 @@ this aim, the following objectives are defined:
   detection and a lane departure warning that use only the phone's single camera.
 
 == Scope and Limitations <sec:scope>
-#ai-added[
 The thesis is deliberately limited in several respects, which are discussed again in
 @sec:threats and @sec:limitations:
 
@@ -197,7 +192,6 @@ The thesis is deliberately limited in several respects, which are discussed agai
   simulation-to-reality transfer are not considered.
 - *Hardware.* One car and one phone (Xiaomi 14T) are used throughout, and all models run on
   the phone's CPU.
-]
 
 == Contributions <sec:contributions>
 The main contributions of this thesis are:
@@ -211,10 +205,10 @@ The main contributions of this thesis are:
   a purpose-built track, organised into sessions, and a pipeline that turns them into
   training data for end-to-end policies, accompanied by a lightweight web interface for
   running it (@ch:platform and @ch:learning).
-- #ai-inline[*A recurrent conditional driving policy.* DonkeyCar's recurrent pilot is
+- *A recurrent conditional driving policy.* DonkeyCar's recurrent pilot is
   extended with a high-level command input, a wider frame spacing and a turn-weighted loss,
   and the Android application is extended to run sequence models with correctly spaced
-  frames on the phone (@ch:platform and @ch:learning).]
+  frames on the phone (@ch:platform and @ch:learning).
 - *A closed-loop evaluation of camera-only imitation learning on a real vehicle.* Three
   models, two single-frame models provided by OpenBot (PilotNet and CIL-Mobile-Fast) and
   the recurrent model, are compared offline and in 160 closed-loop trials on the track
@@ -245,19 +239,3 @@ short introduction and end with a chapter summary.
   work.
 
 The appendices list selected source code and additional test predictions.
-
-#docx-note[
-GHI CHÚ – THÔNG TIN CẦN BỔ SUNG CHO CHƯƠNG 1
-
-+ Câu hỏi nghiên cứu (RQ1–RQ3) ở Mục 1.3 được rút ra từ mục tiêu và kết quả sẵn có trong
-  báo cáo; sinh viên cần xác nhận đây đúng là các câu hỏi muốn trả lời, hoặc điều chỉnh
-  lại.
-+ Bối cảnh tại Việt Nam / chi phí cụ thể: nên bổ sung 1–2 đoạn với số liệu chi phí (ví dụ
-  giá một bộ Jetson + LiDAR so với tổng chi phí xe của đề tài) để củng cố động lực ở Mục
-  1.1. Hiện báo cáo chưa có bảng chi phí linh kiện (xem ghi chú Chương 3).
-+ Mục 1.2: đoạn so sánh với phương pháp thị giác máy tính truyền thống được viết lại từ
-  phần Abstract; nếu sinh viên đã thử một phương pháp truyền thống (dò vạch băng keo xanh)
-  thì nên nêu kết quả ngắn để làm cơ sở so sánh.
-+ Phạm vi (Mục 1.5) là mục mới, tổng hợp từ các hạn chế nêu ở Mục 8.6 của báo cáo gốc; cần
-  kiểm tra lại cho đầy đủ.
-]

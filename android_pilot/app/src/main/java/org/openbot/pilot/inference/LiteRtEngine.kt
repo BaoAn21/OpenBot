@@ -32,12 +32,7 @@ class LiteRtEngine(context: Context, file: File, backend: Backend, numThreads: I
     private val cmdIndex: Int
     private val cmd = FloatArray(1)
 
-    override val label =
-        when (backend) {
-            Backend.CPU -> "LiteRT CPU x$numThreads"
-            Backend.GPU -> "LiteRT GPU"
-            Backend.NPU -> "LiteRT NPU (MediaTek)"
-        }
+    override val label = labelFor(backend, numThreads)
     override val inputWidth: Int
     override val inputHeight: Int
     override val inputChannels: Int
@@ -47,15 +42,7 @@ class LiteRtEngine(context: Context, file: File, backend: Backend, numThreads: I
         private set
 
     init {
-        val options =
-            when (backend) {
-                Backend.CPU -> CompiledModel.Options(Accelerator.CPU)
-                Backend.GPU -> CompiledModel.Options(Accelerator.GPU).disableAutoFallbackToCpu()
-                Backend.NPU -> CompiledModel.Options(Accelerator.NPU).disableAutoFallbackToCpu()
-            }
-        options.cpuOptions = CompiledModel.CpuOptions(numThreads = numThreads)
-        val env = if (backend == Backend.NPU) npuEnvironment(context) else environment
-        model = CompiledModel.create(file.path, options, env)
+        model = CompiledModel.create(file.path, optionsFor(backend, numThreads), environmentFor(context, backend))
         try {
             val dims =
                 model.getInputTensorType(IMG_INPUT, SIGNATURE).layout?.dimensions
@@ -100,6 +87,29 @@ class LiteRtEngine(context: Context, file: File, backend: Backend, numThreads: I
     companion object {
         private const val SIGNATURE = "serving_default"
         private const val IMG_INPUT = "img_input"
+
+        internal fun labelFor(backend: Backend, numThreads: Int) =
+            when (backend) {
+                Backend.CPU -> "LiteRT CPU x$numThreads"
+                Backend.GPU -> "LiteRT GPU"
+                Backend.NPU -> "LiteRT NPU (MediaTek)"
+            }
+
+        /** Exactly one accelerator: GPU and NPU get no CPU fallback. */
+        internal fun optionsFor(backend: Backend, numThreads: Int): CompiledModel.Options {
+            val options =
+                when (backend) {
+                    Backend.CPU -> CompiledModel.Options(Accelerator.CPU)
+                    Backend.GPU -> CompiledModel.Options(Accelerator.GPU).disableAutoFallbackToCpu()
+                    Backend.NPU -> CompiledModel.Options(Accelerator.NPU).disableAutoFallbackToCpu()
+                }
+            options.cpuOptions = CompiledModel.CpuOptions(numThreads = numThreads)
+            return options
+        }
+
+        /** One environment per process and kind, shared by every engine. */
+        internal fun environmentFor(context: Context, backend: Backend) =
+            if (backend == Backend.NPU) npuEnvironment(context) else environment
 
         /** CPU and GPU: one per process, kept open, so the GPU library loads once. */
         private val environment by lazy { Environment.create() }

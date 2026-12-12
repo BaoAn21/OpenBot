@@ -71,6 +71,10 @@ class MainActivity : ComponentActivity() {
                     onAutopilot = session::setAutopilot,
                     onThrottleMode = session::setThrottleMode,
                     onFixedThrottle = session::setFixedThrottle,
+                    onSelectFloorModel = session::selectFloorModel,
+                    onAebMode = session::setAebMode,
+                    onBrakePulse = session::setBrakePulse,
+                    onLaneWarning = session::setLaneWarning,
                 )
             }
         }

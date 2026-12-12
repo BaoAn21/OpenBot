@@ -50,6 +50,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import java.util.Locale
+import org.openbot.pilot.adas.AebMode
+import org.openbot.pilot.adas.FloorMask
+import org.openbot.pilot.adas.ReverseBrake
 import org.openbot.pilot.inference.Backend
 import org.openbot.pilot.input.GamepadState
 import org.openbot.pilot.session.Direction
@@ -81,6 +84,10 @@ fun SessionScreen(
     onAutopilot: (Boolean) -> Unit,
     onThrottleMode: (ThrottleMode) -> Unit,
     onFixedThrottle: (Int) -> Unit,
+    onSelectFloorModel: (String?) -> Unit,
+    onAebMode: (AebMode) -> Unit,
+    onBrakePulse: (Int) -> Unit,
+    onLaneWarning: (Boolean) -> Unit,
 ) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -102,6 +109,8 @@ fun SessionScreen(
                     UsbRow(state, onConnect, onDisconnect)
                     HorizontalDivider()
                     ModelSection(state, onSelectModel, onRefreshModels, onImportModel, onBackend)
+                    HorizontalDivider()
+                    ObstacleSection(state, onRefreshModels, onSelectFloorModel, onAebMode, onBrakePulse, onLaneWarning)
                     HorizontalDivider()
                     AutopilotSection(state, onAutopilot, onThrottleMode, onFixedThrottle)
                     HorizontalDivider()
@@ -145,15 +154,67 @@ private fun CameraPane(
                     ),
                     fontFamily = FontFamily.Monospace,
                 )
+                state.freeRows?.let { free ->
+                    Text(
+                        String.format(
+                            Locale.US,
+                            "floor %.1f ms  free %2.0f/%d  aeb %s",
+                            state.floorMs,
+                            free,
+                            FloorMask.HEIGHT,
+                            state.aebMode.name.lowercase(),
+                        ),
+                        fontFamily = FontFamily.Monospace,
+                    )
+                }
             }
+            val inputModifier = Modifier.align(Alignment.BottomStart).padding(8.dp).width(256.dp).height(96.dp)
             state.input?.let { input ->
                 Image(
                     bitmap = input.asImageBitmap(),
                     contentDescription = "Model input",
                     contentScale = ContentScale.FillBounds,
                     filterQuality = FilterQuality.None,
-                    modifier = Modifier.align(Alignment.BottomStart).padding(8.dp).width(256.dp).height(96.dp),
+                    modifier = inputModifier,
                 )
+            }
+            // The floor model's view of the same crop: tinted classes, corridor and stop line.
+            state.floorOverlay?.let { overlay ->
+                Image(
+                    bitmap = overlay.asImageBitmap(),
+                    contentDescription = "Floor model",
+                    contentScale = ContentScale.FillBounds,
+                    filterQuality = FilterQuality.None,
+                    modifier = inputModifier,
+                )
+            }
+            Column(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (state.obstacle && state.aebMode != AebMode.OFF) {
+                    Text(
+                        when {
+                            state.aebMode != AebMode.BRAKE -> "OBSTACLE AHEAD"
+                            state.braking -> "OBSTACLE STOP · BRAKING"
+                            else -> "OBSTACLE STOP"
+                        },
+                        color = Color.White,
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier =
+                            Modifier.background(if (state.aebMode == AebMode.BRAKE) Red else Yellow)
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                }
+                if (state.laneSide != 0) {
+                    Text(
+                        if (state.laneSide < 0) "◀ LANE" else "LANE ▶",
+                        color = Color.Black,
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.background(Yellow).padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                }
             }
             GamepadOverlay(
                 gamepad,
@@ -293,6 +354,55 @@ private fun ModelPicker(
                 slot.fallback -> Yellow
                 else -> Color.Unspecified
             },
+    )
+}
+
+/** The floor model and what its stop does. */
+@Composable
+private fun ObstacleSection(
+    state: SessionState,
+    onRefreshModels: () -> Unit,
+    onSelectFloorModel: (String?) -> Unit,
+    onAebMode: (AebMode) -> Unit,
+    onBrakePulse: (Int) -> Unit,
+    onLaneWarning: (Boolean) -> Unit,
+) {
+    Text("Obstacle stop", style = MaterialTheme.typography.titleMedium)
+    ModelPicker("Floor model", state.floor, state.models, onRefreshModels, onSelectFloorModel)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AebMode.entries.forEach { mode ->
+            FilterChip(
+                selected = state.aebMode == mode,
+                onClick = { onAebMode(mode) },
+                label = { Text(mode.name.lowercase()) },
+            )
+        }
+    }
+    Text(
+        "warn shows it; brake also sets the forward throttle to 0 while it holds (steering untouched)",
+        style = MaterialTheme.typography.bodySmall,
+    )
+    Text("Reverse brake (ms at full throttle)", style = MaterialTheme.typography.labelLarge)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ReverseBrake.PULSE_CHOICES.forEach { ms ->
+            FilterChip(
+                selected = state.brakePulseMs == ms,
+                onClick = { onBrakePulse(ms) },
+                label = { Text(if (ms == 0) "off" else "$ms") },
+            )
+        }
+    }
+    Text(
+        "in brake: full reverse when the stop starts, for this x throttle / 255, then 0; off = coast",
+        style = MaterialTheme.typography.bodySmall,
+    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Lane departure warning", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+        Switch(checked = state.laneWarning, onCheckedChange = onLaneWarning)
+    }
+    Text(
+        "warns when tape is right in front of the car (cyan box), quiet with the indicator on; never steers",
+        style = MaterialTheme.typography.bodySmall,
     )
 }
 

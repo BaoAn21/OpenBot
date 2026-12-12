@@ -8,8 +8,15 @@ import android.util.Size
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import org.openbot.pilot.adas.AebMode
+import org.openbot.pilot.adas.FloorMask
+import org.openbot.pilot.adas.LaneDeparture
+import org.openbot.pilot.adas.ObstacleBrake
+import org.openbot.pilot.adas.ObstacleStop
+import org.openbot.pilot.adas.ReverseBrake
 import org.openbot.pilot.inference.Backend
 import org.openbot.pilot.inference.Engine
+import org.openbot.pilot.inference.FloorEngine
 import org.openbot.pilot.inference.LiteRtEngine
 import org.openbot.pilot.model.FrameHistory
 import org.openbot.pilot.model.Preprocess
@@ -40,10 +47,21 @@ data class FrameResult(
     val sent: Control?,
     val inferenceMs: Float,
     val frameSize: Size,
-    /** A copy of the model's input crop (the newest frame of a stack). */
+    /** A copy of the model's input crop (the newest frame of a stack), else the floor model's. */
     val input: Bitmap?,
     /** For a stack: its offsets and the time it spans. */
     val detail: String,
+    /** The floor model's classes as ARGB, to draw over [input]; null without a floor model. */
+    val floorOverlay: Bitmap? = null,
+    /** [ObstacleStop.freeRows] of this frame; null without a floor model. */
+    val freeRows: Float? = null,
+    /** The obstacle stop holds; what that does depends on the [AebMode]. */
+    val obstacle: Boolean = false,
+    /** In the reverse-thrust pulse ([ReverseBrake]). */
+    val braking: Boolean = false,
+    /** Lane departure warning: -1 left, 1 right, 0 none (always 0 with it switched off). */
+    val laneSide: Int = 0,
+    val floorMs: Float = 0f,
 )
 
 /**
@@ -57,6 +75,13 @@ data class FrameResult(
  * over until it has been centred for [TAKEOVER_RELEASE_MS]; a "steeronly" model gets throttle 0
  * under MODEL. A frame-stack model (CMDNAV_SEQ) gets its own [FrameHistory], fed every camera
  * frame on the camera thread, so its stack holds frames of the ages it was trained with.
+ *
+ * Obstacle stop: an optional floor model (policy/pushpush's U-Net) runs on every inferred frame,
+ * before the driving model, and [ObstacleStop] decides from its mask. In [AebMode.BRAKE] every
+ * command that goes out passes [limit] ([ObstacleBrake]): when it starts holding while the car
+ * drives forward, a short full-reverse pulse ([ReverseBrake], the ESC in F/R mode has no brake),
+ * then a forward throttle becomes 0, under the model, a takeover and manual driving alike. The same
+ * mask feeds the lane departure warning ([LaneDeparture]), which only warns.
  */
 class AutopilotRunner(
     private val context: Context,
@@ -69,6 +94,10 @@ class AutopilotRunner(
         fun onModelLoaded(direction: Direction, name: String, label: String, detail: String, note: String?)
 
         fun onModelError(direction: Direction, name: String, message: String)
+
+        fun onFloorLoaded(name: String, label: String, note: String?)
+
+        fun onFloorError(name: String, message: String)
 
         fun onFrame(result: FrameResult)
     }
@@ -94,6 +123,17 @@ class AutopilotRunner(
         var crop: Preprocess.Crop? = null
     }
 
+    /** The loaded floor model, with its buffers. */
+    private class FloorSlot(val engine: FloorEngine) {
+        val pixels = IntArray(FloorMask.PIXELS)
+        val floats = FloatArray(FloorMask.PIXELS * 3)
+        val mask = ByteArray(FloorMask.PIXELS)
+        val argb = IntArray(FloorMask.PIXELS)
+
+        /** Camera thread only. */
+        var crop: Preprocess.Crop? = null
+    }
+
     private val executor = Executors.newSingleThreadExecutor { Thread(it, "inference") }
     private val busy = AtomicBoolean(false)
 
@@ -103,9 +143,40 @@ class AutopilotRunner(
     @Volatile
     private var backward: Slot? = null
 
+    @Volatile
+    private var floor: FloorSlot? = null
+
     // Inference thread only.
     private var lastReverse = false
     private var switchUntilMs = 0L
+    private val obstacleStop = ObstacleStop()
+    private val reverseBrake = ReverseBrake()
+    private val laneDeparture = LaneDeparture()
+
+    @Volatile
+    var laneWarningOn = true
+
+    /** Manual driving: the stop held in BRAKE on the previous frame ([ObstacleBrake.manual]). */
+    private var manualHeld = false
+
+    @Volatile
+    var aebMode = AebMode.WARN
+
+    /** Whether the obstacle stop holds; false without a floor model. */
+    @Volatile
+    var obstacleStopped = false
+        private set
+
+    /** Reverse pulse length at full throttle, ms; 0 = coast. */
+    var brakePulseMsAtFull: Int
+        get() = reverseBrake.pulseMsAtFull
+        set(value) {
+            reverseBrake.pulseMsAtFull = value
+        }
+
+    /** [control] as it may go to the car now, under the obstacle stop. Any thread. */
+    fun limit(control: Control) =
+        ObstacleBrake.limit(control, aebMode, obstacleStopped, reverseBrake.braking(SystemClock.elapsedRealtime()))
 
     @Volatile
     var enabled = false
@@ -177,6 +248,46 @@ class AutopilotRunner(
         executor.execute { setSlot(direction, null)?.engine?.close() }
     }
 
+    /** Loads the obstacle stop's floor model on [backend]; on the CPU if that can't run it, as [load]. */
+    fun loadFloor(file: File, backend: Backend) {
+        if (executor.isShutdown) return
+        executor.execute {
+            closeFloor()
+            try {
+                var note: String? = null
+                val e =
+                    try {
+                        FloorEngine(context, file, backend)
+                    } catch (failed: Exception) {
+                        if (backend == Backend.CPU) throw failed
+                        Log.w(TAG, "${file.name} on $backend failed, using the CPU", failed)
+                        note = "$backend can't run it: ${failed.message ?: failed}"
+                        FloorEngine(context, file, Backend.CPU)
+                    }
+                floor = FloorSlot(e)
+                listener.onFloorLoaded(file.nameWithoutExtension, e.label, note)
+            } catch (e: Exception) {
+                Log.w(TAG, "Cannot load ${file.name} as a floor model", e)
+                listener.onFloorError(file.nameWithoutExtension, e.message ?: e.toString())
+            }
+        }
+    }
+
+    fun unloadFloor() {
+        if (executor.isShutdown) return
+        executor.execute { closeFloor() }
+    }
+
+    /** Inference thread. Without a floor model nothing holds the car. */
+    private fun closeFloor() {
+        floor?.engine?.close()
+        floor = null
+        obstacleStop.reset()
+        reverseBrake.reset()
+        laneDeparture.reset()
+        obstacleStopped = false
+    }
+
     /** Swaps the slot, returning the old one. Inference thread. */
     private fun setSlot(direction: Direction, slot: Slot?): Slot? {
         val old = if (direction == Direction.FORWARD) forward else backward
@@ -233,10 +344,12 @@ class AutopilotRunner(
         val slot = if (reverse) bwd else fwd
         // A single-frame model's input is cropped here, from this frame, before the next arrives.
         val input = if (slot != null && slot.history == null) crop(slot, frame) else null
+        val flr = floor
+        val floorInput = flr?.let { cropFloor(it, frame) }
         val frameSize = Size(frame.width, frame.height)
         executor.execute {
             try {
-                drive(slot, input, reverse, frameSize)
+                drive(slot, input, flr, floorInput, reverse, frameSize)
             } catch (e: Exception) {
                 Log.w(TAG, "Inference failed", e)
             } finally {
@@ -254,9 +367,26 @@ class AutopilotRunner(
         return c.from(frame)
     }
 
+    /** The floor model's input: the same crop as a driving model's. Camera thread. */
+    private fun cropFloor(slot: FloorSlot, frame: Bitmap): Bitmap {
+        var c = slot.crop
+        if (c == null || c.frameWidth != frame.width || c.frameHeight != frame.height) {
+            c = Preprocess.Crop(frame.width, frame.height, FloorMask.WIDTH, FloorMask.HEIGHT, sensorOrientation)
+            slot.crop = c
+        }
+        return c.from(frame)
+    }
+
     private fun isReversing() = vehicle.indicator == Indicator.REVERSE
 
-    private fun drive(slot: Slot?, input: Bitmap?, reverse: Boolean, frameSize: Size) {
+    private fun drive(
+        slot: Slot?,
+        input: Bitmap?,
+        flr: FloorSlot?,
+        floorInput: Bitmap?,
+        reverse: Boolean,
+        frameSize: Size,
+    ) {
         val nowMs = SystemClock.elapsedRealtime()
         if (reverse != lastReverse) {
             lastReverse = reverse
@@ -264,6 +394,25 @@ class AutopilotRunner(
             Log.i(TAG, "Switched to the ${if (reverse) "backward" else "forward"} model")
         }
         val direction = if (reverse) Direction.BACKWARD else Direction.FORWARD
+
+        // The obstacle stop first, so this frame's command already obeys it.
+        var floorOverlay: Bitmap? = null
+        var freeRows: Float? = null
+        var laneSide = 0
+        if (flr != null && floorInput != null && flr.engine === floor?.engine) {
+            Preprocess.toFloats(floorInput, flr.pixels, flr.floats)
+            flr.engine.segment(flr.floats, flr.mask)
+            val free = ObstacleStop.freeRows(flr.mask)
+            // The throttle out before this frame: how fast the car went when the stop started.
+            val forwardThrottle = vehicle.control.throttle
+            obstacleStopped = obstacleStop.update(free, nowMs)
+            reverseBrake.update(obstacleStopped, forwardThrottle, aebMode, nowMs)
+            val lane = laneDeparture.update(flr.mask, vehicle.indicator.value, nowMs)
+            if (laneWarningOn) laneSide = lane
+            freeRows = free
+            FloorMask.overlay(flr.mask, flr.argb)
+            floorOverlay = Bitmap.createBitmap(flr.argb, FloorMask.WIDTH, FloorMask.HEIGHT, Bitmap.Config.ARGB_8888)
+        }
 
         // The active model's prediction, if it has one for this frame.
         var prediction: Control? = null
@@ -297,11 +446,18 @@ class AutopilotRunner(
         val source: String
         var sent: Control? = null
         when {
-            !enabled -> source = "off"
+            !enabled -> {
+                source = "off"
+                // Manual driving: the stick may stand still, so the stop acts here too; stick moves
+                // go through [limit] as they come.
+                val braking = reverseBrake.braking(nowMs)
+                sent = ObstacleBrake.manual(humanControl, vehicle.control, aebMode, obstacleStopped, braking, manualHeld)
+                manualHeld = aebMode == AebMode.BRAKE && obstacleStopped
+            }
             nowMs < humanUntilMs -> {
                 // You drive; re-sent every frame so nothing else overwrites it.
                 source = "human"
-                sent = humanControl
+                sent = limit(humanControl)
             }
             nowMs < switchUntilMs -> {
                 // Let the car stop before the other model drives.
@@ -314,10 +470,11 @@ class AutopilotRunner(
             }
             else -> {
                 source = "model"
-                sent = Control(prediction.steering, throttleFor(prediction, reverse, slot))
+                sent = limit(Control(prediction.steering, throttleFor(prediction, reverse, slot)))
             }
         }
         if (sent != null) vehicle.setControl(sent)
+        if (shown == null && floorOverlay != null) shown = floorInput?.copy(Bitmap.Config.ARGB_8888, false)
         listener.onFrame(
             FrameResult(
                 source = source,
@@ -328,6 +485,12 @@ class AutopilotRunner(
                 frameSize = frameSize,
                 input = shown,
                 detail = detail,
+                floorOverlay = floorOverlay,
+                freeRows = freeRows,
+                obstacle = freeRows != null && obstacleStopped,
+                braking = freeRows != null && aebMode == AebMode.BRAKE && reverseBrake.braking(nowMs),
+                laneSide = laneSide,
+                floorMs = if (freeRows != null) flr!!.engine.lastInferenceMs else 0f,
             )
         )
     }
@@ -353,6 +516,7 @@ class AutopilotRunner(
         executor.execute {
             setSlot(Direction.FORWARD, null)?.engine?.close()
             setSlot(Direction.BACKWARD, null)?.engine?.close()
+            closeFloor()
         }
         executor.shutdown()
     }

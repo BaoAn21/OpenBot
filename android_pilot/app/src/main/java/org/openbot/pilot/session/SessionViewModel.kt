@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.openbot.pilot.adas.AebMode
+import org.openbot.pilot.adas.ReverseBrake
 import org.openbot.pilot.inference.Backend
 import org.openbot.pilot.input.Gamepad
 import org.openbot.pilot.input.GamepadState
@@ -65,6 +67,17 @@ data class SessionState(
     val fps: Int = 0,
     val frameSize: Size? = null,
     val input: Bitmap? = null,
+    // Obstacle stop
+    val floor: ModelSlotState = ModelSlotState(),
+    val aebMode: AebMode = AebMode.WARN,
+    val floorOverlay: Bitmap? = null,
+    val freeRows: Float? = null,
+    val obstacle: Boolean = false,
+    val braking: Boolean = false,
+    val laneWarning: Boolean = true,
+    val laneSide: Int = 0,
+    val brakePulseMs: Int = ReverseBrake.DEFAULT_PULSE_MS_AT_FULL,
+    val floorMs: Float = 0f,
     // Screen
     val panelOpen: Boolean = true,
 )
@@ -89,6 +102,9 @@ class SessionViewModel(app: Application) :
     init {
         runner.throttleMode = ThrottleMode.valueOf(prefs.getString(KEY_THROTTLE, ThrottleMode.FIXED.name)!!)
         runner.fixedThrottle = prefs.getInt(KEY_FIXED, AutopilotRunner.FIXED_THROTTLE_DEFAULT)
+        runner.aebMode = AebMode.valueOf(prefs.getString(KEY_AEB, AebMode.WARN.name)!!)
+        runner.brakePulseMsAtFull = prefs.getInt(KEY_BRAKE_PULSE, ReverseBrake.DEFAULT_PULSE_MS_AT_FULL)
+        runner.laneWarningOn = prefs.getBoolean(KEY_LANE_WARNING, true)
         manualSpeedMode = SpeedMode.valueOf(prefs.getString(KEY_SPEED, SpeedMode.FAST.name)!!)
         vehicle.speedMode = manualSpeedMode
         _state.update {
@@ -97,6 +113,9 @@ class SessionViewModel(app: Application) :
                 speedMode = manualSpeedMode,
                 throttleMode = runner.throttleMode,
                 fixedThrottle = runner.fixedThrottle,
+                aebMode = runner.aebMode,
+                brakePulseMs = runner.brakePulseMsAtFull,
+                laneWarning = runner.laneWarningOn,
             )
         }
         refreshModels()
@@ -104,6 +123,7 @@ class SessionViewModel(app: Application) :
         (prefs.getString(KEY_MODEL_FWD, null) ?: prefs.getString(KEY_MODEL_OLD, null))
             ?.let { selectModel(Direction.FORWARD, it) }
         prefs.getString(KEY_MODEL_BWD, null)?.let { selectModel(Direction.BACKWARD, it) }
+        prefs.getString(KEY_MODEL_FLOOR, null)?.let { selectFloorModel(it) }
     }
 
     private fun slot(state: SessionState, direction: Direction) =
@@ -191,9 +211,11 @@ class SessionViewModel(app: Application) :
         _state.update { it.copy(speedMode = mode) }
     }
 
+    /** Every manual command passes the obstacle stop. */
     private fun drive(control: Control) {
-        vehicle.setControl(control)
-        _state.update { it.copy(steering = control.steering.toInt(), sentThrottle = vehicle.sentThrottle) }
+        val limited = runner.limit(control)
+        vehicle.setControl(limited)
+        _state.update { it.copy(steering = limited.steering.toInt(), sentThrottle = vehicle.sentThrottle) }
     }
 
     // --- Models -------------------------------------------------------------------------------
@@ -223,11 +245,52 @@ class SessionViewModel(app: Application) :
         runner.load(direction, file, _state.value.backend)
     }
 
-    /** Reloads both models on the new backend. */
+    /** Reloads all models on the new backend. */
     fun setBackend(backend: Backend) {
         prefs.edit { putString(KEY_BACKEND, backend.name) }
         _state.update { it.copy(backend = backend) }
         Direction.entries.forEach { d -> slot(_state.value, d).name?.let { selectModel(d, it) } }
+        _state.value.floor.name?.let { selectFloorModel(it) }
+    }
+
+    // --- Obstacle stop ------------------------------------------------------------------------
+
+    /** Loads [name] as the obstacle stop's floor model; null unloads it. */
+    fun selectFloorModel(name: String?) {
+        // While it loads nothing watches for obstacles.
+        setAutopilot(false)
+        if (name == null) {
+            prefs.edit { remove(KEY_MODEL_FLOOR) }
+            _state.update { it.copy(floor = ModelSlotState(), floorOverlay = null, freeRows = null, obstacle = false) }
+            runner.unloadFloor()
+            return
+        }
+        val file = store.find(name)
+        if (file == null) {
+            _state.update { it.copy(floor = ModelSlotState(status = "Not found: $name")) }
+            return
+        }
+        prefs.edit { putString(KEY_MODEL_FLOOR, name) }
+        _state.update { it.copy(floor = ModelSlotState(name = name, status = "Loading…")) }
+        runner.loadFloor(file, _state.value.backend)
+    }
+
+    fun setLaneWarning(on: Boolean) {
+        runner.laneWarningOn = on
+        prefs.edit { putBoolean(KEY_LANE_WARNING, on) }
+        _state.update { it.copy(laneWarning = on, laneSide = 0) }
+    }
+
+    fun setBrakePulse(msAtFull: Int) {
+        runner.brakePulseMsAtFull = msAtFull
+        prefs.edit { putInt(KEY_BRAKE_PULSE, msAtFull) }
+        _state.update { it.copy(brakePulseMs = msAtFull) }
+    }
+
+    fun setAebMode(mode: AebMode) {
+        runner.aebMode = mode
+        prefs.edit { putString(KEY_AEB, mode.name) }
+        _state.update { it.copy(aebMode = mode) }
     }
 
     fun importModel(uri: Uri) {
@@ -303,6 +366,23 @@ class SessionViewModel(app: Application) :
         updateSlot(direction) { it.copy(loaded = false, status = "Error: $message") }
     }
 
+    override fun onFloorLoaded(name: String, label: String, note: String?) {
+        val status = label + (note?.let { "\n$it" } ?: "")
+        _state.update { it.copy(floor = it.floor.copy(loaded = true, status = status, fallback = note != null)) }
+    }
+
+    override fun onFloorError(name: String, message: String) {
+        if (runner.enabled) setAutopilot(false)
+        _state.update {
+            it.copy(
+                floor = it.floor.copy(loaded = false, status = "Error: $message"),
+                floorOverlay = null,
+                freeRows = null,
+                obstacle = false,
+            )
+        }
+    }
+
     private var lastFrameMs = 0L
 
     override fun onFrame(result: FrameResult) {
@@ -321,6 +401,12 @@ class SessionViewModel(app: Application) :
                 fps = fps,
                 frameSize = result.frameSize,
                 input = result.input,
+                floorOverlay = result.floorOverlay,
+                freeRows = result.freeRows,
+                obstacle = result.obstacle,
+                braking = result.braking,
+                laneSide = result.laneSide,
+                floorMs = result.floorMs,
                 steering = if (sent != null) sent.steering.toInt() else it.steering,
                 sentThrottle = if (sent != null) vehicle.sentThrottle else it.sentThrottle,
             )
@@ -337,6 +423,10 @@ class SessionViewModel(app: Application) :
         private const val KEY_MODEL_OLD = "model"
         private const val KEY_MODEL_FWD = "model_fwd"
         private const val KEY_MODEL_BWD = "model_bwd"
+        private const val KEY_MODEL_FLOOR = "model_floor"
+        private const val KEY_AEB = "aeb_mode"
+        private const val KEY_BRAKE_PULSE = "brake_pulse_ms"
+        private const val KEY_LANE_WARNING = "lane_warning"
         private const val KEY_BACKEND = "backend"
         private const val KEY_SPEED = "speed_mode"
         private const val KEY_THROTTLE = "throttle_mode"

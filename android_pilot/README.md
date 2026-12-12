@@ -72,6 +72,38 @@ is FAST while autopilot is on, so the throttle goes out unscaled.
 GPU uses LiteRT's GPU accelerator with the CPU as fallback for any operator the GPU lacks; the
 timing on screen is `run` plus reading the output back.
 
+## Obstacle stop
+
+An optional floor model, the U-Net of `policy/pushpush` (`train_unet.py`: the same 256x96 crop in,
+other / floor / tape per pixel out), picked under *Obstacle stop* and copied in like the driving
+models:
+
+```bash
+adb push policy/pushpush/models/unet_fwdbwd/best.tflite /sdcard/Android/data/org.openbot.pilot/files/models/floor_unet_fwdbwd.tflite
+```
+
+It runs on every inferred frame, before the driving model. `adas/ObstacleStop` is a port of
+`policy/pushpush/stop_check.py`: in the middle 40 % of the columns, the rows of floor or tape in
+front of the car before something blocks 6 rows in a row, the 10th percentile over those columns;
+below 30 rows for 100 ms it holds, above for 400 ms it lets go. The mode decides what holding does:
+`off` nothing, `warn` a yellow OBSTACLE AHEAD, `brake` a red OBSTACLE STOP and every forward
+throttle sent becomes 0 (model, takeover and manual driving alike; steering untouched, backing away
+allowed). The ESC runs in F/R mode, which has no brake, so when the stop starts while the car
+drives forward, `adas/ReverseBrake` sends full reverse for a moment first (*Reverse brake*: that
+many ms at full throttle, scaled by the throttle the car drove at; `off` = coast), ending early if
+the stop lets go; under manual driving the motor then stays off until the stick moves again. The
+model input preview shows the mask, the corridor (white) and the stop line (yellow).
+
+The same mask drives a lane departure warning (`adas/LaneDeparture`, a port of
+`policy/pushpush/lane_check.py`, switch *Lane departure warning*): at least 30 tape pixels in the
+bottom 16 rows of the middle quarter of the columns (the cyan box) means a lane line is right in
+front of the car: a yellow ◀ LANE / LANE ▶ for the side with more tape, held 0.5 s, quiet while any
+indicator is on. It only warns.
+
+`./gradlew testDebugUnitTest` checks both rules against the Python on real labels: the fixtures in
+`app/src/test/resources/obstacle_stop/` come from `policy/pushpush/make_stop_fixtures.py`. Changing
+a constant in `stop_check.py` fails the test until both sides match and the fixtures are rebuilt.
+
 ## Gamepad
 
 The old app's GAME drive mode: left stick x steers, right trigger minus left trigger is the
@@ -89,6 +121,7 @@ overlay on the camera view (the old app's GamepadView) lights up whatever is hel
 | `input/` | `Gamepad` (axis and button mapping) |
 | `camera/` | `CameraSource` (CameraX preview + 1280x720 RGBA analysis frames) |
 | `model/` | `Preprocess` (the old app's crop, normalisation, stack packing), `FrameHistory`, `ModelStore` |
-| `inference/` | `Engine` interface, `LiteRtEngine` (CompiledModel, CPU / GPU) |
+| `inference/` | `Engine` interface, `LiteRtEngine` (CompiledModel, CPU / GPU), `FloorEngine` (the floor model) |
+| `adas/` | `ObstacleStop` (the stop rule), `ObstacleBrake` (what it does to a command), `ReverseBrake` (the reverse pulse), `LaneDeparture`, `FloorMask` |
 | `session/` | `AutopilotRunner` (inference thread, who drives), `SessionViewModel` (screen state) |
 | `ui/` | Compose screen |

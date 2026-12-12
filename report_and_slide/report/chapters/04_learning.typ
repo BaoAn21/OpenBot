@@ -4,7 +4,6 @@
 = Learning Driving Policies by Imitation <ch:learning>
 
 == Introduction <sec:learning-intro>
-#ai-added[
 This chapter describes how the driving policies of this thesis are learned from human
 demonstrations. The policies are trained by behavioural cloning (@sec:il): a person drives
 the car with a gamepad, the phone records the camera images together with the person's
@@ -22,7 +21,6 @@ into training and test data. @sec:models gives an overview of the three driving 
 studied, which are described in @sec:architectures. @sec:loss introduces the turn-weighted
 loss, @sec:training-setup the training procedure and @sec:deployment the deployment on the
 phone. @sec:learning-summary summarises the chapter.
-]
 
 == Driving Task and Problem Formulation <sec:driving-task>
 
@@ -74,7 +72,6 @@ backward driving are handled by two separate models.
 ) <fig:track-paths>
 
 === Problem Formulation <sec:formulation>
-#ai-added[
 At time step $t$, the phone provides a camera image $I_t$, cropped and scaled to 96 × 256
 pixels (@sec:app-pipeline), and the current high-level command $c_t in {-1, 0, 1, 2}$, the
 indicator state set by the person. A driving policy is a function
@@ -95,7 +92,6 @@ average loss over the dataset,
 $ theta^* = arg min_theta 1 / N sum_(i=1)^N cal(L)(pi_theta (I_i, c_i), (s_i, t_i)), $ <eq:objective>
 
 where $cal(L)$ is the turn-weighted loss of @sec:loss.
-]
 
 == Data Collection <sec:data-collection>
 All training data were recorded with the Data Collection screen of the Android application
@@ -220,6 +216,38 @@ from takeover recordings. The dataset is comparable in size to the one of
   caption: [Size of the dataset.],
 ) <tab:dataset-size>
 
+// Counts from policy/dataset_stats.py, on the data of the final models.
+The high-level commands of the frames are listed in @tab:dataset-cmd. In the forward data,
+45.6 % of the frames have the straight command, 24.7 % the left and 29.4 % the right
+command, and 70 frames (0.2 %) carry the reverse command; all backward frames have the
+reverse command.
+
+#figure(
+  table(
+    columns: (auto, auto, auto),
+    align: (left, right, right),
+    table.header([*Command*], [*Forward frames*], [*Backward frames*]),
+    [−1 (left)], [8,841 (24.7 %)], [–],
+    [0 (straight)], [16,321 (45.6 %)], [–],
+    [1 (right)], [10,530 (29.4 %)], [–],
+    [2 (reverse)], [70 (0.2 %)], [20,730 (100 %)],
+    [*Total*], [*35,762*], [*20,730*],
+  ),
+  caption: [Frames per high-level command in the forward and the backward data.],
+) <tab:dataset-cmd>
+
+The steering labels are concentrated at straight driving (@fig:steer-hist): 43.4 % of the
+forward frames and 30.6 % of the backward frames have a steering within 0.1 of zero. Further
+peaks lie at full steering lock on both sides, while the intermediate steering values are
+spread thinly. This imbalance is the reason for the turn-weighted loss of @sec:loss, which
+keeps the many straight frames from dominating the training.
+
+#figure(
+  image("../figures/dataset_steering_hist.png", width: 100%),
+  caption: [Distribution of the steering labels, normalised to $[-1, 1]$, in the forward
+    and the backward data.],
+) <fig:steer-hist>
+
 == Data Processing <sec:data-processing>
 
 === Labelling and Direction Split
@@ -314,7 +342,6 @@ input and trained with the turn-weighted loss. CIL-Mobile-Fast and the recurrent
 trained separately for forward and for backward driving, on the corresponding parts of the
 dataset. PilotNet is trained for forward driving only.
 
-#ai-added[
 #figure(
   {
   set text(size: 0.85em)
@@ -334,7 +361,6 @@ dataset. PilotNet is trained for forward driving only.
   },
   caption: [Overview of the three driving models.],
 ) <tab:models-overview>
-]
 
 == Driving Model Architectures <sec:architectures>
 
@@ -554,8 +580,8 @@ two terms:
 ) <lst:loss>
 
 == Training Procedure <sec:training-setup>
-All three models are trained with the same settings, #ai-inline[summarised in
-@tab:training-settings]:
+All three models are trained with the same settings, summarised in
+@tab:training-settings:
 
 - *Optimiser.* Adam @kingma2015adam with a learning rate of $3 times 10^(-4)$.
 - *Batches and epochs.* Batches of 128 samples, for at most 100 epochs.
@@ -564,7 +590,6 @@ All three models are trained with the same settings, #ai-inline[summarised in
 - *Checkpoint.* The checkpoint with the lowest validation loss is kept for deployment.
 - *Hardware.* Training was performed on an NVIDIA RTX 3050 GPU.
 
-#ai-added[
 #figure(
   table(
     columns: (auto, auto),
@@ -581,7 +606,6 @@ All three models are trained with the same settings, #ai-inline[summarised in
   ),
   caption: [Training settings, common to all models.],
 ) <tab:training-settings>
-]
 
 The training images are augmented to make the models less sensitive to lighting and to
 small changes of the camera's position, and to balance left and right turns:
@@ -600,14 +624,35 @@ small changes of the camera's position, and to balance left and right turns:
   −5° and 5°.
 
 == Deployment on the Phone <sec:deployment>
-The trained models are converted to TensorFlow Lite and run on the phone's CPU. The phone
-used is a Xiaomi 14T with a MediaTek CPU. #ai-inline[The converted models are published from
+The trained models are converted to TensorFlow Lite on the training computer with the
+TensorFlow Lite converter, using its default optimisation, as in the training pipeline of
+OpenBot. This setting stores each weight of the network as an 8-bit integer together with a
+scale factor, instead of as a 32-bit floating-point number, while the inputs, the outputs and
+the intermediate values of the network remain 32-bit floating-point numbers (dynamic-range
+quantisation). Each weight is therefore rounded to one of 256 levels, and the model file
+becomes about four times smaller, with about one byte per parameter (@tab:tflite-size). All
+results of @ch:evaluation were obtained with these converted files, so they include the
+effect of this rounding.
+
+#figure(
+  table(
+    columns: (auto, auto, auto),
+    align: (left, right, right),
+    table.header([*Model*], [*Parameters*], [*`.tflite` file size*]),
+    [CIL-Mobile-Fast], [1,324,564], [1.35 MB],
+    [PilotNet], [9,572,660], [9.59 MB],
+    [Recurrent model], [495,552], [0.53 MB],
+  ),
+  caption: [Size of the converted models. The weights are stored as 8-bit integers, about
+    one byte per parameter.],
+) <tab:tflite-size>
+
+The converted models run on the phone's CPU with TensorFlow Lite 2.4.0 (@tab:app-build). The phone used is a Xiaomi 14T with a MediaTek Dimensity 8300-Ultra (@sec:phone). The converted models are published from
 the Models page of the web application (@sec:webapp), downloaded automatically by the phone
 (@sec:app-features), and run by the autopilot pipeline of @sec:app-pipeline; sequence models
-receive their three frames from the frame history of @sec:app-seq.]
+receive their three frames from the frame history of @sec:app-seq.
 
 == Chapter Summary <sec:learning-summary>
-#ai-added[
 This chapter described how the driving policies are learned. The driving task consists of
 corridor following, a right and a left turn at junctions selected by a high-level command,
 and reversing out of both branches, on an indoor track. To counter the distribution shift of
@@ -619,26 +664,18 @@ DonkeyCar that was extended with a command input and a 200 ms frame span. All ar
 with a turn-weighted loss that emphasises frames in turns, with the same optimiser,
 augmentation and early stopping, and are deployed on the phone with TensorFlow Lite.
 @ch:evaluation evaluates them offline and on the track.
-]
 
 #docx-note[
 GHI CHÚ – THÔNG TIN CẦN BỔ SUNG CHO CHƯƠNG 4
 
 + Kích thước đường chạy: thiếu chiều dài hành lang, bề rộng, bán kính cua, kích thước các
   nhánh A/B. Nên thêm sơ đồ có kích thước.
-+ Thống kê dữ liệu chi tiết: phân bố góc lái (histogram), tỉ lệ khung hình theo từng lệnh
-  (−1, 0, 1, 2), theo từng loại dữ liệu (normal / noise / recovery / takeover) và theo điều
-  kiện ánh sáng; bảng liệt kê 23 session (ngày, ánh sáng, loại dữ liệu, số khung hình).
-  Những số liệu này hiện chưa có trong báo cáo.
 + Mục 4.2.2 (công thức bài toán) là phần mới viết, cần sinh viên kiểm tra ký hiệu cho khớp
   với code.
 + Lý do chọn siêu tham số: vì sao b = 0,05, learning rate 3×10⁻⁴, batch 128, các mức
   augmentation; nếu có thử nghiệm khảo sát (ablation) thì nên đưa vào (ví dụ: có/không
   turn-weighted loss, có/không dữ liệu noise/recovery/takeover).
-+ Chuyển đổi TFLite (Mục 4.10): cần nêu rõ mô hình là float32 hay lượng tử hóa, kích thước
-  file .tflite, số luồng CPU, lý do không dùng GPU/NNAPI delegate, và tên chip MediaTek cụ
-  thể.
++ Chuyển đổi TFLite (Mục 4.10): cần nêu rõ số luồng CPU và lý do không dùng GPU/NNAPI
+  delegate.
 + Thời gian huấn luyện cho từng mô hình (phút/epoch, tổng thời gian) chưa có.
-+ Mô hình "Autopilot Memory" (nhận đầu ra trước đó) được nhắc ở Chương 3 nhưng không được
-  mô tả hay đánh giá; cần hoặc bổ sung mô tả và kết quả, hoặc lược bỏ.
 ]

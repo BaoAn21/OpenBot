@@ -1,10 +1,10 @@
 #import "../template.typ": ai-added, ai-inline, docx-note
 #import "../figures/app_diagrams.typ": frame-history
+#import "../figures/system_architecture.typ": system-architecture
 
 = Smartphone-Based Vehicle Platform <ch:platform>
 
 == Introduction <sec:platform-intro>
-#ai-added[
 This chapter describes the vehicle platform developed in this thesis: an RC car whose
 electronics were replaced so that it can be driven by a smartphone, the firmware of its
 microcontroller, the Android application on the phone, and the web application on the
@@ -25,12 +25,23 @@ The system consists of four parts, connected as follows:
   builds the training data, trains the models on a GPU and publishes the trained models,
   which the phone downloads automatically.
 
+The four parts and the data flow between them are summarised in @fig:architecture.
+
+#figure(
+  system-architecture,
+  caption: [System architecture of the platform. On the phone, each camera frame is cropped,
+    scaled and passed to the driving model; the resulting steering and throttle are sent to
+    the microcontroller over USB-C as drive (`c`), indicator (`i`) and heartbeat (`h`)
+    messages. Recordings are uploaded to the training computer over the local network, and
+    trained models are published back to the phone.],
+) <fig:architecture>
+
 @sec:requirements states the requirements that guided the design. @sec:hardware describes
 the vehicle hardware: the base vehicle, the modifications made to it and the control
 electronics. @sec:firmware describes the firmware of the microcontroller and its serial
-protocol. @sec:android describes the Android application and @sec:webapp the web
-application. @sec:platform-summary summarises the chapter.
-]
+protocol. @sec:android describes the Android application and @sec:webapp the web application. The
+source code of the platform is available at `https://github.com/BaoAn21/OpenBot`, a fork of
+the OpenBot repository @muller2021openbot. @sec:platform-summary summarises the chapter.
 
 #figure(
   grid(
@@ -44,7 +55,6 @@ application. @sec:platform-summary summarises the chapter.
 ) <fig:car>
 
 == Design Requirements <sec:requirements>
-#ai-added[
 The design of the platform was guided by the following requirements, derived from the
 objectives of @sec:objectives:
 
@@ -64,7 +74,6 @@ objectives of @sec:objectives:
   firmware and the application should be buildable from the command line.
 
 The sections below refer to these requirements where they determine a design decision.
-]
 
 == Vehicle Hardware <sec:hardware>
 
@@ -81,12 +90,15 @@ addition, its 5-wire steering servo cannot be controlled by an external signal.
 
 The WLtoys 144001 is built as a high-speed car, and at its full speed it cannot be driven
 safely on an indoor track. Its speed was therefore tuned down for this project
-#ai-inline[(requirement R3)]: the firmware converts the throttle command into a narrow band
+(requirement R3): the firmware converts the throttle command into a narrow band
 of pulse widths close to neutral, so that even full throttle stays at a speed that can be
-controlled indoors (@sec:fw-actuators).
+controlled indoors (@sec:fw-actuators). With this limit, the car drives at full throttle at
+roughly the pace of a person jogging slowly, and one charge of its battery lasts about 40
+minutes of driving; both values are estimates from using the car, not measurements.
 
 === Electronic Speed Controller <sec:mods>
-The original receiver/ESC board was replaced by a standalone brushed ESC (@fig:esc), which
+The original receiver/ESC board was replaced by a standalone Hobbywing brushed ESC
+(@fig:esc), which
 accepts the standard 50 Hz RC servo signal (1000–2000 µs, 1500 µs = neutral) and can
 therefore be driven directly by a microcontroller pin. It has two wires that power the
 motor, two wires for the battery, a built-in battery eliminator circuit (BEC) with a 6 V
@@ -98,7 +110,7 @@ running modes:
   and only then drives in reverse.
 - *F/B (forward, brake).* The ESC drives forward and brakes, but does not reverse.
 - *F/R (forward, reverse).* Normal forward and reverse driving. This is the mode used in
-  this project #ai-inline[(requirement R2)].
+  this project (requirement R2).
 
 #figure(
   image("../figures/hobbywing_esc.jpg", height: 4.2cm),
@@ -116,8 +128,7 @@ takes the place of the receiver (@sec:electronics).
 
 === Steering <sec:steering>
 On the stock car the steering servo is driven directly by the receiver board, so it does
-not accept a standard servo signal and had to be replaced together with that board. It was
-replaced by a standard three-wire metal-gear servo (@fig:servo), which is controlled by the
+not accept a standard servo signal and had to be replaced together with that board. It was replaced by a JX PDI-1181MG, a standard three-wire metal-gear servo (@fig:servo), which is controlled by the
 same 50 Hz pulse signal as the ESC. The servo had to be calibrated on the car before use;
 the calibration values are given in @tab:fw-calibration. The ESC and the steering servo were
 then installed on the chassis (@fig:assembly-car).
@@ -135,7 +146,7 @@ then installed on the chassis (@fig:assembly-car).
 === 3D-Printed Parts <sec:printed>
 The car's body shell was removed and replaced by 3D-printed parts that carry all added
 components (@fig:assembly). The parts were designed with build123d, a Python library for
-code-based CAD modelling, and exported with the cadgen tool #ai-inline[(requirement R6)].
+code-based CAD modelling, and exported with the cadgen tool (requirement R6).
 The CAD files were then sent to a 3D printing service. The individual parts
 (@fig:printed-parts) are the following:
 
@@ -225,6 +236,67 @@ light (@fig:car-rear).
     ESC, whose 6 V BEC output powers the servo, and all grounds are connected.],
 ) <fig:wiring>
 
+=== Smartphone <sec:phone>
+The phone used throughout this work is a Xiaomi 14T (@tab:phone). Its system-on-chip, the
+MediaTek Dimensity 8300-Ultra, combines an eight-core CPU with a GPU and a neural processing
+unit, the MediaTek NPU 780 @xiaomi14t_specs, which MediaTek describes as its AI processor for
+running neural networks on the phone @mediatek_d8300. The driving models of @ch:evaluation
+run on the CPU (@sec:deployment); the application of @ch:extensions can also run them on the
+GPU or the NPU (@sec:pilot). The applications read 1280 × 720 frames from the phone's rear
+camera.
+
+#figure(
+  {
+  set par(justify: false)
+  table(
+    columns: (auto, 1fr),
+    align: left,
+    table.header([*Component*], [*Xiaomi 14T*]),
+    [System-on-chip], [MediaTek Dimensity 8300-Ultra, 4 nm],
+    [CPU], [8 cores: 1 × Cortex-A715 up to 3.35 GHz, 3 × Cortex-A715 up to 3.2 GHz,
+      4 × Cortex-A510 up to 2.2 GHz],
+    [GPU], [Arm Mali-G615 MC6],
+    [NPU], [MediaTek NPU 780],
+    [RAM], [12 GB LPDDR5X],
+    [Storage], [UFS 4.0],
+    [Rear main camera], [50 MP, Sony IMX906 sensor],
+  )
+  },
+  caption: [Specifications of the smartphone used in this work @xiaomi14t_specs.],
+) <tab:phone>
+
+=== Parts and Cost <sec:bom>
+The car is built from the parts listed in @tab:bom, which cost 2,970,000 VND in total. The
+smartphone is not counted, since the user is assumed to own one already or to use an old
+phone (@sec:motivation). The battery came with the RC car. The microcontroller is the most
+expensive electronic part because of its built-in display, which is used only as the car's
+turn signals and reverse light (@sec:fw-display); a board without a display, such as a plain
+ESP32 board or an Arduino Nano, could take over the control functions at a lower cost. The RC car itself could also be
+cheaper: RC cars such as the WPL C24 cost around 900,000 VND, about half the price of the
+WLtoys 144001, although such a car was not tested in this work.
+
+#figure(
+  {
+  set par(justify: false)
+  set text(size: 0.95em)
+  table(
+    columns: (1fr, 1fr, 1.5fr, auto),
+    align: (left, left, left, right),
+    table.header([*Part*], [*Model*], [*Use*], [*Price (VND)*]),
+    [RC car], [WLtoys 144001], [Chassis, drive motor and battery], [1,800,000],
+    [Electronic speed controller], [Hobbywing, brushed], [Drives the motor], [300,000],
+    [Steering servo], [JX PDI-1181MG], [Steers the front wheels], [220,000],
+    [Microcontroller], [LilyGO T-Display-S3], [Link to the phone, pulse signals, status
+      display], [450,000],
+    [3D-printed parts], [Printing service], [Mounting plate, adapters, phone clamp base,
+      display stand, case], [200,000],
+    [Smartphone], [Xiaomi 14T], [Sensing and computing], [not counted],
+    table.cell(colspan: 3)[*Total*], [*2,970,000*],
+  )
+  },
+  caption: [Parts of the car and their prices, without the smartphone.],
+) <tab:bom>
+
 == Firmware <sec:firmware>
 The firmware runs on the LilyGO T-Display-S3 (@sec:electronics) and connects the phone to
 the car's actuators. It has four tasks:
@@ -237,9 +309,9 @@ the car's actuators. It has four tasks:
   heartbeat messages (@sec:fw-failsafe).
 - *Status display.* It shows the car's state on the rear-facing display (@sec:fw-display).
 
-#ai-inline[The main loop, listed in @sec:app-code-loop, performs these tasks in turn: it reads the
+The main loop, listed in @sec:app-code-loop, performs these tasks in turn: it reads the
 pending serial characters, checks the heartbeat, writes the steering and throttle pulses
-and, every 20 ms, redraws the display.]
+and, every 20 ms, redraws the display.
 
 === Board and Pin Assignment <sec:fw-pins>
 The LilyGO T-Display-S3 combines an ESP32-S3 microcontroller with 16 MB of flash memory and
@@ -336,7 +408,7 @@ it. Its full range of 1000 to 2000 µs is far too fast for an indoor track, as t
 with the wheels off the ground, it first turns at about 1545 µs forward and 1444 µs in
 reverse. The throttle command is therefore converted into a narrow band on each side of
 neutral, which starts just where the motor begins to turn: 1540 to 1565 µs forward and 1455
-to 1425 µs in reverse #ai-inline[(requirement R3)]. Even the smallest throttle command thus
+to 1425 µs in reverse (requirement R3). Even the smallest throttle command thus
 moves the car, and full throttle stays at a speed that can be controlled on the track. The
 conversion is given in @lst:esc-throttle: the Arduino function `map` scales the throttle
 command linearly from one range to another.
@@ -397,7 +469,6 @@ servo or ESC.
 ) <tab:fw-calibration>
 
 === Failsafe <sec:fw-failsafe>
-#ai-added[
 The phone sends a heartbeat message `h750` every 250 ms (@sec:app-serial). The firmware
 stores the time of the last heartbeat and, on every pass of the main loop, checks whether the
 announced interval of 750 ms has elapsed. If it has, the board sets the steering and the
@@ -405,7 +476,6 @@ throttle to zero and switches off all indicators, so the car stops even when no 
 command is pending (requirement R4). The board also starts in this state, so it outputs the
 neutral pulse from the moment it is powered. Because the interval is three times the
 heartbeat period, a single delayed message does not stop the car.
-]
 
 === Status Display <sec:fw-display>
 The board's built-in 320 × 170 pixel display faces backwards from the rear of the car
@@ -423,11 +493,9 @@ The board's built-in 320 × 170 pixel display faces backwards from the rear of t
 - *Link status.* At the bottom, _PHONE_ while the phone is connected and _NO LINK_ when the
   heartbeat has timed out.
 
-#ai-added[
 The display makes the state of the car visible to the person following it on the track,
 which proved useful both during data collection and during the closed-loop evaluation: the
 high-level command given to the model can be read from the turn signals at any time.
-]
 
 #figure(
   grid(
@@ -444,7 +512,7 @@ high-level command given to the model can be read from the turn signals at any t
 
 === Building and Flashing <sec:fw-build>
 The firmware is written in C++ and is built and flashed from the command line with
-arduino-cli #ai-inline[(requirement R6)]. The build requires the following:
+arduino-cli (requirement R6). The build requires the following:
 
 - *Arduino core.* Version 3.3 of the ESP32 Arduino core.
 - *Display library.* The "GFX Library for Arduino", which drives the built-in display.
@@ -458,7 +526,7 @@ arduino-cli #ai-inline[(requirement R6)]. The build requires the following:
 
 === Base: the OpenBot Robot App <sec:app-base>
 The Android application is a fork of the OpenBot robot app @muller2021openbot
-#ai-inline[(requirement R5)]. OpenBot already provides most of what a smartphone-driven
+(requirement R5). OpenBot already provides most of what a smartphone-driven
 robot needs: access to the camera, on-device inference with TensorFlow Lite, a data logger
 that records camera frames together with the control commands and the phone's sensors,
 support for Bluetooth gamepads, and communication with the microcontroller over USB serial.
@@ -760,21 +828,18 @@ The application is organised into the following pages:
   caption: [Playback of a recording in the web application: the camera frame, the steering
     and throttle at that moment, the command, and the steering and throttle over the whole
     recording.],
-  placement: auto,
 ) <fig:web-visualize>
 
 #figure(
   image("../figures/data_train_test_web.png", width: 95%),
   caption: [A session in the web application: each recording with its assignment to the
     training or test set and the forward runs it contains.],
-  placement: auto,
 ) <fig:web-sessions>
 
 #figure(
   image("../figures/training_model_web.png", width: 95%),
   caption: [A trained model in the web application: publishing it to the phone, its
     metrics, its training curves and its evaluation on the test set.],
-  placement: auto,
 ) <fig:web-models>
 
 #figure(
@@ -782,11 +847,33 @@ The application is organised into the following pages:
   caption: [Playback of an autopilot run in the web application. Solid lines are the
     steering and throttle sent to the car and dashed lines the model's predictions; the
     shaded interval is a takeover, in which the person drove.],
-  placement: auto,
 ) <fig:web-takeover>
 
+The web application is built on the server that OpenBot's code provides for its training
+pipeline: a Python server based on the aiohttp library, which announces itself on the local
+network with zeroconf (mDNS) under the service name `_openbot-server._tcp`, so that the phone
+finds it without any configuration, and which serves the trained models to the phone. This
+work adds the web application as a new module of this server. Its main technical choices are
+the following:
+
+- *Server.* Python with aiohttp. The same server delivers the pages and a JSON interface
+  under `/fb/api/`, with endpoints for the inbox, the sessions, training, the jobs, the
+  models and the autopilot runs.
+- *Front end.* Plain HTML, CSS and JavaScript modules, without a build step, with one module
+  per page (inbox, sessions, train, jobs, models, model, runs) and a shared playback module.
+- *Storage.* No database is used: recordings, sessions and models are folders on disk, and
+  the state of the application, such as its settings, its jobs and the published models, is
+  kept in small JSON files.
+- *Training pipeline.* Training and every operation that changes the data run the existing
+  command-line scripts as separate processes, each with its own log file and exit code. They
+  run in their own process group, so a restart of the server does not stop a training run,
+  and the jobs that train or move data are queued and run one at a time.
+- *Interface with the phone.* The phone uploads each recording as a zip file with an HTTP
+  `POST /upload` request, lists the published models with `GET /models`, and downloads every
+  new or changed `.tflite` file over HTTP.
+
+
 == Chapter Summary <sec:platform-summary>
-#ai-added[
 This chapter described the platform on which the driving policies of this thesis are
 trained and evaluated. A WLtoys 144001 RC car was converted into a smartphone-driven vehicle
 by replacing its receiver board and servo with a standalone ESC and a standard servo, both
@@ -802,27 +889,15 @@ recordings, sessions, training runs and models. With this platform, all requirem
 @sec:requirements are met: the phone is the only sensor and computer, the car reverses on
 command at a controllable speed, it stops when the link is lost, and the OpenBot software
 and data format are reused.
-]
 
 #docx-note[
 GHI CHÚ – THÔNG TIN CẦN BỔ SUNG CHO CHƯƠNG 3
 
 + Mục 3.2 (yêu cầu thiết kế R1–R6) là mục mới, suy ra từ nội dung báo cáo; sinh viên cần
   xác nhận.
-+ Bảng linh kiện và chi phí (Bill of Materials): thiếu tên/model cụ thể của ESC, servo
-  (mô-men xoắn, tốc độ), pin (loại, dung lượng, điện áp), cáp USB-C OTG, giá phòng in 3D và
-  tổng chi phí. Đây là số liệu quan trọng để chứng minh luận điểm "chi phí thấp" ở Chương 1.
-+ Thông số điện thoại: Xiaomi 14T – chip, RAM, độ phân giải và trường nhìn (FOV) camera, vị
-  trí/góc lắp camera so với mặt đất.
-+ Thông số xe sau cải tạo: khối lượng, kích thước, tốc độ tối đa thực tế sau khi giới hạn
-  throttle (m/s), góc lái tối đa, thời gian hoạt động của pin.
++ Bảng linh kiện và chi phí (Mục 3.3.7): còn thiếu thông số servo (mô-men xoắn, tốc độ),
+  pin (loại, dung lượng, điện áp) và cáp USB-C OTG.
 + Đo đạc hệ thống (nên bổ sung để tăng khối lượng thực nghiệm): độ trễ end-to-end từ lúc
   chụp khung hình đến lúc servo chấp nhận lệnh; độ trễ đường truyền serial; kiểm thử
   failsafe (rút cáp, tắt app) với thời gian dừng đo được.
-+ Sơ đồ kiến trúc tổng thể (điện thoại – vi điều khiển – xe – máy tính huấn luyện, luồng dữ
-  liệu): hiện chỉ mô tả bằng lời ở Mục 3.1; nên vẽ thêm một hình.
-+ Web application (Mục 3.6): thiếu mô tả công nghệ sử dụng (framework backend/frontend, cơ
-  sở dữ liệu, cách gọi pipeline huấn luyện), kiến trúc và API giữa điện thoại và máy chủ.
-+ Mã nguồn: cần ghi rõ đường dẫn repository (GitHub) và giấy phép, phân biệt phần kế thừa
-  từ OpenBot và phần sinh viên tự phát triển (ví dụ số dòng code thêm/sửa).
 ]

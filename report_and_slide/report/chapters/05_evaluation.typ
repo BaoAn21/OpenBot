@@ -11,8 +11,8 @@ loop on the track. The closed-loop evaluation follows the protocol of OpenBot
 @sec:eval-method describes how the models were trained and evaluated. Each of the next three
 sections, @sec:res-cil to @sec:res-rnn, presents the results of one model: its training, its
 offline metrics, its predictions on test frames, its closed-loop results on the track and its
-inference speed. @sec:res-compare then compares the three models, #ai-inline[including a
-statistical analysis of the closed-loop results], and @sec:discussion discusses the findings
+inference speed. @sec:res-compare then compares the three models, including a
+statistical analysis of the closed-loop results, and @sec:discussion discusses the findings
 and the limitations of the evaluation. @sec:eval-summary summarises the chapter.
 
 == Experimental Setup <sec:eval-method>
@@ -58,10 +58,10 @@ predicted by the model. The metrics are defined as follows:
 
 OpenBot reports that these metrics are more reliable than the validation loss, but that
 they are still only weakly related to the final driving performance @muller2021openbot,
-#ai-inline[in line with the findings of Codevilla et al. @codevilla2018offline].
+in line with the findings of Codevilla et al. @codevilla2018offline.
 The offline results are therefore reported for completeness, and the comparison of the
-models is based on the closed-loop evaluation. #ai-inline[The implementation of the metrics is
-listed in @sec:app-code-metrics.]
+models is based on the closed-loop evaluation. The implementation of the metrics is
+listed in @sec:app-code-metrics.
 
 The checkpoint is selected by the validation loss (@sec:training-setup), so it is not
 necessarily the checkpoint with the best metrics. The metrics are not used to select the
@@ -97,8 +97,8 @@ Each segment was driven ten times by each model, so every model has ten trials p
 segment. The command of a segment is set before the start. CIL-Mobile-Fast and the recurrent model are evaluated as
 pairs of a forward and a backward model of the same architecture on the Autopilot Session
 screen (@sec:app-session), on all six segments. PilotNet was trained for forward driving
-only (@sec:pilotnet), so it is evaluated on the four forward segments S1 to S4 only. #ai-inline[In total, 160 trials were
-driven.]
+only (@sec:pilotnet), so it is evaluated on the four forward segments S1 to S4 only. In total, 160 trials were
+driven.
 
 All trials were run with the same phone and car, in the _model_ throttle mode of the
 Autopilot Session screen, where the car drives at the throttle predicted by the model. The
@@ -308,7 +308,7 @@ seven times larger number of parameters therefore brings no gain on the test spl
 
 The differences between the models are small, however, and each model was trained only
 once. Part of the differences may therefore come from the random initialisation rather than from the architecture
-#ai-inline[@codevilla2019limitations].
+@codevilla2019limitations.
 
 No model learned the throttle beyond its average. Whatever the target, the predicted
 throttle stays between about 0.4 and 0.6 of its maximum for the forward CIL-Mobile-Fast and
@@ -389,7 +389,6 @@ In OpenBot, PilotNet ran faster than CIL-Mobile-Fast (60 against 47 frames per s
 === Statistical Analysis of the Closed-Loop Results <sec:stats>
 // Checked 2026-12-12: every interval and p-value below was recomputed (Wilson, z = 1.96;
 // two-sided Fisher exact test) and matches.
-#ai-added[
 With ten trials per segment, the closed-loop success rates are subject to considerable
 sampling uncertainty. @tab:stats gives 95 % Wilson confidence intervals for the success
 rates, and Fisher's exact test for the pairwise differences between the models
@@ -426,14 +425,13 @@ difference between PilotNet and the recurrent model, and the difference between
 CIL-Mobile-Fast and the recurrent model when reversing, are not: with 20 to 40 trials, these
 differences could arise by chance. The trials of one segment are treated as independent
 here; since they were driven in sequence on one evening, this is an approximation.
-]
 
 == Discussion <sec:discussion>
 
 === Best Model on the Track
 CIL-Mobile-Fast is the best of the three models on the track. It is the only model that
 completed every forward trial, and it is better than the recurrent model when reversing (16
-against 14 of 20 trials#ai-inline[, although this difference is not significant]). It is also
+against 14 of 20 trials, although this difference is not significant). It is also
 one of the two fastest models and processes almost every camera frame. The architecture,
 used unchanged from OpenBot, is therefore the best choice for the car in this work.
 
@@ -443,8 +441,8 @@ single-frame models on every offline metric in both driving directions (@tab:off
 it is the weakest model on the track, with 27 of 40 forward trials against 40 for
 CIL-Mobile-Fast. PilotNet is slightly worse than CIL-Mobile-Fast both offline and on the
 track. OpenBot reports that the offline metrics are only weakly related to the driving
-performance @muller2021openbot, #ai-inline[and Codevilla et al. reached the same conclusion in
-simulation @codevilla2018offline;] the results of this work agree. A few percentage points on
+performance @muller2021openbot, and Codevilla et al. reached the same conclusion in
+simulation @codevilla2018offline; the results of this work agree. A few percentage points on
 the test split do not carry over to the closed-loop result, where the model's own errors
 decide which frames it sees next @ross2011dagger.
 
@@ -461,21 +459,20 @@ straight in all ten trials.
 The recurrent model also differs from the single-frame models in its timing. It processes a
 frame every 68 ms on average, and its steering is based on a frame that is about 55 ms old
 when the command is sent. CIL-Mobile-Fast and PilotNet update the command every 34 ms.
-#ai-inline[A slower and later reaction could explain part of its failures, especially in the
-sharpest manoeuvre, the left turn into branch B, but] whether this adds to its failures was
-not tested in this work. #ai-inline[The offline advantage of the recurrent model shows that the
+A slower and later reaction could explain part of its failures, especially in the
+sharpest manoeuvre, the left turn into branch B, but whether this adds to its failures was
+not tested in this work. The offline advantage of the recurrent model shows that the
 frame history does carry useful information; on this platform, however, this advantage is
-outweighed in closed loop.]
+outweighed in closed loop.
 
 === Model Size
 PilotNet confirms the observation of OpenBot that the larger network does not drive better
 @muller2021openbot. With seven times the parameters of CIL-Mobile-Fast, it fits the training
-data much more closely #ai-inline[(training loss 0.014 against validation loss 0.085)], but
+data much more closely (training loss 0.014 against validation loss 0.085), but
 it is not better on the test split or on the track, and on the phone used in this work it is
 not faster either.
 
 === Threats to Validity <sec:threats>
-#ai-added[
 The evaluation has several limitations:
 
 - *Single training run.* Each model was trained only once, so the differences between the
@@ -490,10 +487,8 @@ The evaluation has several limitations:
   which OpenBot reports, were not recorded.
 - *Single environment.* All data and trials come from one indoor track, so the results do
   not show how the models generalise to other environments.
-]
 
 == Chapter Summary <sec:eval-summary>
-#ai-added[
 This chapter evaluated the three driving models offline on 10,224 held-out frames and in 160
 closed-loop trials on six track segments. CIL-Mobile-Fast completed 56 of 60 trials,
 including all 40 forward trials, at 20 ms per frame, and is the best model for the car.
@@ -504,7 +499,6 @@ track, with 41 of 60 trials, most of its failures concentrated at one junction, 
 driving is statistically significant. The results confirm that offline metrics are poor
 predictors of closed-loop driving, and that neither a larger network nor temporal context
 automatically improves a camera-only policy on a phone.
-]
 
 #docx-note[
 GHI CHÚ – THÔNG TIN CẦN BỔ SUNG CHO CHƯƠNG 5

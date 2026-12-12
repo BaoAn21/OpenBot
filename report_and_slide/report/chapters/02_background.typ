@@ -2,8 +2,9 @@
 
 = Background and Related Work <ch:background>
 
-This chapter reviews the background on which the thesis builds. @sec:e2e introduces
-end-to-end driving, and @sec:il the imitation learning setting and its main difficulty, the
+This chapter reviews the background on which the thesis builds. @sec:classical describes
+the classical, hand-designed approach to line following and the experience with it in the
+previous phase of this thesis. @sec:e2e introduces end-to-end driving, and @sec:il the imitation learning setting and its main difficulty, the
 distribution shift between training and deployment. @sec:cil-bg and @sec:temporal discuss
 two extensions of the basic approach that are studied in this thesis: conditioning the
 policy on a high-level command, and giving it a short history of frames. @sec:eval-bg
@@ -13,19 +14,96 @@ based, and @sec:phone-inference discusses on-device inference on smartphones.
 @sec:adopted summarises which elements are adopted in this work, and @sec:bg-summary
 concludes the chapter.
 
+== Classical Computer Vision for Line Following <sec:classical>
+Before deep learning, camera-based lane following was usually built as a chain of
+hand-designed stages: the lane markings are detected in the image with features chosen by
+an engineer, a path is derived from them, and a controller steers the vehicle along the
+path. NVIDIA describes this explicit decomposition into lane marking detection, path
+planning and control as the alternative to its end-to-end network, and motivates the
+end-to-end approach by the wish to avoid recognising human-designated features, such as
+lane markings, and writing a collection of "if, then, else" rules based on them
+@bojarski2016pilotnet.
+
+In the previous phase of this thesis, two such classical methods were implemented to follow
+a line of coloured tape on the floor with the camera of a phone, using a reduced build of
+the OpenCV library on the phone. The robot of that phase was a different, differential-drive
+robot.
+
+*Colour-based method.* This method follows the computer vision autopilot of DonkeyCar
+@donkeycar and consists of four steps:
+
++ *Region of interest.* A horizontal band of the image in front of the robot is selected;
+  its position and height are parameters.
++ *Colour threshold.* The band is converted to the HSV colour space, and a threshold on hue,
+  saturation and value separates the colour of the tape from the floor, which gives a
+  binary mask (@fig:stage2-colour).
++ *Histogram.* The mask is summed column by column; the peak of this histogram is where most
+  tape pixels lie.
++ *Steering.* The steering command is computed from the offset between the peak and the
+  centre of the image.
+
+// TODO(user): the photo in (a) shows a small sparkle mark in its bottom-right corner (the
+// mark of an image edited with Gemini); use the original photo if you still have it.
+#figure(
+  {
+  set par(justify: false)
+  grid(
+    columns: 2,
+    gutter: 10pt,
+    align: horizon + center,
+    image("../figures/stage2_line_path.jpg", height: 5.5cm),
+    image("../figures/stage2_line_mask.png", height: 5.5cm),
+    [(a) Camera image of the tape line], [(b) Binary mask after the HSV threshold],
+  )
+  },
+  caption: [Colour-based line following in the previous phase of this thesis.],
+) <fig:stage2-colour>
+
+*Edge-based method.* This method uses the edges of the line, or of the corridor, instead of
+its colour:
+
++ *Region of interest.* As in the colour-based method.
++ *Edge detection.* The Canny detector marks the pixels where the brightness changes
+  abruptly.
++ *Line segments.* The probabilistic Hough transform joins these edge pixels into straight
+  segments, each given by its end points $(x_1, y_1, x_2, y_2)$.
++ *Line selection.* Segments whose direction $theta = op("atan2")(y_2 - y_1, x_2 - x_1)$
+  differs too much from the robot's direction of travel are discarded, and the longest
+  remaining segment, of length $L = sqrt((x_2 - x_1)^2 + (y_2 - y_1)^2)$, is used as the
+  guide (@fig:stage2-edges).
+
+#figure(
+  image("../figures/stage2_edge_steps.png", width: 100%),
+  caption: [Edge-based line detection tested in Python on a synthetic image: (1) Canny
+    edges, (2) line segments found by the Hough transform (red), (3) segments kept by the
+    direction filter (green).],
+) <fig:stage2-edges>
+
+The experiments of that phase showed the limits of both methods. The colour threshold was
+accurate and stable as long as the environment was controlled, but it was strongly affected
+by the intensity of the light and by colour noise from the surroundings. The edge-based
+method needs no special coloured tape and can use the edge of a wall or a kerb, but it was
+sensitive to environmental noise such as shadows and cluttered backgrounds. Both methods, as
+designed, also follow a single line and have no notion of which way to go at a junction.
+These limits motivate the learning-based approach of this phase, in which the mapping from
+images to controls is learned from demonstrations (@sec:e2e), and in which changes of
+lighting and the choice at a junction can be covered by the training data and by a command
+input. A colour threshold of this kind is still used in @ch:extensions, but only offline, to
+generate training labels for a segmentation network.
+
 == End-to-End Driving <sec:e2e>
 End-to-end driving learns the mapping from sensor input to control commands directly,
-instead of chaining hand-designed perception, planning and control stages. #ai-inline[In a
+instead of chaining hand-designed perception, planning and control stages. In a
 modular pipeline, each stage, such as lane detection, localisation, path planning and a
 feedback controller, is designed and tuned separately, and errors of one stage propagate to
 the next. An end-to-end policy instead is a single function, usually a neural network,
 trained to output the controls that a human driver would have produced for the same
-input.]
+input.
 
-#ai-inline[The idea dates back to ALVINN @pomerleau1989alvinn, a small fully connected
+The idea dates back to ALVINN @pomerleau1989alvinn, a small fully connected
 network that steered a vehicle on roads from low-resolution camera and laser range images in
 the late 1980s, and to DAVE @muller2005dave, which learned obstacle avoidance for a small
-off-road robot from a pair of cameras.] NVIDIA's PilotNet @bojarski2016pilotnet revived the
+off-road robot from a pair of cameras. NVIDIA's PilotNet @bojarski2016pilotnet revived the
 approach with a deep convolutional network that maps a single front-camera image to the
 steering command of a full-size car (@fig:pilotnet). The input is a 66 × 200 pixel image in
 the YUV colour space, which a fixed normalisation layer scales before five convolutional
@@ -33,8 +111,8 @@ layers: three with 5 × 5 kernels and a stride of 2 (24, 36 and 48 filters), and
 3 × 3 kernels and no stride (64 filters each). Three fully connected layers of 100, 50 and
 10 units lead to a single output. The network has about 250,000 parameters and was trained
 with the mean squared error on about 72 hours of human driving, sampled at 10 frames per
-second. #ai-inline[Later analysis showed that the trained network attends to road features
-such as lane markings and road edges without being told to @bojarski2017explaining.]
+second. Later analysis showed that the trained network attends to road features
+such as lane markings and road edges without being told to @bojarski2017explaining.
 
 #figure(
   image("../figures/pilotnet_architecture.jpg", width: 50%),
@@ -66,7 +144,6 @@ often than PilotNet (89 % against 83 % success) with seven times fewer parameter
 PilotNet ran faster (60 against 47 frames per second) @muller2021openbot.
 
 == Imitation Learning and Distribution Shift <sec:il>
-#ai-added[
 Training a driving policy from human demonstrations is an instance of imitation learning.
 In its simplest form, behavioural cloning (BC), the demonstrations are treated as a
 supervised dataset of observation–action pairs $(o_i, a_i)$, and a policy $pi_theta$ is
@@ -101,32 +178,28 @@ Several practical remedies have been proposed, and they are used in this thesis:
   and retrains on the aggregated dataset. Iterating this procedure provably reduces the
   compounding of errors. The takeover data of this thesis (@sec:takeover-data) follow this
   idea in a practical form: a person corrects the policy only when it is about to fail.
-]
 
 == Conditional Imitation Learning <sec:cil-bg>
 Image-to-control alone cannot decide which way to go at a junction: the same image can be
 followed by a left turn or by driving straight, depending on the driver's intention.
 Codevilla et al. @codevilla2018cil add a high-level command as an extra input and train the
 network to follow it; in their architecture each command selects its own output branch.
-#ai-inline[At test time, the command is given by a route planner or by a user, which makes
-the policy controllable.]
+At test time, the command is given by a route planner or by a user, which makes
+the policy controllable.
 
 OpenBot uses a lighter form: the command passes through a small network that is fused with
 the image features, and is fed again into the final layers @muller2021openbot. In this
 thesis the command is the car's indicator state (left, right or reverse), set by the driver
 during recording and by the user at run time (@sec:app-control).
 
-#ai-added[
 Conditional imitation learning inherits the limitations of behavioural cloning. Codevilla
 et al. later showed that its performance degrades for longer routes and denser traffic,
 that it is sensitive to dataset bias, and that results vary considerably between training
 runs with different random seeds @codevilla2019limitations. The latter observation is
 relevant for the interpretation of the results of this thesis, in which each model was
 trained only once (@sec:threats).
-]
 
 == Temporal Models for Driving <sec:temporal>
-#ai-added[
 A single image shows where the vehicle is relative to the road, but not how it is moving.
 Models that see several frames can, in principle, infer the speed and yaw rate of the
 vehicle and react to them. Xu et al. @xu2017fcnlstm combined a fully convolutional network
@@ -141,10 +214,8 @@ critical on a phone, and they can learn to rely on the past actions implicitly c
 the frame history rather than on the scene, a form of causal confusion. Whether temporal
 context helps a small car on an indoor track is one of the questions studied in this thesis
 (RQ2).
-]
 
 == Offline and Closed-Loop Evaluation <sec:eval-bg>
-#ai-added[
 A driving policy can be evaluated in two ways. In offline evaluation, the policy's
 predictions are compared with the recorded human actions on held-out test data, using
 metrics such as the mean squared or absolute error. Offline evaluation is cheap and
@@ -162,10 +233,8 @@ testing. OpenBot reports the same for its real robots and proposes two steering 
 which are used in this thesis (@sec:offline-eval) @muller2021openbot. The closed-loop
 protocol of this thesis follows OpenBot's, adapted to the track and manoeuvres of this work
 (@sec:closed-loop).
-]
 
 == Small-Scale Platforms for Learning-Based Driving <sec:platforms>
-#ai-added[
 Small-scale vehicles make it possible to collect data, train and test policies on real
 hardware at low cost and low risk. Representative platforms are summarised in
 @tab:platforms; OpenBot and DonkeyCar, on which this work is based, are described in more
@@ -199,7 +268,6 @@ detail below.
   },
   caption: [Representative small-scale platforms for learning-based driving.],
 ) <tab:platforms>
-]
 
 === OpenBot <sec:openbot>
 OpenBot @muller2021openbot uses the smartphone as the brain of a small robot
@@ -295,7 +363,6 @@ OpenBot), the categorical model predicts them as bins, and others add sequences 
 memory model and an RNN model.
 
 === Other Platforms <sec:other-platforms>
-#ai-added[
 F1TENTH @okelly2020f1tenth and the MIT RACECAR @karaman2017racecar are 1:10-scale cars with
 an NVIDIA Jetson and a LiDAR, aimed at autonomous racing and control education; their
 sensor suites are closer to full-size research vehicles and correspondingly more expensive.
@@ -303,11 +370,28 @@ Duckietown @paull2017duckietown is an education platform of small camera-only ro
 in a miniature city with standardised road tiles. AWS DeepRacer @balaji2020deepracer is a
 1:18-scale car designed for reinforcement learning in simulation and transfer to the real
 car. Compared with these platforms, the vehicle of this thesis has the smallest sensor
-suite, a single phone camera, and no computer other than the phone.
-]
+suite, a single phone camera, and no computer other than the phone (@fig:other-platforms).
+
+// TODO(user): give the source of each photo in the caption.
+#figure(
+  {
+  set par(justify: false)
+  grid(
+    columns: 3,
+    gutter: 8pt,
+    align: horizon + center,
+    image("../figures/f1tenth_car.jpg", height: 3.2cm),
+    image("../figures/deepracer.jpg", height: 3.2cm),
+    image("../figures/duckietown_car.jpg", height: 3.2cm),
+    [(a) F1TENTH], [(b) AWS DeepRacer], [(c) Duckietown],
+  )
+  },
+  caption: [Other small-scale platforms for learning-based driving: (a) an F1TENTH car with
+    its LiDAR @okelly2020f1tenth, (b) the AWS DeepRacer @balaji2020deepracer, (c) a robot in
+    Duckietown @paull2017duckietown.],
+) <fig:other-platforms>
 
 == Deep Learning Inference on Smartphones <sec:phone-inference>
-#ai-added[
 Running a driving policy on a phone requires the network to process each camera frame
 within a few tens of milliseconds. Mobile deep learning frameworks such as TensorFlow Lite
 convert a trained model into a compact format and execute it on the phone's CPU, or delegate
@@ -317,10 +401,18 @@ API (NNAPI). Architectures designed for mobile devices, such as MobileNets
 quantisation to 8-bit integers further reduces model size and latency @jacob2018quant.
 Benchmarks of mobile AI accelerators show large differences between phones and between
 delegates @ignatov2019aibench, so that the speed of a model must be measured on the target
-device. In this thesis, all models run in floating point on the CPU of a Xiaomi 14T
-(@sec:deployment), and their inference time is measured as part of the evaluation
-(@sec:speed).
-]
+device.
+
+TensorFlow Lite is also the runtime of OpenBot: a network trained with TensorFlow on a
+computer is converted into a compact `.tflite` file, which the Android application loads and
+runs on the phone, and the processor that runs it, the CPU, the GPU or the NNAPI, can be
+selected in the application @muller2021openbot. The robot application of this thesis keeps
+this runtime in the version used by OpenBot, TensorFlow Lite 2.4.0 (@sec:app-build). LiteRT,
+a newer runtime, loads the same `.tflite` files; it is used by the application of
+@ch:extensions, which can run a model on the CPU, the GPU or the NPU of the phone
+(@sec:pilot). In this thesis, the models are converted with their weights stored as 8-bit
+integers (@sec:deployment) and run on the CPU of a Xiaomi 14T, and their inference time is
+measured as part of the evaluation (@sec:speed).
 
 == Elements Adopted in This Work <sec:adopted>
 Neither platform is used unchanged. This section summarises what the system in this thesis
@@ -336,9 +428,9 @@ From OpenBot:
 - *The training pipeline.* Data preparation, image augmentation, training and export to
   TensorFlow Lite follow OpenBot's pipeline, extended with a web application for managing
   recorded sessions and training runs (@sec:webapp).
-- #ai-inline[*The single-frame models and the evaluation protocol.* CIL-Mobile-Fast and
+- *The single-frame models and the evaluation protocol.* CIL-Mobile-Fast and
   OpenBot's PilotNet implementation are used as provided (@sec:architectures), and the
-  offline metrics and closed-loop protocol follow OpenBot (@sec:eval-method).]
+  offline metrics and closed-loop protocol follow OpenBot (@sec:eval-method).
 
 From DonkeyCar:
 
@@ -351,7 +443,6 @@ From DonkeyCar:
   (@sec:rnn).
 
 == Chapter Summary <sec:bg-summary>
-#ai-added[
 This chapter introduced end-to-end driving, in which a single network maps camera images to
 controls, and its training by imitation learning. The main difficulty of imitation
 learning, the distribution shift between the driver's states and the policy's own states,
@@ -361,22 +452,3 @@ imitation learning makes a policy controllable at junctions, and temporal models
 information about the vehicle's motion. Among the small-scale platforms reviewed, OpenBot
 provides the smartphone-based software stack and DonkeyCar the RC-car vehicle concept and
 the recurrent pilot, which this thesis combines.
-]
-
-#docx-note[
-GHI CHÚ – THÔNG TIN CẦN BỔ SUNG CHO CHƯƠNG 2
-
-+ Tài liệu tham khảo mới [15]–[27] được thêm vào để mở rộng phần tổng quan (DART, DAgger lý
-  thuyết, đánh giá offline của Codevilla, FCN-LSTM, F1TENTH, Duckietown, DeepRacer, MIT
-  RACECAR, AI Benchmark, lượng tử hóa). Sinh viên phải tự kiểm tra lại từng tài liệu (tác
-  giả, năm, hội nghị) và đọc nội dung trước khi trích dẫn; sau đó đánh số lại theo thứ tự
-  xuất hiện (chuẩn IEEE).
-+ Bảng 2.1 là bảng mới: cột cảm biến/máy tính của các nền tảng khác cần đối chiếu với tài
-  liệu gốc; nên bổ sung cột giá thành ước tính khi có nguồn đáng tin cậy.
-+ Thiếu phần tổng quan về các phương pháp không học sâu (dò làn bằng xử lý ảnh, điều khiển
-  PID/pure pursuit) – nên thêm 1 mục ngắn để làm nổi bật lý do chọn học sâu như đã nêu ở
-  phần Abstract.
-+ Thiếu các nghiên cứu liên quan trong nước (nếu có, ví dụ các luận văn/đề tài xe tự hành
-  mô hình tại HCMUT) – nên bổ sung để thể hiện tính mới.
-+ Nguồn của Hình 2.2 và 2.3 (lấy từ OpenBot/DonkeyCar) cần ghi rõ bản quyền/nguồn ảnh.
-]
