@@ -75,6 +75,7 @@ class MainActivity : ComponentActivity() {
                     onAebMode = session::setAebMode,
                     onBrakePulse = session::setBrakePulse,
                     onLaneWarning = session::setLaneWarning,
+                    onLogging = session::setLogging,
                 )
             }
         }

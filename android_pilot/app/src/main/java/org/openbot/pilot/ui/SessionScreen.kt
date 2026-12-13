@@ -88,6 +88,7 @@ fun SessionScreen(
     onAebMode: (AebMode) -> Unit,
     onBrakePulse: (Int) -> Unit,
     onLaneWarning: (Boolean) -> Unit,
+    onLogging: (Boolean) -> Unit,
 ) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -112,7 +113,7 @@ fun SessionScreen(
                     HorizontalDivider()
                     ObstacleSection(state, onRefreshModels, onSelectFloorModel, onAebMode, onBrakePulse, onLaneWarning)
                     HorizontalDivider()
-                    AutopilotSection(state, onAutopilot, onThrottleMode, onFixedThrottle)
+                    AutopilotSection(state, onAutopilot, onThrottleMode, onFixedThrottle, onLogging)
                     HorizontalDivider()
                     ManualSection(state, onIndicator, onSpeedMode)
                 }
@@ -141,6 +142,7 @@ private fun CameraPane(
             ) {
                 val (who, color) = whoDrives(state)
                 Text(who, color = color, fontFamily = FontFamily.Monospace)
+                if (state.logging) Text("● REC ${state.logRows}", color = Red, fontFamily = FontFamily.Monospace)
                 Text("pred  ${controlText(state.prediction)}", fontFamily = FontFamily.Monospace)
                 Text("sent  ${controlText(state.sent)}", fontFamily = FontFamily.Monospace)
                 if (state.detail.isNotEmpty()) Text(state.detail, fontFamily = FontFamily.Monospace)
@@ -412,10 +414,22 @@ private fun AutopilotSection(
     onAutopilot: (Boolean) -> Unit,
     onThrottleMode: (ThrottleMode) -> Unit,
     onFixedThrottle: (Int) -> Unit,
+    onLogging: (Boolean) -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Autopilot (R1)", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         Switch(checked = state.autopilot, onCheckedChange = onAutopilot, enabled = state.forward.loaded || state.backward.loaded)
+    }
+    // A row per inferred frame, autopilot on or off, so backends can be timed on the bench too.
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Logging (✕)", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Switch(checked = state.logging, onCheckedChange = onLogging)
+    }
+    if (state.logStatus.isNotEmpty()) {
+        Text(
+            state.logStatus + if (state.logging || state.logRows > 0) ", ${state.logRows} rows" else "",
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
     Text("Throttle", style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

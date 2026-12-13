@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import android.util.Size
 import android.view.KeyEvent
@@ -18,6 +19,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import org.openbot.pilot.adas.AebMode
 import org.openbot.pilot.adas.ReverseBrake
 import org.openbot.pilot.inference.Backend
@@ -78,6 +82,11 @@ data class SessionState(
     val laneSide: Int = 0,
     val brakePulseMs: Int = ReverseBrake.DEFAULT_PULSE_MS_AT_FULL,
     val floorMs: Float = 0f,
+    // Run log
+    val logging: Boolean = false,
+    /** Where the log goes, or went, or why it failed. */
+    val logStatus: String = "",
+    val logRows: Int = 0,
     // Screen
     val panelOpen: Boolean = true,
 )
@@ -91,6 +100,8 @@ class SessionViewModel(app: Application) :
     private val vehicle = Vehicle(link)
     private val runner = AutopilotRunner(app, vehicle, this)
     private val store = ModelStore(app)
+    private val runLog =
+        RunLog(app) { message -> _state.update { it.copy(logging = false, logStatus = "Logging failed: $message") } }
     private var manualSpeedMode = SpeedMode.FAST
     private val _state = MutableStateFlow(SessionState())
     val state: StateFlow<SessionState> = _state.asStateFlow()
@@ -171,7 +182,8 @@ class SessionViewModel(app: Application) :
             Gamepad.Action.SpeedUp -> speedButton(up = true)
             Gamepad.Action.ToggleAutopilot -> setAutopilot(!runner.enabled)
             Gamepad.Action.TogglePanel -> togglePanel()
-            Gamepad.Action.Cross, null -> {}
+            Gamepad.Action.Cross -> setLogging(!_state.value.logging)
+            null -> {}
         }
     }
 
@@ -338,6 +350,42 @@ class SessionViewModel(app: Application) :
         _state.update { it.copy(fixedThrottle = v) }
     }
 
+    // --- Run log ------------------------------------------------------------------------------
+
+    /** On: a new CSV in Documents/OpenBot, a row per inferred frame until it is switched off. */
+    fun setLogging(on: Boolean) {
+        if (on == _state.value.logging) return
+        if (on) {
+            val where = runLog.start(logHeader())
+            _state.update { it.copy(logging = true, logStatus = where, logRows = 0) }
+        } else {
+            runLog.stop()
+            _state.update { it.copy(logging = false, logStatus = "Saved ${it.logStatus}") }
+        }
+    }
+
+    /** What ran: the phone, and each model with the engine it really loaded on (a CPU fallback says so). */
+    private fun logHeader(): List<String> {
+        val s = _state.value
+        val app = getApplication<Application>()
+        val version = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull()
+        val soc =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) "${Build.SOC_MANUFACTURER} ${Build.SOC_MODEL}" else "unknown"
+        val model = { m: ModelSlotState -> m.name?.let { "$it: ${m.status.replace('\n', ' ')}" } ?: "none" }
+        return listOf(
+            "OpenBot Pilot $version run log",
+            "started ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())}",
+            "phone ${Build.MANUFACTURER} ${Build.MODEL}, soc $soc, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+            "backend ${s.backend}",
+            "forward ${model(s.forward)}",
+            "backward ${model(s.backward)}",
+            "floor ${model(s.floor)}",
+            "throttle ${s.throttleMode.name.lowercase()}" +
+                (if (s.throttleMode == ThrottleMode.FIXED) " ${s.fixedThrottle}" else "") +
+                ", aeb ${s.aebMode.name.lowercase()}",
+        )
+    }
+
     // --- Listeners (other threads) ------------------------------------------------------------
 
     override fun onStatus(status: String, connected: Boolean) {
@@ -389,6 +437,7 @@ class SessionViewModel(app: Application) :
         val now = SystemClock.elapsedRealtime()
         val fps = if (lastFrameMs == 0L) 0 else (1000 / (now - lastFrameMs).coerceAtLeast(1)).toInt()
         lastFrameMs = now
+        runLog.write(result)
         val sent = result.sent
         _state.update {
             it.copy(
@@ -409,12 +458,14 @@ class SessionViewModel(app: Application) :
                 floorMs = result.floorMs,
                 steering = if (sent != null) sent.steering.toInt() else it.steering,
                 sentThrottle = if (sent != null) vehicle.sentThrottle else it.sentThrottle,
+                logRows = if (it.logging) runLog.rows else it.logRows,
             )
         }
     }
 
     override fun onCleared() {
         runner.release()
+        runLog.release()
         vehicle.release()
         link.release()
     }

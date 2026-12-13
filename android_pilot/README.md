@@ -72,6 +72,28 @@ is FAST while autopilot is on, so the throttle goes out unscaled.
 GPU uses LiteRT's GPU accelerator with the CPU as fallback for any operator the GPU lacks; the
 timing on screen is `run` plus reading the output back.
 
+## Logging
+
+The *Logging* switch (or the gamepad's ✕) writes `Documents/OpenBot/pilot_<date>.csv`, next to the
+old app's autopilot zips (MediaStore, no storage permission; before Android 10 it goes to
+`files/logs/` instead). A row per inferred frame, autopilot on or off, so backends can be timed on
+the bench too; the HUD shows `● REC <rows>`. The `#` lines at the top say what ran: phone and SoC,
+the backend picked, and each model with the engine it really loaded on, so a GPU/NPU pick that fell
+back to the CPU is visible. Per row: frame arrival time, camera frames since the last row (> 1 =
+frames dropped while inference was busy), who drove, direction, cmd, model, backend, the times
+(`crop_ms` camera thread, `prep_ms` floats/stack, `predict_ms` input write + run + read, `run_ms`
+run + read as on screen, `floor_ms`, `total_ms` frame arrival to command), prediction and command,
+the obstacle stop and lane state, thermal status and battery temperature (once a second), and the
+floor model with the engine it runs on (`floor_model`, `floor_backend`), so the U-Net can be logged
+on its own and switched between CPU, GPU and NPU within one log.
+`session/RunLog.kt` writes it on its own thread, flushed every second.
+
+```bash
+adb pull /sdcard/Documents/OpenBot/ /tmp/openbot && cp /tmp/openbot/pilot_*.csv policy/dataset/pilot_logs/
+cd policy && python pilot_log.py --plot     # fps, drop rate, median/p90/p99 times per log, model and backend,
+                                            # and a U-Net table: floor_ms, obstacle stops, lane warnings
+```
+
 ## Obstacle stop
 
 An optional floor model, the U-Net of `policy/pushpush` (`train_unet.py`: the same 256x96 crop in,
@@ -123,5 +145,5 @@ overlay on the camera view (the old app's GamepadView) lights up whatever is hel
 | `model/` | `Preprocess` (the old app's crop, normalisation, stack packing), `FrameHistory`, `ModelStore` |
 | `inference/` | `Engine` interface, `LiteRtEngine` (CompiledModel, CPU / GPU), `FloorEngine` (the floor model) |
 | `adas/` | `ObstacleStop` (the stop rule), `ObstacleBrake` (what it does to a command), `ReverseBrake` (the reverse pulse), `LaneDeparture`, `FloorMask` |
-| `session/` | `AutopilotRunner` (inference thread, who drives), `SessionViewModel` (screen state) |
+| `session/` | `AutopilotRunner` (inference thread, who drives), `SessionViewModel` (screen state), `RunLog` (the Logging switch) |
 | `ui/` | Compose screen |

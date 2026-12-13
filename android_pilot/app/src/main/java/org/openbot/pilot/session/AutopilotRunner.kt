@@ -62,6 +62,28 @@ data class FrameResult(
     /** Lane departure warning: -1 left, 1 right, 0 none (always 0 with it switched off). */
     val laneSide: Int = 0,
     val floorMs: Float = 0f,
+    /** The floor model and the engine it runs on; null without one. */
+    val floorModel: String? = null,
+    val floorBackend: String? = null,
+    // For the run log ([RunLog]).
+    /** When the camera frame arrived, [SystemClock.elapsedRealtimeNanos]. */
+    val frameNs: Long = 0,
+    /** Camera frames since the previous inferred one: 1 = none skipped while inference was busy. */
+    val cameraFrames: Int = 1,
+    val autopilot: Boolean = false,
+    /** The indicator value fed to the model. */
+    val cmd: Int = 0,
+    /** The active model and the engine it runs on; null without one. */
+    val model: String? = null,
+    val backend: String? = null,
+    /** Camera thread: this frame's crops (into the histories, the model's and the floor model's input). */
+    val cropMs: Float = 0f,
+    /** The driving model's floats or stack packing. */
+    val prepMs: Float = 0f,
+    /** Around [Engine.predict]: input write, run, output read ([inferenceMs] leaves out the write). */
+    val predictMs: Float = 0f,
+    /** Frame arrival to the command handed to the vehicle. */
+    val totalMs: Float = 0f,
 )
 
 /**
@@ -124,7 +146,7 @@ class AutopilotRunner(
     }
 
     /** The loaded floor model, with its buffers. */
-    private class FloorSlot(val engine: FloorEngine) {
+    private class FloorSlot(val engine: FloorEngine, val name: String) {
         val pixels = IntArray(FloorMask.PIXELS)
         val floats = FloatArray(FloorMask.PIXELS * 3)
         val mask = ByteArray(FloorMask.PIXELS)
@@ -136,6 +158,10 @@ class AutopilotRunner(
 
     private val executor = Executors.newSingleThreadExecutor { Thread(it, "inference") }
     private val busy = AtomicBoolean(false)
+
+    // Camera thread only: frames seen, and that count at the last inferred one.
+    private var cameraFrames = 0
+    private var cameraFramesInferred = 0
 
     @Volatile
     private var forward: Slot? = null
@@ -264,7 +290,7 @@ class AutopilotRunner(
                         note = "$backend can't run it: ${failed.message ?: failed}"
                         FloorEngine(context, file, Backend.CPU)
                     }
-                floor = FloorSlot(e)
+                floor = FloorSlot(e, file.nameWithoutExtension)
                 listener.onFloorLoaded(file.nameWithoutExtension, e.label, note)
             } catch (e: Exception) {
                 Log.w(TAG, "Cannot load ${file.name} as a floor model", e)
@@ -334,6 +360,8 @@ class AutopilotRunner(
      */
     fun onFrame(frame: Bitmap) {
         if (executor.isShutdown) return
+        val frameNs = SystemClock.elapsedRealtimeNanos()
+        cameraFrames++
         val fwd = forward
         val bwd = backward
         val nowMs = SystemClock.elapsedRealtime()
@@ -347,9 +375,12 @@ class AutopilotRunner(
         val flr = floor
         val floorInput = flr?.let { cropFloor(it, frame) }
         val frameSize = Size(frame.width, frame.height)
+        val frames = cameraFrames - cameraFramesInferred
+        cameraFramesInferred = cameraFrames
+        val cropMs = (SystemClock.elapsedRealtimeNanos() - frameNs) / 1e6f
         executor.execute {
             try {
-                drive(slot, input, flr, floorInput, reverse, frameSize)
+                drive(slot, input, flr, floorInput, reverse, frameSize, frameNs, frames, cropMs)
             } catch (e: Exception) {
                 Log.w(TAG, "Inference failed", e)
             } finally {
@@ -386,8 +417,12 @@ class AutopilotRunner(
         floorInput: Bitmap?,
         reverse: Boolean,
         frameSize: Size,
+        frameNs: Long,
+        cameraFrames: Int,
+        cropMs: Float,
     ) {
         val nowMs = SystemClock.elapsedRealtime()
+        val cmd = vehicle.indicator.value
         if (reverse != lastReverse) {
             lastReverse = reverse
             switchUntilMs = nowMs + SWITCH_PAUSE_MS
@@ -418,28 +453,28 @@ class AutopilotRunner(
         var prediction: Control? = null
         var shown: Bitmap? = null
         var detail = ""
+        var prepMs = 0f
+        var predictMs = 0f
         if (slot != null && slot.engine === (if (reverse) backward else forward)?.engine) {
             val history = slot.history
-            val ready =
-                if (history != null) {
-                    val spanMs = history.fill(slot.agesMs, slot.stack)
-                    if (spanMs >= 0) {
-                        Preprocess.stackToFloats(slot.stack, slot.floats)
-                        detail = "stack ${slot.offsets.joinToString("-")}, span $spanMs ms"
-                        shown = Bitmap.createBitmap(slot.stack.last(), slot.width, slot.height, Bitmap.Config.ARGB_8888)
-                    }
-                    // Nothing recorded yet only right after loading: no prediction, stand still.
-                    spanMs >= 0
-                } else if (input != null) {
-                    Preprocess.toFloats(input, slot.pixels, slot.floats)
-                    shown = input.copy(Bitmap.Config.ARGB_8888, false)
-                    true
-                } else {
-                    false
-                }
+            val prepStart = System.nanoTime()
+            val spanMs = history?.fill(slot.agesMs, slot.stack) ?: 0L
+            // Nothing recorded yet only right after loading: no prediction, stand still.
+            val ready = if (history != null) spanMs >= 0 else input != null
             if (ready) {
-                val out = slot.engine.predict(slot.floats, vehicle.indicator.value.toFloat())
+                if (history != null) Preprocess.stackToFloats(slot.stack, slot.floats)
+                else Preprocess.toFloats(input!!, slot.pixels, slot.floats)
+                prepMs = (System.nanoTime() - prepStart) / 1e6f
+                val predictStart = System.nanoTime()
+                val out = slot.engine.predict(slot.floats, cmd.toFloat())
+                predictMs = (System.nanoTime() - predictStart) / 1e6f
                 prediction = Control.clamped(out[0] * Control.MAX, out[1] * Control.MAX)
+                if (history != null) {
+                    detail = "stack ${slot.offsets.joinToString("-")}, span $spanMs ms"
+                    shown = Bitmap.createBitmap(slot.stack.last(), slot.width, slot.height, Bitmap.Config.ARGB_8888)
+                } else {
+                    shown = input!!.copy(Bitmap.Config.ARGB_8888, false)
+                }
             }
         }
 
@@ -474,6 +509,7 @@ class AutopilotRunner(
             }
         }
         if (sent != null) vehicle.setControl(sent)
+        val totalMs = (SystemClock.elapsedRealtimeNanos() - frameNs) / 1e6f
         if (shown == null && floorOverlay != null) shown = floorInput?.copy(Bitmap.Config.ARGB_8888, false)
         listener.onFrame(
             FrameResult(
@@ -491,6 +527,18 @@ class AutopilotRunner(
                 braking = freeRows != null && aebMode == AebMode.BRAKE && reverseBrake.braking(nowMs),
                 laneSide = laneSide,
                 floorMs = if (freeRows != null) flr!!.engine.lastInferenceMs else 0f,
+                floorModel = if (freeRows != null) flr!!.name else null,
+                floorBackend = if (freeRows != null) flr!!.engine.label else null,
+                frameNs = frameNs,
+                cameraFrames = cameraFrames,
+                autopilot = enabled,
+                cmd = cmd,
+                model = slot?.name,
+                backend = slot?.engine?.label,
+                cropMs = cropMs,
+                prepMs = prepMs,
+                predictMs = predictMs,
+                totalMs = totalMs,
             )
         )
     }
