@@ -271,20 +271,128 @@ predictions hold the normalised steering in column 0 and the throttle in column 
     and `policy/openbot/eval_preview.py`).],
 ) <lst:metrics>
 
-= Test Predictions <ch:appendix-eval>
-
-This appendix gives the remaining figures of the offline evaluation of @sec:offline-eval:
-the predictions of the two backward models on 20 random frames of the backward test split.
-
-#figure(
-  image("../figures/cil_bwd_eval_samples.png", width: 100%),
-  caption: [Predictions of the backward CIL-Mobile-Fast model on 20 random frames of the
-    backward test split, drawn as in @fig:samples-cil-fwd. The throttle is negative, so the
-    arrows point down.],
-) <fig:samples-cil-bwd>
+== Automatic floor and lane-tape labels <sec:app-code-labels>
+The automatic labels of @sec:ext-labels. `inverse_depth` runs Depth Anything V2 on a frame
+scaled to 640 pixels wide, `rough_floor` marks the pixels whose depth gradient is at least
+half of the value of a flat floor at their row, `grabcut` snaps the border of this mask to
+the image, and `label` adds the blue lane tape on the floor and returns the three classes.
 
 #figure(
-  image("../figures/rnn_bwd_eval_samples.png", width: 100%),
-  caption: [Predictions of the backward recurrent model on the same 20 frames as
-    @fig:samples-cil-bwd.],
-) <fig:samples-rnn-bwd>
+  ```python
+  MODEL = "depth-anything/Depth-Anything-V2-Large-hf"
+  WIDTH = 640          # frames are labelled at 640 px wide
+  STEP = 4             # rows between the two depth values of the gradient
+  HORIZON = 70 / 360   # horizon row as share of the frame height
+  ALPHA = 0.5          # floor if gradient > ALPHA * flat-floor value
+  BAND = 6             # px either side of the rough border GrabCut may move
+  TAPE_LO, TAPE_HI = (100, 80, 30), (130, 255, 255)  # OpenCV HSV of the tape
+  OTHER, FLOOR, TAPE = 0, 1, 2
+
+  @torch.no_grad()
+  def inverse_depth(img, proc, model):
+      inputs = proc(images=img, return_tensors="pt").to("cuda")
+      d = model(**inputs).predicted_depth[None]
+      d = torch.nn.functional.interpolate(d, size=img.size[::-1],
+                                          mode="bilinear")
+      return d[0, 0].cpu().numpy()
+
+  def rough_floor(d, horizon=HORIZON):
+      """On a flat floor gradient / depth = STEP / (row - horizon);
+      upright surfaces give about 0."""
+      d = cv2.GaussianBlur(d, (5, 5), 0)
+      g = np.zeros_like(d)
+      g[STEP:] = d[STEP:] - d[:-STEP]          # grows downwards on the floor
+      v = np.arange(len(d))[:, None]
+      vh = horizon * len(d)
+      floor_like = np.where(v > vh + 1, STEP / np.maximum(v - vh, 1), np.inf)
+      ratio = g / np.maximum(d, 1e-6) / floor_like
+      return ratio > ALPHA, ratio
+
+  def grabcut(img, rough):
+      if not 0.01 < rough.mean() < 0.99:       # needs floor and non-floor
+          return rough
+      k = np.ones((2 * BAND + 1, 2 * BAND + 1), np.uint8)
+      r = rough.astype(np.uint8)
+      mask = np.full(rough.shape, cv2.GC_BGD, np.uint8)
+      mask[cv2.dilate(r, k) > 0] = cv2.GC_PR_BGD
+      mask[rough] = cv2.GC_PR_FGD
+      mask[cv2.erode(r, k) > 0] = cv2.GC_FGD
+      bgd, fgd = np.zeros((1, 65)), np.zeros((1, 65))
+      bgr = cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR)
+      cv2.grabCut(bgr, mask, None, bgd, fgd, 3, cv2.GC_INIT_WITH_MASK)
+      return (mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD)
+
+  def label(img, proc, model, horizon=HORIZON):
+      floor = grabcut(img, rough_floor(inverse_depth(img, proc, model),
+                                       horizon)[0])
+      hsv = cv2.cvtColor(np.array(img), cv2.COLOR_RGB2HSV)
+      blue = cv2.inRange(hsv, TAPE_LO, TAPE_HI) > 0
+      mask = np.full(floor.shape, OTHER, np.uint8)
+      mask[floor] = FLOOR
+      mask[floor & blue] = TAPE   # tape lies on the floor
+      return mask
+  ```,
+  caption: [Automatic labels (`policy/pushpush/floor_mask_preview.py` and
+    `policy/pushpush/make_labels.py`).],
+) <lst:labels>
+
+== Floor and lane-tape U-Net <sec:app-code-unet>
+The U-Net of @sec:unet and its training. Every stage is two $3 times 3$ convolutions with
+batch normalisation and ReLU; the encoder keeps the output of each stage for the skip
+connection before pooling it, and the decoder concatenates it after upsampling. The loss is
+the per-pixel cross-entropy, with each pixel weighted by the weight of its class.
+
+#figure(
+  ```python
+  H, W, CLASSES = 96, 256, 3
+  WIDTHS = (16, 32, 64, 128)
+  CLASS_WEIGHTS = (1.0, 1.0, 5.0)   # other, floor, tape (~2 % of pixels)
+
+  def block(x, n):
+      for _ in range(2):
+          x = tf.keras.layers.Conv2D(n, 3, padding="same", use_bias=False)(x)
+          x = tf.keras.layers.BatchNormalization()(x)
+          x = tf.keras.layers.ReLU()(x)
+      return x
+
+  def unet():
+      inp = tf.keras.Input((H, W, 3))
+      x, skips = inp, []
+      for n in WIDTHS[:-1]:                    # encoder
+          x = block(x, n)
+          skips.append(x)
+          x = tf.keras.layers.MaxPooling2D()(x)
+      x = block(x, WIDTHS[-1])                 # bottleneck
+      for n, s in zip(WIDTHS[-2::-1], skips[::-1]):   # decoder
+          x = tf.keras.layers.UpSampling2D()(x)
+          x = block(tf.keras.layers.Concatenate()([x, s]), n)
+      out = tf.keras.layers.Conv2D(CLASSES, 1, activation="softmax")(x)
+      return tf.keras.Model(inp, out)
+
+  def augment(img, mask):
+      img = tf.cast(img, tf.float32) / 255
+      if tf.random.uniform(()) < 0.5:          # flip image and mask together
+          img, mask = img[:, ::-1], mask[:, ::-1]
+      img = tf.image.random_brightness(img, 0.25)
+      img = tf.image.random_contrast(img, 0.7, 1.3)
+      img = tf.image.random_saturation(img, 0.7, 1.3)
+      img = tf.image.random_hue(img, 0.03)     # small, so the tape stays blue
+      return tf.clip_by_value(img, 0, 1), mask
+
+  # training (from main)
+  weights = tf.constant(CLASS_WEIGHTS)
+  train = (tf.data.Dataset.from_tensor_slices((xt, yt)).shuffle(len(xt))
+           .map(augment, num_parallel_calls=tf.data.AUTOTUNE)
+           .map(lambda x, y: (x, y, tf.gather(weights, tf.cast(y, tf.int32))))
+           .batch(32).prefetch(tf.data.AUTOTUNE))
+  model = unet()
+  model.compile(tf.keras.optimizers.Adam(1e-3),
+                "sparse_categorical_crossentropy",
+                weighted_metrics=["accuracy"])
+  model.fit(train, validation_data=val, epochs=60, callbacks=[
+      tf.keras.callbacks.ModelCheckpoint("best.h5", save_best_only=True),
+      tf.keras.callbacks.ReduceLROnPlateau(patience=5),
+      tf.keras.callbacks.EarlyStopping(patience=15)])
+  ```,
+  caption: [Definition and training of the U-Net (`policy/pushpush/train_unet.py`).],
+) <lst:unet>

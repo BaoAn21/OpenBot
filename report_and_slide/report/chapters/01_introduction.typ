@@ -59,7 +59,8 @@ therefore lowers the barrier to experimenting with learning-based driving (@tab:
 Small self-driving platforms that carry their own computer cost several hundred dollars
 (@tab:cost): OpenBot lists a DonkeyCar with a Raspberry Pi at \$250, the JetBot with an
 NVIDIA Jetson at \$250 and the AWS DeepRacer with an Intel Atom computer at \$400
-@muller2021openbot. When a smartphone takes the place of the computer and the camera, the
+@muller2021openbot. A Duckiebot of Duckietown @paull2017duckietown with an NVIDIA Jetson costs
+20,000,000 VND on the Duckietown website, about \$770. When a smartphone takes the place of the computer and the camera, the
 body only has to carry the actuators and a microcontroller, and OpenBot's body costs \$50
 without the smartphone @muller2021openbot. In this work, the smartphone is not counted
 either. The user is assumed to own one already, or to use an old phone, which still has a
@@ -67,22 +68,22 @@ camera, an IMU and WiFi built in; OpenBot points out that second-hand smartphone
 cheaply and can be given a second life as a robot @muller2021openbot. The car built in this
 work uses an RC car with an ESC and a steering servo, but it needs no Raspberry Pi and no
 camera, since the phone provides both; only a small microcontroller is added
-(@ch:platform). Without the smartphone, its parts cost 2,970,000 VND (@tab:bom).
+(@ch:platform). Without the smartphone, its parts cost 2,970,000 VND (@tab:bom), about \$114.
+Prices in VND are converted at 26,000 VND per US dollar.
 
 #figure(
   table(
     columns: (auto, auto, auto),
     align: (left, left, right),
     table.header([*Platform*], [*Onboard computer*], [*Cost*]),
+    [Duckietown (Duckiebot)], [NVIDIA Jetson], [≈ \$770],
     [AWS DeepRacer], [Intel Atom], [\$400],
     [DonkeyCar], [Raspberry Pi], [\$250],
     [JetBot], [NVIDIA Jetson], [\$250],
     [OpenBot], [Smartphone (not included)], [\$50],
-    [This work], [Smartphone (not included)], [2,970,000 VND],
+    [This work], [Smartphone (not included)], [≈ \$114],
   ),
-  caption: [Cost of small self-driving platforms. The first four rows are the retail costs
-    in US dollars reported by OpenBot @muller2021openbot; the last row is the price paid for
-    the parts of this work (@tab:bom). The cost of the smartphone is not included.],
+  caption: [Cost of small self-driving platforms, in US dollars.],
 ) <tab:cost>
 
 == Camera-Only Driving and Smartphones as Robot Computers <sec:camera-only>
@@ -141,9 +142,10 @@ environment solely through the monocular camera of a smartphone and performs all
 computation on that phone, can learn to drive around a track from human demonstrations. The
 vehicle learns to predict steering and throttle directly from camera images, for both
 forward and reverse driving, and it follows a high-level command (go straight, turn left,
-turn right, reverse) given by the user.
+turn right, reverse) given by the user. In addition, the same camera should let the car stop
+for obstacles in front of it and warn when it is about to leave its lane.
 
-Three research questions guide the work:
+Four research questions guide the work:
 
 - *RQ1 – Feasibility.* Can a smartphone-only RC car with Ackermann steering, trained by
   imitation learning on about half an hour of driving data, reliably complete the
@@ -153,6 +155,9 @@ Three research questions guide the work:
   frame?
 - *RQ3 – Evaluation.* Do offline metrics computed on recorded test data predict how well a
   model drives in closed loop on the real track?
+- *RQ4 – Single-camera driver assistance.* Can the phone's single camera, with a
+  segmentation network trained only on automatically generated labels, detect obstacles and
+  lane departures reliably enough to stop or warn the car?
 
 == Objectives <sec:objectives>
 The aim of this thesis is to develop an RC car that uses a smartphone as its computer and
@@ -174,8 +179,8 @@ this aim, the following objectives are defined:
   that simplifies running the training pipeline.
 - *Deployment and evaluation.* Deploy the trained models on the smartphone with TensorFlow
   Lite and evaluate them in closed loop on the track, in addition to offline metrics.
-- *Extensions.* Run the driving models on a newer runtime, LiteRT, and add obstacle
-  detection and a lane departure warning that use only the phone's single camera.
+- *Extensions.* Add obstacle detection and a lane departure warning that use only the
+  phone's single camera.
 
 == Scope and Limitations <sec:scope>
 The thesis is deliberately limited in several respects, which are discussed again in
@@ -211,7 +216,7 @@ The main contributions of this thesis are:
   frames on the phone (@ch:platform and @ch:learning).
 - *A closed-loop evaluation of camera-only imitation learning on a real vehicle.* Three
   models, two single-frame models provided by OpenBot (PilotNet and CIL-Mobile-Fast) and
-  the recurrent model, are compared offline and in 160 closed-loop trials on the track
+  the recurrent model, are compared offline and in 320 closed-loop trials on the track, at night and in the morning
   (@ch:evaluation).
 - *Obstacle detection and lane departure warning with a single camera.* A small U-Net,
   trained on automatically generated labels, segments the floor and the lane tape in the
@@ -233,8 +238,8 @@ short introduction and end with a chapter summary.
   function, the training procedure and the deployment on the phone.
 - @ch:evaluation presents the offline and closed-loop evaluation of the models and
   discusses the results.
-- @ch:extensions presents the extensions of the platform: the OpenBot Pilot application on
-  LiteRT, and obstacle detection and lane departure warning with the phone's single camera.
+- @ch:extensions presents the extensions of the platform: obstacle detection and lane
+  departure warning with the phone's single camera.
 - @ch:conclusion concludes the thesis, answers the research questions and outlines future
   work.
 

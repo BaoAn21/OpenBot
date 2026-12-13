@@ -303,8 +303,9 @@
 )[#text(size: 8pt, weight: "bold", fill: rgb("#9a6b00"))[AI-ADDED IN DOCX – REVIEW]
   #parbreak() #body]
 #let ai-inline(body) = highlight(fill: rgb("#fff4c2"), body)
-#let docx-note(body) = block(
+// Hidden with `typst compile --input notes=false main.typ` (the layout check copy).
+#let docx-note(body) = if sys.inputs.at("notes", default: "true") == "false" { none } else { block(
   width: 100%, breakable: true, fill: luma(240), radius: 2pt,
   stroke: (left: 3pt + luma(140)), inset: (x: 8pt, y: 6pt),
 )[#text(size: 8pt, weight: "bold", fill: luma(80))[DOCX NOTE – DELETE WHEN DONE]
-  #parbreak() #set text(size: 9.5pt); #body]
+  #parbreak() #set text(size: 9.5pt); #body] }

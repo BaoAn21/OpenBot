@@ -5,7 +5,9 @@
 == Introduction <sec:eval-intro>
 This chapter evaluates the three driving models of @ch:learning: CIL-Mobile-Fast, PilotNet
 and the recurrent model. They are evaluated offline on the recorded test data and in closed
-loop on the track. The closed-loop evaluation follows the protocol of OpenBot
+loop on the track. Offline, a model only predicts the commands for recorded frames, and its
+predictions do not change what it sees next. In closed loop, the model drives the car itself,
+so each command it sends changes the next camera frame it receives. The closed-loop evaluation follows the protocol of OpenBot
 @muller2021openbot, adapted to the track and manoeuvres of this work.
 
 @sec:eval-method describes how the models were trained and evaluated. Each of the next three
@@ -69,7 +71,7 @@ checkpoint, because the direction metric counts any predicted steering within 0.
 as the right direction. A model that has not yet learned to steer, and predicts values
 close to zero, would therefore get a high score.
 
-=== Closed-Loop Protocol <sec:closed-loop>
+=== Protocol of the Tests on the Track <sec:closed-loop>
 Six segments are defined, numbered S1 to S6 and listed in @tab:segments. Together they
 cover every manoeuvre of the dataset: driving straight along the corridor in both directions, the right
 turn into branch A, the left turn into branch B, and reversing out of each branch.
@@ -98,11 +100,15 @@ segment. The command of a segment is set before the start. CIL-Mobile-Fast and t
 pairs of a forward and a backward model of the same architecture on the Autopilot Session
 screen (@sec:app-session), on all six segments. PilotNet was trained for forward driving
 only (@sec:pilotnet), so it is evaluated on the four forward segments S1 to S4 only. In total, 160 trials were
-driven.
+driven in each lighting condition, 320 in all.
 
 All trials were run with the same phone and car, in the _model_ throttle mode of the
 Autopilot Session screen, where the car drives at the throttle predicted by the model. The
 models therefore differ not only in their steering but also in their speed. Every run was recorded with the screen's logging enabled.
+
+The trials were first driven at night under room lighting (@sec:res-closed). All six
+segments were driven again in the morning under daylight, ten trials each per model
+(@sec:morning).
 
 Two metrics are measured: the success of each trial and the inference speed. The
 distance driven and the number of collisions were not recorded; instead, the cause of
@@ -111,7 +117,8 @@ every failure was noted.
 - *Success.* Whether the segment was completed. A trial fails as soon as the car runs
   over the boundary tape or collides with an obstacle.
 - *Inference speed.* For every processed frame, the time for converting the camera image
-  into the model's input and for the TensorFlow Lite call is measured. For the recurrent
+  into the model's input and for the TensorFlow Lite call is measured, and its median over a
+  run is reported. For the recurrent
   model, it also includes building its three input frames from the frame history
   (@sec:app-seq).
 
@@ -144,8 +151,7 @@ after 72 epochs for the backward model. The kept checkpoints are from epochs 43 
 === Offline Results
 On the test split, the forward model (@fig:samples-cil-fwd) predicts 37.6 % of the frames
 within 0.1 of the target steering and 73.3 % in the right direction. Its steering MAE is
-0.197 and its throttle MAE 0.161. The backward model (@fig:samples-cil-bwd in
-@ch:appendix-eval) reaches 40.9 % and 75.1 %, with a steering MAE of 0.216 and a throttle
+0.197 and its throttle MAE 0.161. The backward model (@fig:samples-cil-bwd) reaches 40.9 % and 75.1 %, with a steering MAE of 0.216 and a throttle
 MAE of 0.142.
 
 At the kept checkpoint, the forward model predicts 48.7 % of the training frames within 0.1
@@ -159,16 +165,20 @@ backward model it reaches 45.2 % at epoch 67.
   caption: [Predictions of the forward CIL-Mobile-Fast model on 20 random test frames.],
 ) <fig:samples-cil-fwd>
 
-=== Closed-Loop Results
+#figure(
+  image("../figures/cil_bwd_eval_samples.png", width: 100%),
+  caption: [Predictions of the backward CIL-Mobile-Fast model on 20 random test frames.],
+) <fig:samples-cil-bwd>
+
+=== Results on the Track at Night
 CIL-Mobile-Fast completed all 40 forward trials. Both straights (S1 and S2), the right
 turn into branch A (S3) and the left turn into branch B (S4) succeeded in ten out of ten
 trials. Backward, it completed eight out of ten trials out of each branch (S5 and S6), 16
 out of 20 in total. Over all six segments, it succeeded in 56 of 60 trials (93.3 %).
 
-On the phone, the forward model needs 20.1 ms per frame on average (median 19.8 ms, 95th
-percentile 25.3 ms), which corresponds to 49.7 FPS. The backward model needs 20.0 ms. The
-model processed 29.4 frames per second. Only about 2 % of the camera frames were skipped
-because they arrived while the model was still busy with the previous frame.
+On the phone, the forward model needs 4.8 ms per frame (median; 95th percentile 14.4 ms),
+and the backward model 6.1 ms. The model processed 30.0 frames per second, so practically no
+camera frame was skipped.
 
 == Results: PilotNet <sec:res-pilotnet>
 
@@ -203,18 +213,14 @@ forward test frames, whatever the target.
   caption: [Predictions of PilotNet on the same 20 test frames as @fig:samples-cil-fwd.],
 ) <fig:samples-pilotnet-fwd>
 
-=== Closed-Loop Results
+=== Results on the Track at Night
 PilotNet completed all ten trials of the straight S1 and of both turns (S3 and S4). On
-the straight S2, driving down the corridor towards branch B, it completed only three of
-ten trials. In one of the seven failed trials, the car hit the wall. In the other six, it
-reached the end of the segment, but only after running over the boundary tape and then
-steering back so strongly that it drove a sharp, C-shaped path. These trials count as
-failures. In total, PilotNet completed
-33 of 40 forward trials (82.5 %).
+the straight S2, driving down the corridor towards branch B, it completed six of ten
+trials. In total, PilotNet completed 36 of 40 forward trials (90 %).
 
-On the phone, PilotNet needs 19.5 ms per frame on average (median 19.1 ms, 95th percentile
-25.1 ms), which corresponds to 51.3 FPS. It processed 29.3 frames per second and, like
-CIL-Mobile-Fast, skipped only about 2 % of the camera frames.
+On the phone, PilotNet needs 10.8 ms per frame (median; 95th percentile 20.7 ms). It
+processed 29.8 frames per second and, like CIL-Mobile-Fast, skipped practically no camera
+frame.
 
 == Results: Recurrent Model <sec:res-rnn>
 
@@ -245,7 +251,7 @@ after 47 epochs for the backward model. The kept checkpoints are from epochs 55 
 === Offline Results
 On the test split, the forward model (@fig:samples-rnn-fwd) predicts 42.9 % of the frames within 0.1 of the target
 steering and 77.4 % in the right direction. Its steering MAE is 0.183 and its throttle MAE
-0.150. The backward model reaches 41.6 % and 80.2 %, with a steering MAE of 0.191 and a
+0.150. The backward model (@fig:samples-rnn-bwd) reaches 41.6 % and 80.2 %, with a steering MAE of 0.191 and a
 throttle MAE of 0.128.
 
 At the kept checkpoint, the forward model predicts 50.0 % of the training frames within 0.1
@@ -258,21 +264,25 @@ values are almost equal: 42.3 % and 41.6 %.
     @fig:samples-cil-fwd.],
 ) <fig:samples-rnn-fwd>
 
-=== Closed-Loop Results
+#figure(
+  image("../figures/rnn_bwd_eval_samples.png", width: 100%),
+  caption: [Predictions of the backward recurrent model on the same 20 test frames as
+    @fig:samples-cil-bwd.],
+) <fig:samples-rnn-bwd>
+
+=== Results on the Track at Night
 The recurrent model completed nine of ten trials on each straight (S1 and S2). In the two
 failed trials, the car ran over the boundary tape but did not hit anything. It completed
-eight of ten right turns into branch A (S3), but only one of ten left turns into branch B
-(S4). In the nine failed left turns, and in the two failed right turns, the car hit an
-obstacle at the junction. Backward, it completed nine of ten trials out of branch A (S5),
-but only five of ten out of branch B (S6), the same branch where its left turn failed. In
-total, it completed 27 of 40 forward trials (67.5 %) and 14 of 20 backward trials (70 %),
-or 41 of 60 over all six segments (68.3 %).
+eight of ten right turns into branch A (S3) and eight of ten left turns into branch B (S4).
+In the two failed right turns, the car hit an obstacle at the junction. Backward, it completed nine of ten trials out of branch A (S5) and seven of ten out of
+branch B (S6). In total, it completed 34 of 40 forward trials (85 %) and 16 of 20 backward trials (80 %),
+or 50 of 60 over all six segments (83.3 %).
 
-On the phone, the forward model needs 54.2 ms per frame on average (median 53.9 ms, 95th
-percentile 60.2 ms), which corresponds to 18.4 FPS. The backward model needs 55.0 ms. The
-model runs its convolutional network on each of its three input frames and then runs the two
-LSTM layers. While it is busy, the next camera frame arrives and is skipped. It therefore
-processes only about every second camera frame, 14.7 frames per second.
+On the phone, the forward model needs 12.0 ms per frame (median; 95th percentile 17.8 ms),
+and the backward model 11.8 ms. The model runs its convolutional network on each of its three
+input frames and then runs the two LSTM layers, so it needs about 2.5 times as long as
+CIL-Mobile-Fast. It still processed 30.0 frames per second and skipped practically no camera
+frame.
 
 == Comparison of the Models <sec:res-compare>
 
@@ -319,7 +329,7 @@ whatever the target. For example, on frame \#5819 the target of 0.29 is predicte
 and 0.71. The predicted backward throttle stays between −0.63 and −0.81, for targets
 between −0.33 and −1.00.
 
-=== Closed-Loop Results <sec:res-closed>
+=== Results on the Track at Night <sec:res-closed>
 The number of successful trials per segment of the three models is given in
 @tab:closed-loop.
 
@@ -336,19 +346,60 @@ The number of successful trials per segment of the three models is given in
     ),
     [CIL-Mobile-Fast], [*10*], [*10*], [*10*], [*10*], [8], [8], [*40/40*\ (100%)],
       [*16/20*\ (80%)], [*56/60*\ (93.3%)],
-    [PilotNet], [*10*], [3], [*10*], [*10*], [–], [–], [33/40\ (82.5%)], [–], [–],
-    [Recurrent model], [9], [9], [8], [1], [*9*], [5], [27/40\ (67.5%)], [14/20\ (70%)],
-      [41/60\ (68.3%)],
+    [PilotNet], [*10*], [6], [*10*], [*10*], [–], [–], [36/40\ (90%)], [–], [–],
+    [Recurrent model], [9], [9], [8], [8], [*9*], [7], [34/40\ (85%)], [*16/20*\ (80%)],
+      [50/60\ (83.3%)],
   )
   },
-  caption: [Closed-loop evaluation: successful trials out of ten per segment.],
+  caption: [Results on the track at night: successful trials out of ten per segment.],
 ) <tab:closed-loop>
 
-CIL-Mobile-Fast is the only model that completed every forward trial, and it is better
-than the recurrent model when reversing (16 against 14 of 20 trials). PilotNet matches
-CIL-Mobile-Fast on three of the four forward segments but fails on the straight S2. The
-recurrent model is the weakest on the forward segments, mainly because of the left turn
-into branch B.
+CIL-Mobile-Fast is the only model that completed every forward trial. When reversing, it
+and the recurrent model completed the same number of trials (16 of 20). PilotNet matches
+CIL-Mobile-Fast on three of the four forward segments, and all of its failures are on the
+straight S2. The recurrent model failed at most two of ten trials on each forward segment.
+
+=== Results on the Track in the Morning <sec:morning>
+In the morning, daylight from a window lights the track instead of the room lighting used at
+night (@fig:morning).
+
+#figure(
+  image("../figures/light_test_bright_crop.jpg", width: 75%),
+  caption: [The track in the morning, seen by the phone.],
+) <fig:morning>
+ The results of the ten trials per segment driven in the morning are given in
+@tab:morning, in the same form as those at night in @tab:closed-loop.
+
+#figure(
+  {
+  set text(size: 0.9em)
+  set par(justify: false)
+  table(
+    columns: 10,
+    align: (left,) + (center,) * 9,
+    table.header(
+      [*Model*], [*S1*], [*S2*], [*S3*], [*S4*], [*S5*], [*S6*], [*Forward*\ (S1–S4)],
+      [*Backward*\ (S5–S6)], [*Total*],
+    ),
+    [CIL-Mobile-Fast], [*10*], [*10*], [*7*], [*10*], [*8*], [*9*], [*37/40*\ (92.5%)],
+      [*17/20*\ (85%)], [*54/60*\ (90%)],
+    [PilotNet], [*10*], [6], [6], [9], [–], [–], [31/40\ (77.5%)], [–], [–],
+    [Recurrent model], [*10*], [*10*], [*7*], [*10*], [*8*], [*9*], [*37/40*\ (92.5%)],
+      [*17/20*\ (85%)], [*54/60*\ (90%)],
+  )
+  },
+  caption: [Results on the track in the morning: successful trials out of ten per segment.],
+) <tab:morning>
+
+In the morning, CIL-Mobile-Fast and the recurrent model completed the same number of trials,
+54 of 60, and PilotNet 31 of 40 forward trials. Both straights (S1 and S2) were completed in
+all ten trials by CIL-Mobile-Fast and the recurrent model, and the straight S1 by PilotNet.
+The left turn into branch B (S4) and reversing out of both branches (S5 and S6) stay at or
+close to their results at night. The right turn into branch A (S3) is the weakest segment of
+all three models in the morning, with seven of ten successful trials for CIL-Mobile-Fast and
+the recurrent model and six for PilotNet, against ten, eight and ten at night. A likely
+cause is the daylight from the window, which changes the appearance of the track at this
+junction in the morning. PilotNet completed six of ten trials on the straight S2, as at night.
 
 === Inference Speed <sec:speed>
 The size and inference speed of the three forward models are summarised in @tab:speed.
@@ -359,36 +410,38 @@ The size and inference speed of the three forward models are summarised in @tab:
   set par(justify: false)
   table(
     inset: (x: 5pt, y: 5pt),
-    columns: (auto, auto, auto, auto, auto, auto, auto),
-    align: (left, right, right, right, right, right, right),
+    columns: (auto, auto, auto, auto, auto, auto),
+    align: (left, right, right, right, right, right),
     table.header(
-      [*Model*], [*Parameters*], [*Mean time*], [*95th perc.*], [*FPS*], [*Frames/s*],
-      [*Skipped*],
+      [*Model*], [*Parameters*], [*Median time*], [*95th perc.*], [*Frames/s*], [*Skipped*],
     ),
-    [CIL-Mobile-Fast], [1.32 M], [20.1 ms], [25.3 ms], [49.7], [29.4], [2 %],
-    [PilotNet], [9.57 M], [19.5 ms], [25.1 ms], [51.3], [29.3], [2 %],
-    [Recurrent model], [0.50 M], [54.2 ms], [60.2 ms], [18.4], [14.7], [≈ 50 %],
+    [CIL-Mobile-Fast], [1.32 M], [4.8 ms], [14.4 ms], [30.0], [0.2 %],
+    [PilotNet], [9.57 M], [10.8 ms], [20.7 ms], [29.8], [0.7 %],
+    [Recurrent model], [0.50 M], [12.0 ms], [17.8 ms], [30.0], [0.3 %],
   )
   },
   caption: [Size and inference speed of the forward models on the phone.],
 ) <tab:speed>
 
-CIL-Mobile-Fast and PilotNet need about 20 ms per frame and process all but about 2 % of the
-camera frames. The recurrent model needs 2.7 times as long and processes only about every
-second frame.
+CIL-Mobile-Fast is the fastest model with 4.8 ms per frame; PilotNet needs 10.8 ms and the
+recurrent model 12.0 ms. All three models process practically every camera frame they
+receive.
 
 The size of a model does not predict its speed. The recurrent model has the fewest
-parameters but is the slowest, and PilotNet, with seven times the parameters of
-CIL-Mobile-Fast, is just as fast. 97 % of PilotNet's parameters are in its first fully
-connected layer (@sec:pilotnet), where each weight is used only once per frame. Counted over
-all layers, PilotNet needs about 69 million multiply-accumulate operations per frame and
-CIL-Mobile-Fast about 36 million, but this difference does not show in the measured times.
-In OpenBot, PilotNet ran faster than CIL-Mobile-Fast (60 against 47 frames per second)
-@muller2021openbot; on the phone used in this work, the two are equally fast.
+parameters but is the slowest, because it runs its convolutional network on three frames,
+and PilotNet has seven times the parameters of CIL-Mobile-Fast but needs only about twice
+as long. 97 % of PilotNet's parameters are in its first fully
+connected layer (@sec:pilotnet), where each weight is used only once per frame. Counting, for
+each convolutional layer, its output size times its kernel size times its input channels,
+and for each fully connected layer its inputs times its outputs, PilotNet needs about 69
+million multiply-accumulate operations per frame and CIL-Mobile-Fast about 36 million, a
+ratio close to that of their measured times. In OpenBot, PilotNet ran faster than
+CIL-Mobile-Fast (60 against 47 frames per second) @muller2021openbot; on the phone used in
+this work, it is the slower of the two.
 
 === Statistical Analysis of the Closed-Loop Results <sec:stats>
-// Checked 2026-12-12: every interval and p-value below was recomputed (Wilson, z = 1.96;
-// two-sided Fisher exact test) and matches.
+// Recomputed 2026-12-12 with the new results (Wilson, z = 1.96; two-sided Fisher exact
+// test).
 With ten trials per segment, the closed-loop success rates are subject to considerable
 sampling uncertainty. @tab:stats gives 95 % Wilson confidence intervals for the success
 rates, and Fisher's exact test for the pairwise differences between the models
@@ -402,44 +455,43 @@ rates, and Fisher's exact test for the pairwise differences between the models
     align: (left, center, center, center),
     table.header([*Comparison / rate*], [*Successes*], [*95 % CI*], [*p-value*]),
     [CIL-Mobile-Fast, total], [56/60], [84.1 – 97.4 %], [],
-    [Recurrent model, total], [41/60], [55.8 – 78.7 %], [],
+    [Recurrent model, total], [50/60], [72.0 – 90.7 %], [],
     [CIL-Mobile-Fast, forward], [40/40], [91.2 – 100 %], [],
-    [PilotNet, forward], [33/40], [68.1 – 91.3 %], [],
-    [Recurrent model, forward], [27/40], [52.0 – 79.9 %], [],
+    [PilotNet, forward], [36/40], [76.9 – 96.0 %], [],
+    [Recurrent model, forward], [34/40], [70.9 – 92.9 %], [],
     [CIL-Mobile-Fast, backward], [16/20], [58.4 – 91.9 %], [],
-    [Recurrent model, backward], [14/20], [48.1 – 85.5 %], [],
-    [CIL-Mobile-Fast vs. recurrent, total], [56/60 vs. 41/60], [], [< 0.001],
-    [CIL-Mobile-Fast vs. recurrent, forward], [40/40 vs. 27/40], [], [< 0.001],
-    [CIL-Mobile-Fast vs. PilotNet, forward], [40/40 vs. 33/40], [], [0.012],
-    [PilotNet vs. recurrent, forward], [33/40 vs. 27/40], [], [0.196],
-    [CIL-Mobile-Fast vs. recurrent, backward], [16/20 vs. 14/20], [], [0.716],
+    [Recurrent model, backward], [16/20], [58.4 – 91.9 %], [],
+    [CIL-Mobile-Fast vs. recurrent, total], [56/60 vs. 50/60], [], [0.153],
+    [CIL-Mobile-Fast vs. recurrent, forward], [40/40 vs. 34/40], [], [0.026],
+    [CIL-Mobile-Fast vs. PilotNet, forward], [40/40 vs. 36/40], [], [0.116],
+    [PilotNet vs. recurrent, forward], [36/40 vs. 34/40], [], [0.737],
+    [CIL-Mobile-Fast vs. recurrent, backward], [16/20 vs. 16/20], [], [1.000],
   )
   },
   caption: [Uncertainty of the closed-loop success rates. Confidence intervals are 95 %
     Wilson intervals; p-values are from a two-sided Fisher's exact test.],
 ) <tab:stats>
 
-The advantage of CIL-Mobile-Fast over the recurrent model, overall and in forward driving,
-and over PilotNet in forward driving, is statistically significant at the 5 % level. The
-difference between PilotNet and the recurrent model, and the difference between
-CIL-Mobile-Fast and the recurrent model when reversing, are not: with 20 to 40 trials, these
-differences could arise by chance. The trials of one segment are treated as independent
-here; since they were driven in sequence on one evening, this is an approximation.
+Only the advantage of CIL-Mobile-Fast over the recurrent model in forward driving (40 against
+34 of 40 trials) is statistically significant at the 5 % level. The other differences are
+not: over all six segments, CIL-Mobile-Fast and the recurrent model completed 56 and 50 of
+60 trials, and in forward driving, CIL-Mobile-Fast and PilotNet completed 40 and 36 of 40
+trials, but with 20 to 60 trials such differences could arise by chance. The trials of one segment are treated as independent
+here; since they were driven in sequence in one session, this is an approximation.
 
 == Discussion <sec:discussion>
 
 === Best Model on the Track
 CIL-Mobile-Fast is the best of the three models on the track. It is the only model that
-completed every forward trial, and it is better than the recurrent model when reversing (16
-against 14 of 20 trials, although this difference is not significant). It is also
-one of the two fastest models and processes almost every camera frame. The architecture,
+completed every forward trial, and when reversing it is as good as the recurrent model (16 of
+20 trials each). It is also one of the two fastest models. Its lead over PilotNet and, over
+all six segments, over the recurrent model is small and not statistically significant. The architecture,
 used unchanged from OpenBot, is therefore the best choice for the car in this work.
 
 === Offline Metrics versus Closed-Loop Performance
 The offline metrics did not predict this ranking. The recurrent model is better than both
 single-frame models on every offline metric in both driving directions (@tab:offline), but
-it is the weakest model on the track, with 27 of 40 forward trials against 40 for
-CIL-Mobile-Fast. PilotNet is slightly worse than CIL-Mobile-Fast both offline and on the
+on the track it completed 34 of 40 forward trials against 40 for CIL-Mobile-Fast. PilotNet is slightly worse than CIL-Mobile-Fast both offline and on the
 track. OpenBot reports that the offline metrics are only weakly related to the driving
 performance @muller2021openbot, and Codevilla et al. reached the same conclusion in
 simulation @codevilla2018offline; the results of this work agree. A few percentage points on
@@ -447,77 +499,59 @@ the test split do not carry over to the closed-loop result, where the model's ow
 decide which frames it sees next @ross2011dagger.
 
 === Distribution of Failures
-The failures are not spread evenly over the track. Nine of the thirteen forward failures of
-the recurrent model happened in the left turn into branch B, and its weakest backward
-segment is reversing out of the same branch, so its problems are at one junction. PilotNet
-failed only on the straight S2, by steering back too strongly after running over the tape.
+The failures of PilotNet are concentrated on one segment: all four of them happened on the
+straight S2. The six forward failures of the recurrent model are spread over all four forward
+segments, and its weakest segment is reversing out of branch B (S6), with three failures.
 Every model was evaluated on the same segments, so these differences come from the models
-and not only from the segments: CIL-Mobile-Fast completed the same left turn and the same
-straight in all ten trials.
+and not only from the segments: CIL-Mobile-Fast completed the same straight in all ten
+trials.
 
 === Temporal Context and Reaction Time
-The recurrent model also differs from the single-frame models in its timing. It processes a
-frame every 68 ms on average, and its steering is based on a frame that is about 55 ms old
-when the command is sent. CIL-Mobile-Fast and PilotNet update the command every 34 ms.
-A slower and later reaction could explain part of its failures, especially in the
-sharpest manoeuvre, the left turn into branch B, but whether this adds to its failures was
-not tested in this work. The offline advantage of the recurrent model shows that the
-frame history does carry useful information; on this platform, however, this advantage is
-outweighed in closed loop.
+The recurrent model needs about 2.5 times as long per frame as CIL-Mobile-Fast, but it
+still processes practically every camera frame, so all three models update the command at
+the camera's rate of about 30 times per second. The offline advantage of the recurrent model
+shows that the frame history carries useful information; on the track, however, it did not
+lead to more successful trials than the single-frame CIL-Mobile-Fast.
 
 === Model Size
 PilotNet confirms the observation of OpenBot that the larger network does not drive better
 @muller2021openbot. With seven times the parameters of CIL-Mobile-Fast, it fits the training
 data much more closely (training loss 0.014 against validation loss 0.085), but
-it is not better on the test split or on the track, and on the phone used in this work it is
-not faster either.
+it is not better on the test split or on the track (36 against 40 of 40 forward trials), and
+on the phone used in this work it is slower.
 
 === Threats to Validity <sec:threats>
 The evaluation has several limitations:
 
 - *Single training run.* Each model was trained only once, so the differences between the
   models include the effect of the random initialisation @codevilla2019limitations.
-- *Number of trials and conditions.* Each segment was driven ten times per model, on one
-  evening under one lighting condition. As @tab:stats shows, some differences are within
-  the sampling uncertainty.
+- *Number of trials and conditions.* Each segment was driven ten times per model at
+  night and ten times in the morning, on one day each, so other lighting conditions, such
+  as direct sunlight on the whole track, were not tested. As @tab:stats shows, most
+  differences are within the sampling uncertainty.
 - *Speed confound.* The throttle was predicted by the models, so the models also drove at
   different speeds; the Fixed throttle mode (@sec:app-session), which would compare the
   steering alone, was not used in the evaluation.
 - *Missing measures.* The distance driven before a failure and the number of collisions,
-  which OpenBot reports, were not recorded.
+  which OpenBot reports, were not recorded, and the takeovers per minute that the web
+  application computes from the logged runs (@sec:webapp) are not reported.
+- *No ablation study.* The effect of single design choices, such as the turn-weighted loss,
+  the noise, recovery and takeover recordings, or the number and spacing of the frames of the
+  recurrent model, was not measured separately.
 - *Single environment.* All data and trials come from one indoor track, so the results do
   not show how the models generalise to other environments.
 
 == Chapter Summary <sec:eval-summary>
-This chapter evaluated the three driving models offline on 10,224 held-out frames and in 160
-closed-loop trials on six track segments. CIL-Mobile-Fast completed 56 of 60 trials,
-including all 40 forward trials, at 20 ms per frame, and is the best model for the car.
-PilotNet, with seven times as many parameters, completed 33 of 40 forward trials at the same
-speed. The recurrent model was the best on every offline metric but the weakest on the
-track, with 41 of 60 trials, most of its failures concentrated at one junction, and it needs
-54 ms per frame. The advantage of CIL-Mobile-Fast over the other two models in forward
-driving is statistically significant. The results confirm that offline metrics are poor
-predictors of closed-loop driving, and that neither a larger network nor temporal context
-automatically improves a camera-only policy on a phone.
+This chapter evaluated the three driving models offline on 10,224 held-out frames and in 320
+closed-loop trials on six track segments, at night and in the morning. CIL-Mobile-Fast completed 56 of 60 trials,
+including all 40 forward trials, at 4.8 ms per frame, and is the best model for the car.
+PilotNet, with seven times as many parameters, completed 36 of 40 forward trials at 10.8 ms
+per frame. The recurrent model was the best on every offline metric and completed 50 of 60
+trials on the track at 12.0 ms per frame. In the morning, under daylight, CIL-Mobile-Fast and the
+recurrent model completed 54 of 60 trials each and PilotNet 31 of 40, and the right turn into
+branch A became the weakest segment of all three models, with six or seven of ten successful
+trials. Only the advantage of CIL-Mobile-Fast over the
+recurrent model in forward driving is statistically significant. The results confirm that
+offline metrics are poor predictors of closed-loop driving, and that neither a larger network
+nor temporal context automatically improves a camera-only policy on a phone.
 
-#docx-note[
-GHI CHÚ – THÔNG TIN CẦN BỔ SUNG CHO CHƯƠNG 5
-
-+ Mục 5.6.4 (phân tích thống kê) là phần mới, được tính từ đúng số liệu thử nghiệm trong báo
-  cáo (khoảng tin cậy Wilson 95 %, kiểm định Fisher hai phía). Sinh viên cần kiểm tra lại
-  cách tính và có thể trích dẫn tài liệu về phương pháp thống kê.
-+ Huấn luyện lặp lại với nhiều seed (ví dụ 3–5 lần mỗi mô hình) và báo cáo trung bình ± độ
-  lệch chuẩn của các chỉ số offline – đây là bổ sung quan trọng nhất để kết luận vững hơn.
-+ Thử nghiệm ở chế độ Fixed throttle để so sánh riêng khả năng lái (loại bỏ yếu tố tốc độ
-  khác nhau giữa các mô hình).
-+ Đánh giá dưới các điều kiện ánh sáng khác (sáng, chiều, tối) – hiện chỉ có một buổi tối.
-+ Ablation study (đề xuất): có/không turn-weighted loss; có/không dữ liệu
-  noise/recovery/takeover; số khung hình và khoảng cách khung hình của mô hình hồi quy. Đây
-  là cách tự nhiên để tăng khối lượng chương thực nghiệm lên tương đương luận văn mẫu.
-+ Chỉ số bổ sung: quãng đường trung bình trước khi thất bại, số lần can thiệp (takeover) mỗi
-  phút – web app đã có tính năng này (Mục 3.6) nhưng chưa có số liệu trong báo cáo.
-+ Phân tích lỗi bằng hình ảnh: ảnh chụp/khung hình tại thời điểm mô hình hồi quy thất bại ở
-  cua trái vào nhánh B; có thể thêm saliency map để giải thích mô hình nhìn vào đâu.
-+ So sánh độ trễ khi chạy trên GPU delegate / NNAPI (nếu có thể) để bổ sung cho Mục 5.6.3.
-+ Số liệu 69 triệu và 36 triệu phép MAC ở Mục 5.6.3 lấy từ báo cáo gốc; nên nêu cách tính.
-]

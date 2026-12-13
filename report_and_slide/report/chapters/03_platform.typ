@@ -240,9 +240,8 @@ light (@fig:car-rear).
 The phone used throughout this work is a Xiaomi 14T (@tab:phone). Its system-on-chip, the
 MediaTek Dimensity 8300-Ultra, combines an eight-core CPU with a GPU and a neural processing
 unit, the MediaTek NPU 780 @xiaomi14t_specs, which MediaTek describes as its AI processor for
-running neural networks on the phone @mediatek_d8300. The driving models of @ch:evaluation
-run on the CPU (@sec:deployment); the application of @ch:extensions can also run them on the
-GPU or the NPU (@sec:pilot). The applications read 1280 × 720 frames from the phone's rear
+running neural networks on the phone @mediatek_d8300. All driving models in this work
+run on the CPU (@sec:deployment). The applications read 1280 × 720 frames from the phone's rear
 camera.
 
 #figure(
@@ -266,7 +265,7 @@ camera.
 ) <tab:phone>
 
 === Parts and Cost <sec:bom>
-The car is built from the parts listed in @tab:bom, which cost 2,970,000 VND in total. The
+The car is built from the parts listed in @tab:bom, which cost 2,970,000 VND (about \$114) in total. The
 smartphone is not counted, since the user is assumed to own one already or to use an old
 phone (@sec:motivation). The battery came with the RC car. The microcontroller is the most
 expensive electronic part because of its built-in display, which is used only as the car's
@@ -723,7 +722,7 @@ segments driven by the person can be extracted as new training data.
 
 === Running Sequence Models on the Phone <sec:app-seq>
 OpenBot's autopilot passes a single camera frame to the model. The recurrent model of
-@sec:rnn instead takes three frames, $(I_(t-6), I_(t-3), I_t)$, stacked along the colour
+@sec:rnn instead takes three frames, $(I_(n-6), I_(n-3), I_n)$, stacked along the colour
 channels into one input with nine channels instead of three. The application therefore
 treats such models as a separate model type and runs them in two places: the Autopilot Seq
 screen, which drives with a single sequence model and was used to test these models on the
@@ -890,14 +889,3 @@ recordings, sessions, training runs and models. With this platform, all requirem
 command at a controllable speed, it stops when the link is lost, and the OpenBot software
 and data format are reused.
 
-#docx-note[
-GHI CHÚ – THÔNG TIN CẦN BỔ SUNG CHO CHƯƠNG 3
-
-+ Mục 3.2 (yêu cầu thiết kế R1–R6) là mục mới, suy ra từ nội dung báo cáo; sinh viên cần
-  xác nhận.
-+ Bảng linh kiện và chi phí (Mục 3.3.7): còn thiếu thông số servo (mô-men xoắn, tốc độ),
-  pin (loại, dung lượng, điện áp) và cáp USB-C OTG.
-+ Đo đạc hệ thống (nên bổ sung để tăng khối lượng thực nghiệm): độ trễ end-to-end từ lúc
-  chụp khung hình đến lúc servo chấp nhận lệnh; độ trễ đường truyền serial; kiểm thử
-  failsafe (rút cáp, tắt app) với thời gian dừng đo được.
-]

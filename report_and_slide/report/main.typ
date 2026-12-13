@@ -49,19 +49,20 @@
     sees three frames spanning 200 ms. The models are converted to TensorFlow Lite and run on
     the phone. They are evaluated offline and in closed loop on the track, following the
     protocol of OpenBot: six segments covering straights, a left and a right turn and
-    reversing out of both branches, each driven ten times per model. As an extension, a new
-    application runs the same models on LiteRT, and a U-Net, trained on automatically
-    generated labels, provides obstacle detection and a lane departure warning from the
-    phone's single camera.
+    reversing out of both branches, each driven ten times per model. As an extension, a U-Net,
+    trained on automatically generated labels, provides obstacle detection and a lane
+    departure warning from the phone's single camera.
 
     _Results._ The single-frame model CIL-Mobile-Fast performed best on the track. It
-    completed all 40 forward trials and 16 of 20 reversing trials, 56 of 60 in total, at 20 ms
-    per frame on the phone. PilotNet, with seven times as many parameters, completed 33 of 40
-    forward trials at the same speed and overfitted the training data more strongly. The
-    recurrent model was the best model on every offline metric but the weakest on the track,
-    with 41 of 60 trials, and it needs 54 ms per frame. Offline metrics therefore did not
-    predict the closed-loop result, which agrees with the observation of OpenBot.
-    // TODO(user): add one or two sentences with the measured results of the extensions.
+    completed all 40 forward trials and 16 of 20 reversing trials, 56 of 60 in total, at 4.8 ms
+    per frame on the phone. PilotNet, with seven times as many parameters, completed 36 of 40
+    forward trials at 10.8 ms per frame and overfitted the training data more strongly. The
+    recurrent model was the best model on every offline metric and completed 50 of 60 trials
+    at 12.0 ms per frame. Offline metrics therefore did not predict the closed-loop ranking,
+    which agrees with the observation of OpenBot. The U-Net for obstacle detection and lane
+    departure warning needs 14.1 ms per frame on the phone's GPU; on the car, it braked for
+    the obstacle in all 20 trials, with the room light on and off, and warned of a lane
+    departure for the correct side in all ten trials.
   ],
   keywords: ("smartphone", "RC car", "imitation learning", "end-to-end driving", "OpenBot",
     "autopilot", "TensorFlow Lite", "LiteRT", "U-Net", "ESP32"),

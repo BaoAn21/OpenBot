@@ -1,5 +1,6 @@
 #import "../template.typ": ai-added, ai-inline, docx-note
-#import "../figures/architectures.typ": cil-arch, rnn-arch
+#import "../figures/track_dimensions.typ": track-dimensions
+#import "../figures/architectures.typ": cil-arch, rnn-arch, pilotnet-ob-arch
 
 = Learning Driving Policies by Imitation <ch:learning>
 
@@ -44,7 +45,8 @@ conditions.
 
 The track consists of a corridor between a wall and a central block, and two side branches
 that leave the corridor on the side of the block, one at each end of the block
-(@fig:track-paths). In the following, the upper branch of @fig:track-paths is called
+(@fig:track-paths). The corridor is 2.5 m long and 0.3 m wide, and each branch is 0.5 m long
+and 0.2 m wide (@fig:track-dimensions). In the following, the upper branch of @fig:track-paths is called
 branch A and the lower branch is called branch B. The car is trained to perform the
 following manoeuvres:
 - *Corridor following.* Driving forward along the corridor, in either direction, past the
@@ -71,27 +73,37 @@ backward driving are handled by two separate models.
     turn when driving down the corridor.],
 ) <fig:track-paths>
 
+#figure(
+  track-dimensions,
+  caption: [Dimensions of the track. Both branches have the same size; the size of the central
+    block is not to scale.],
+) <fig:track-dimensions>
+
 === Problem Formulation <sec:formulation>
-At time step $t$, the phone provides a camera image $I_t$, cropped and scaled to 96 × 256
-pixels (@sec:app-pipeline), and the current high-level command $c_t in {-1, 0, 1, 2}$, the
-indicator state set by the person. A driving policy is a function
+At time step $n$, the phone provides a camera image $I_n$, cropped and scaled to 96 × 256
+pixels (@sec:app-pipeline), and the current high-level command $c_n in {-1, 0, 1, 2}$, the
+indicator state set by the person (@sec:track). A driving policy is a function
 
-$ (hat(s)_t, hat(t)_t) = pi_theta (I_(t-k), dots, I_t, c_t), $ <eq:policy>
+$ (hat(s)_n, hat(t)_n) = pi_theta (I_(n-k), dots, I_n, c_n), $ <eq:policy>
 
-with parameters $theta$, that predicts the normalised steering $hat(s)_t$ and throttle
-$hat(t)_t$, both in $[-1, 1]$. For the single-frame models $k = 0$; for the recurrent model
-the input consists of the frames $I_(t-6)$, $I_(t-3)$ and $I_t$ (@sec:rnn). Two policies are
-trained for each architecture: a forward policy $pi^"fwd"$ on the frames with positive
-throttle and a backward policy $pi^"bwd"$ on the frames with negative throttle; on the
-phone, the indicator decides which of the two drives (@sec:app-session).
+with parameters $theta$, that predicts the normalised steering $hat(s)_n$ and throttle
+$hat(t)_n$. For the single-frame models $k = 0$; for the recurrent model the input consists
+of the frames $I_(n-6)$, $I_(n-3)$ and $I_n$, which at the recording rate of 30 frames per
+second lie 200, 100 and 0 ms in the past (@sec:rnn). Two policies are trained for
+CIL-Mobile-Fast and for the recurrent model: a forward policy $pi^"fwd"$ on the frames with
+positive throttle, whose commands are almost only $-1$, 0 and 1 (@tab:dataset-cmd), and a
+backward policy $pi^"bwd"$ on the frames with negative throttle, whose command is always 2. On the phone, the indicator decides
+which of the two drives (@sec:app-session). PilotNet is trained as a forward policy only.
 
 Given a dataset $cal(D) = {(I_i, c_i, s_i, t_i)}_(i=1)^N$ of recorded frames with the
-person's steering $s_i$ and throttle $t_i$, the parameters are obtained by minimising the
-average loss over the dataset,
+person's steering $s_i$ and throttle $t_i$, divided by 255 so that they lie in $[-1, 1]$, the
+parameters are obtained by minimising the average loss over the dataset,
 
-$ theta^* = arg min_theta 1 / N sum_(i=1)^N cal(L)(pi_theta (I_i, c_i), (s_i, t_i)), $ <eq:objective>
+$ theta^* = arg min_theta 1 / N sum_(i=1)^N cal(L)(pi_theta (I_(i-k), dots, I_i, c_i), (s_i, t_i)), $ <eq:objective>
 
-where $cal(L)$ is the turn-weighted loss of @sec:loss.
+where $cal(L)$ is the turn-weighted loss of @sec:loss. The output layer of every model is
+linear, so the predictions are not limited to $[-1, 1]$; on the phone, they are multiplied by
+255 and limited to the range of the serial protocol, $[-255, 255]$.
 
 == Data Collection <sec:data-collection>
 All training data were recorded with the Data Collection screen of the Android application
@@ -237,16 +249,23 @@ reverse command.
 ) <tab:dataset-cmd>
 
 The steering labels are concentrated at straight driving (@fig:steer-hist): 43.4 % of the
-forward frames and 30.6 % of the backward frames have a steering within 0.1 of zero. Further
-peaks lie at full steering lock on both sides, while the intermediate steering values are
-spread thinly. This imbalance is the reason for the turn-weighted loss of @sec:loss, which
-keeps the many straight frames from dominating the training.
+forward frames and 30.6 % of the backward frames have a steering of exactly zero. No label
+lies between zero and ±0.12, because the app reads the gamepad stick through the flat region
+that Android reports for each axis: a stick position inside it is sent as zero, and one outside
+it is sent unchanged. Further peaks lie at full steering lock on both sides, while the
+intermediate steering values are spread thinly.
 
 #figure(
   image("../figures/dataset_steering_hist.png", width: 100%),
   caption: [Distribution of the steering labels, normalised to $[-1, 1]$, in the forward
     and the backward data.],
 ) <fig:steer-hist>
+
+Because straight frames dominate the data, a model trained with a plain mean squared error
+can reach a low loss by predicting a steering close to zero almost everywhere, and it then
+steers too little in the turns, where the steering matters most. For this reason, the models
+are trained with a loss that gives more weight to the steering error in turns, the
+turn-weighted loss of @sec:loss.
 
 == Data Processing <sec:data-processing>
 
@@ -417,7 +436,8 @@ OpenBot paper uses as a baseline for its own network: on the same data and the s
 PilotNet reached the goal less often than CIL-Mobile-Fast (83 % against 89 % success), but
 ran faster (60 against 47 frames per second) @muller2021openbot. It is included in this
 work in the same role, as a second single-frame model that differs from CIL-Mobile-Fast
-mainly in its size. Its layers are listed in @tab:pilotnet-layers.
+mainly in its size. Its architecture is shown in @fig:pilotnet-arch and its layers are listed
+in @tab:pilotnet-layers.
 
 The convolutional part is that of PilotNet (@fig:pilotnet): three convolutional layers with
 $5 times 5$ kernels, a stride of 2 and 24, 36 and 48 filters, followed by two layers with
@@ -464,6 +484,11 @@ layer, which connects the 8,000 image features to 1,164 units.
     the 1,164- and 100-unit layers are followed by batch normalisation; the batch
     normalisation parameters (6,000) are included in the total of 9,572,660.],
 ) <tab:pilotnet-layers>
+
+#figure(
+  pilotnet-ob-arch,
+  caption: [Architecture of PilotNet as implemented by OpenBot.],
+) <fig:pilotnet-arch>
 
 === Recurrent Model <sec:rnn>
 A single image shows where the car is relative to the track, but not how it is moving: it
@@ -537,7 +562,7 @@ phone.
 
 == Turn-Weighted Loss Function <sec:loss>
 On the track used in this work, as on most tracks, the car drives straight far more often
-than it turns. Under a plain mean squared error, the frames in turns contribute little to
+than it turns (@fig:steer-hist). Under a plain mean squared error, the frames in turns contribute little to
 the total loss, and a model can achieve a low loss while steering too little in turns.
 All three models are therefore trained with a turn-weighted loss, which gives each frame a weight
 that grows with the sharpness of its turn, following the idea of @muller2021openbot. The
@@ -623,6 +648,37 @@ small changes of the camera's position, and to balance left and right turns:
 - *Rotation.* Every training image is rotated about its centre by a random angle between
   −5° and 5°.
 
+The learning rate, the number of epochs and the colour jitter follow the training process of
+OpenBot @muller2021openbot, and the batch size, the bias $b$ of the loss and the flip
+probability follow the defaults of its training code. No systematic search over these
+settings was carried out in this work, and no ablation study was recorded; the values were
+kept because they produced working driving policies in the original work. The only addition
+is the rotation, because the phone holder of the vehicle does not hold the phone perfectly
+level, so the camera image is slightly rotated.
+
+The training times of the final models are listed in @tab:training-time. Training stops
+early for every model, between 47 and 79 epochs. The recurrent model takes about three times
+as long per epoch as the single-frame models, because each of its samples contains three
+frames that pass through the convolutional network, and the backward models are faster than
+the forward ones because the backward data is smaller.
+
+#figure(
+  table(
+    columns: (auto, auto, auto, auto, auto, auto),
+    align: (left, left, right, right, right, right),
+    table.header([*Model*], [*Direction*], [*Epochs*], [*Best*], [*Per epoch*], [*Total*]),
+    [CIL-Mobile-Fast], [Forward], [63], [43], [17 s], [18 min],
+    [PilotNet], [Forward], [79], [59], [17 s], [23 min],
+    [Recurrent model], [Forward], [75], [55], [52 s], [65 min],
+    [CIL-Mobile-Fast], [Backward], [72], [52], [11 s], [14 min],
+    [Recurrent model], [Backward], [47], [27], [35 s], [27 min],
+  ),
+  caption: [Training time of the final models on the NVIDIA RTX 3050, until early stopping.
+    _Epochs_ is the number of epochs trained, _Best_ the epoch with the lowest validation loss,
+    whose checkpoint is deployed, and _Total_ the sum of the epoch times, without building the
+    training records.],
+) <tab:training-time>
+
 == Deployment on the Phone <sec:deployment>
 The trained models are converted to TensorFlow Lite on the training computer with the
 TensorFlow Lite converter, using its default optimisation, as in the training pipeline of
@@ -647,7 +703,11 @@ effect of this rounding.
     one byte per parameter.],
 ) <tab:tflite-size>
 
-The converted models run on the phone's CPU with TensorFlow Lite 2.4.0 (@tab:app-build). The phone used is a Xiaomi 14T with a MediaTek Dimensity 8300-Ultra (@sec:phone). The converted models are published from
+The converted models run on the phone's CPU with TensorFlow Lite 2.4.0 (@tab:app-build), with
+four CPU threads, the default setting of the application. The phone used is a Xiaomi 14T with
+a MediaTek Dimensity 8300-Ultra (@sec:phone). The GPU delegate of TensorFlow Lite was not
+used: in tests on the phone, it gave no noticeable speed-up for these small models, and the
+recurrent model could not be compiled for the GPU. The converted models are published from
 the Models page of the web application (@sec:webapp), downloaded automatically by the phone
 (@sec:app-features), and run by the autopilot pipeline of @sec:app-pipeline; sequence models
 receive their three frames from the frame history of @sec:app-seq.
@@ -665,17 +725,3 @@ with a turn-weighted loss that emphasises frames in turns, with the same optimis
 augmentation and early stopping, and are deployed on the phone with TensorFlow Lite.
 @ch:evaluation evaluates them offline and on the track.
 
-#docx-note[
-GHI CHÚ – THÔNG TIN CẦN BỔ SUNG CHO CHƯƠNG 4
-
-+ Kích thước đường chạy: thiếu chiều dài hành lang, bề rộng, bán kính cua, kích thước các
-  nhánh A/B. Nên thêm sơ đồ có kích thước.
-+ Mục 4.2.2 (công thức bài toán) là phần mới viết, cần sinh viên kiểm tra ký hiệu cho khớp
-  với code.
-+ Lý do chọn siêu tham số: vì sao b = 0,05, learning rate 3×10⁻⁴, batch 128, các mức
-  augmentation; nếu có thử nghiệm khảo sát (ablation) thì nên đưa vào (ví dụ: có/không
-  turn-weighted loss, có/không dữ liệu noise/recovery/takeover).
-+ Chuyển đổi TFLite (Mục 4.10): cần nêu rõ số luồng CPU và lý do không dùng GPU/NNAPI
-  delegate.
-+ Thời gian huấn luyện cho từng mô hình (phút/epoch, tổng thời gian) chưa có.
-]

@@ -409,8 +409,7 @@ runs on the phone, and the processor that runs it, the CPU, the GPU or the NNAPI
 selected in the application @muller2021openbot. The robot application of this thesis keeps
 this runtime in the version used by OpenBot, TensorFlow Lite 2.4.0 (@sec:app-build). LiteRT,
 a newer runtime, loads the same `.tflite` files; it is used by the application of
-@ch:extensions, which can run a model on the CPU, the GPU or the NPU of the phone
-(@sec:pilot). In this thesis, the models are converted with their weights stored as 8-bit
+@ch:extensions (@sec:adas). In this thesis, the models are converted with their weights stored as 8-bit
 integers (@sec:deployment) and run on the CPU of a Xiaomi 14T, and their inference time is
 measured as part of the evaluation (@sec:speed).
 
