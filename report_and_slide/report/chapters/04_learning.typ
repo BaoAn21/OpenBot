@@ -223,7 +223,7 @@ from takeover recordings. The dataset is comparable in size to the one of
       [*Duration*]),
     [Forward], [428], [29,762], [6,000], [20.1 min],
     [Backward], [221], [16,506], [4,224], [11.7 min],
-    [Total], [646], [46,268], [10,224], [31.7 min],
+    [Total], [649], [46,268], [10,224], [31.7 min],
   ),
   caption: [Size of the dataset.],
 ) <tab:dataset-size>

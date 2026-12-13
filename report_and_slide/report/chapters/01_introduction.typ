@@ -11,7 +11,8 @@ architectures on the real vehicle.
 
 In @sec:motivation we motivate the work by the cost of current autonomous driving research
 platforms. @sec:camera-only discusses why camera-only driving and smartphones are an
-attractive combination for research and teaching. @sec:problem states the problem and the
+attractive combination for research and teaching. @sec:assistant discusses how the software
+on the phone could also serve as a driver assistant in a real car. @sec:problem states the problem and the
 research questions of the thesis, and @sec:objectives the objectives derived from them.
 @sec:scope delimits the scope of the work. Finally, @sec:contributions summarises the
 contributions and @sec:outline gives the outline of the thesis.
@@ -136,6 +137,65 @@ such variations by including them in the training data. This thesis follows the
 learning-based approach; the two classical methods tried in the previous phase of this
 thesis, and their limits, are described in @sec:classical.
 
+== Driver Assistance and the Smartphone as an In-Car Assistant <sec:assistant>
+Driver-assistance systems that watch the road through a camera and warn the driver, such as
+a lane departure warning or a forward collision warning, are now found in many new cars.
+// TODO(user): cite a source for driver-assistance systems in current cars (e.g. Euro NCAP
+// or NHTSA, or a survey paper).
+Cars that are older or less expensive often have no such system, and adding one afterwards
+requires a dedicated camera unit.
+
+A single front camera has already been shown to be sufficient for a network to steer a real
+car. NVIDIA's PilotNet was trained on about 72 hours of human driving recorded with a 2016
+Lincoln MKZ and a 2013 Ford Focus, and in road tests it ran on an NVIDIA DRIVE PX computer in
+the test car at 30 frames per second: on a typical drive in Monmouth County, New Jersey, the
+car steered autonomously about 98 % of the time, excluding lane changes and turns from one
+road to another, and on 10 miles of the Garden State Parkway, a multi-lane highway, no
+intervention was needed @bojarski2016pilotnet. In this work, the dedicated computer is
+replaced by the phone: the PilotNet variant used here needs a median of 10.8 ms per frame on
+the phone and processes practically every frame of its 30 frames per second camera
+(@sec:speed). @fig:nvidia-pilotnet shows NVIDIA's test car and the parts of the camera
+image on which PilotNet bases its steering: without being told to, the network attends to
+the parked cars that mark the edge of the road and to the lane markings and the grass at the
+road side @bojarski2017explaining.
+
+// TODO(user): give the source of the photo of the test car in the caption.
+#figure(
+  {
+  set par(justify: false)
+  grid(
+    columns: 2,
+    gutter: 10pt,
+    align: horizon + center,
+    image("../figures/nvidia_car_test.jpg", height: 4.2cm),
+    image("../figures/nvidia_pilot_original_demo.jpg", height: 4.2cm),
+    [(a) NVIDIA's test car], [(b) Image regions used by PilotNet, in green],
+  )
+  },
+  caption: [NVIDIA's PilotNet on a real car @bojarski2016pilotnet. (b) The highlighted pixels
+    are the parts of the camera image that most influence PilotNet's steering
+    @bojarski2017explaining.],
+) <fig:nvidia-pilotnet>
+
+Since the phone is the only sensor and computer of the car built in this work, the software
+that runs on it is not tied to the RC car. The same application could therefore be reused
+outside the model car: mounted behind the windshield of a real car, the phone would look at
+the road through the same camera and act as a virtual driver assistant. In this role it
+would not control the car; it would only warn the driver. The functions that would be used
+are the two driver-assistance functions developed in @ch:extensions, both of which work from
+the phone's single camera:
+
+- *Obstacle detection.* A segmentation network finds the free floor in front of the
+  vehicle, and a warning is shown when it is blocked, which corresponds to a forward
+  collision warning in a real car.
+- *Lane departure warning.* The same network finds the lane markings, and a warning is shown
+  for the side on which the vehicle is about to cross a line.
+
+In this thesis, both functions are developed and tested only on the RC car, on the indoor
+track. Using them in a real car would require training the segmentation network on images
+of real roads and their lane markings, and testing it under traffic conditions, which is
+outside the scope of this work (@sec:scope).
+
 == Problem Statement and Research Questions <sec:problem>
 Motivated by these observations, this thesis investigates whether an RC car, which sees its
 environment solely through the monocular camera of a smartphone and performs all
@@ -180,7 +240,8 @@ this aim, the following objectives are defined:
 - *Deployment and evaluation.* Deploy the trained models on the smartphone with TensorFlow
   Lite and evaluate them in closed loop on the track, in addition to offline metrics.
 - *Extensions.* Add obstacle detection and a lane departure warning that use only the
-  phone's single camera.
+  phone's single camera, as a first step towards using the phone as a driver assistant in a
+  real car (@sec:assistant).
 
 == Scope and Limitations <sec:scope>
 The thesis is deliberately limited in several respects, which are discussed again in
@@ -197,6 +258,9 @@ The thesis is deliberately limited in several respects, which are discussed agai
   simulation-to-reality transfer are not considered.
 - *Hardware.* One car and one phone (Xiaomi 14T) are used throughout, and all models run on
   the phone's CPU.
+- *Real vehicles.* The use of the phone as a driver assistant in a real car
+  (@sec:assistant) is discussed as a direction for extension only. It was not tested in a
+  real car.
 
 == Contributions <sec:contributions>
 The main contributions of this thesis are:
