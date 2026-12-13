@@ -256,8 +256,9 @@ The thesis is deliberately limited in several respects, which are discussed agai
 - *Learning method.* Only supervised imitation learning (behavioural cloning, with
   noise-injected, recovery and takeover data) is studied. Reinforcement learning and
   simulation-to-reality transfer are not considered.
-- *Hardware.* One car and one phone (Xiaomi 14T) are used throughout, and all models run on
-  the phone's CPU.
+- *Hardware.* One car and one phone (Xiaomi 14T) are used throughout. The driving models run
+  on the phone's CPU; only the segmentation network of @ch:extensions was also timed on the
+  phone's GPU and NPU.
 - *Real vehicles.* The use of the phone as a driver assistant in a real car
   (@sec:assistant) is discussed as a direction for extension only. It was not tested in a
   real car.

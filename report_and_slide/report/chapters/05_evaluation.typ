@@ -104,15 +104,15 @@ driven in each lighting condition, 320 in all.
 
 All trials were run with the same phone and car, in the _model_ throttle mode of the
 Autopilot Session screen, where the car drives at the throttle predicted by the model. The
-models therefore differ not only in their steering but also in their speed. Every run was recorded with the screen's logging enabled.
+models therefore differ not only in their steering but also in their speed. Runs were recorded
+with the screen's logging enabled, and the inference speeds are taken from these logs.
 
 The trials were first driven at night under room lighting (@sec:res-closed). All six
 segments were driven again in the morning under daylight, ten trials each per model
 (@sec:morning).
 
 Two metrics are measured: the success of each trial and the inference speed. The
-distance driven and the number of collisions were not recorded; instead, the cause of
-every failure was noted.
+distance driven and the number of collisions were not recorded.
 
 - *Success.* Whether the segment was completed. A trial fails as soon as the car runs
   over the boundary tape or collides with an obstacle.

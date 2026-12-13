@@ -129,9 +129,10 @@ human driver, who stays close to the ideal path, whereas the model's own small e
 accumulate and lead it into states that never occur in the training data. To obtain
 examples of corrections, part of the data was recorded with the noise function of the
 Android application, which is switched on and off with the gamepad's _options_ button. While it is active, the application periodically
-adds a disturbance to the steering command sent to the car: about once per second, a
-disturbance lasting 1 to 2 s is started in a random direction, its magnitude grows
-gradually to at most half of the full steering range and then decreases back to zero. The
+adds a disturbance to the steering command sent to the car: a disturbance lasting 1 to 2 s
+is started in a random direction, its magnitude grows gradually to at most half of the full
+steering range and then decreases back to zero, and the next one starts 1 s after it has
+ended. The
 disturbance is applied only to the command sent to the microcontroller and is not
 recorded; the logger stores the driver's own command. The car is therefore pushed off its
 path while the recorded label is the driver's correction, which is exactly the behaviour
