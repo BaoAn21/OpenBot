@@ -122,6 +122,31 @@ public abstract class Network {
     return fileChannel.map(FileChannel.MapMode.READ_ONLY, startOffset, declaredLength);
   }
 
+  /** Scratch for {@link #putFramesAsFloats}, sized on first use. */
+  private float[] floatValues;
+
+  /**
+   * Writes ARGB frames into imgData as RGB / 255 floats, interleaved per pixel with the oldest
+   * frame first (one frame: plain RGB), as the autopilot models read them. Built in a float array
+   * and copied in one call: a putFloat per value took ~31 ms for a 3-frame stack on a Xiaomi 14T.
+   */
+  protected void putFramesAsFloats(int[][] frames) {
+    final int numPixels = frames[0].length;
+    final int size = numPixels * DIM_PIXEL_SIZE * frames.length;
+    if (floatValues == null || floatValues.length != size) floatValues = new float[size];
+    int i = 0;
+    for (int p = 0; p < numPixels; ++p) {
+      for (int[] frame : frames) {
+        final int value = frame[p];
+        floatValues[i++] = ((value >> 16) & 0xFF) / 255.0f;
+        floatValues[i++] = ((value >> 8) & 0xFF) / 255.0f;
+        floatValues[i++] = (value & 0xFF) / 255.0f;
+      }
+    }
+    imgData.rewind();
+    imgData.asFloatBuffer().put(floatValues);
+  }
+
   /** Writes Image data into a {@code ByteBuffer}. */
   protected void convertBitmapToByteBuffer(Bitmap bitmap) {
     if (imgData == null) {

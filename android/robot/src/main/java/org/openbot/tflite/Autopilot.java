@@ -113,6 +113,18 @@ public class Autopilot extends Network {
   }
 
   @Override
+  protected void convertBitmapToByteBuffer(Bitmap bitmap) {
+    if (imgData == null) {
+      return;
+    }
+    bitmap.getPixels(intValues, 0, bitmap.getWidth(), 0, 0, bitmap.getWidth(), bitmap.getHeight());
+    final long startTime = SystemClock.elapsedRealtime();
+    putFramesAsFloats(new int[][] {intValues});
+    LOGGER.v(
+        "Timecost to put values into ByteBuffer: " + (SystemClock.elapsedRealtime() - startTime));
+  }
+
+  @Override
   protected void addPixelValue(int pixelValue) {
     imgData.putFloat((((pixelValue >> 16) & 0xFF) - IMAGE_MEAN) / IMAGE_STD);
     imgData.putFloat((((pixelValue >> 8) & 0xFF) - IMAGE_MEAN) / IMAGE_STD);

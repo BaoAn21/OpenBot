@@ -112,17 +112,8 @@ public class AutopilotSeq extends Network {
     if (imgData == null) {
       return;
     }
-    imgData.rewind();
-    final int numPixels = getImageSizeX() * getImageSizeY();
     final long startTime = SystemClock.elapsedRealtime();
-    for (int p = 0; p < numPixels; ++p) {
-      for (int f = 0; f < seqLen; ++f) {
-        final int pixelValue = frames[f][p];
-        imgData.putFloat((((pixelValue >> 16) & 0xFF) - IMAGE_MEAN) / IMAGE_STD);
-        imgData.putFloat((((pixelValue >> 8) & 0xFF) - IMAGE_MEAN) / IMAGE_STD);
-        imgData.putFloat(((pixelValue & 0xFF) - IMAGE_MEAN) / IMAGE_STD);
-      }
-    }
+    putFramesAsFloats(frames);
     LOGGER.v("Timecost to put values into ByteBuffer: " + (SystemClock.elapsedRealtime() - startTime));
   }
 
