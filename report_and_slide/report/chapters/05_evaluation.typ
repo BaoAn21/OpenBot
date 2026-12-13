@@ -321,9 +321,9 @@ once. Part of the differences may therefore come from the random initialisation 
 @codevilla2019limitations.
 
 No model learned the throttle beyond its average. Whatever the target, the predicted
-throttle stays between about 0.4 and 0.6 of its maximum for the forward CIL-Mobile-Fast and
-recurrent models, between 0.29 and 0.70 on 90 % of the frames for PilotNet, and between
-about −0.85 and −0.65 for both backward models. On the 20 random test frames, the predicted
+throttle stays, on 90 % of the test frames, between 0.35 and 0.66 of its maximum for the
+forward CIL-Mobile-Fast, between 0.40 and 0.64 for the forward recurrent model, between 0.29
+and 0.70 for PilotNet, and between about −0.85 and −0.65 for both backward models. On the 20 random test frames, the predicted
 forward throttle of CIL-Mobile-Fast and the recurrent model stays between 0.37 and 0.78
 whatever the target. For example, on frame \#5819 the target of 0.29 is predicted as 0.72
 and 0.71. The predicted backward throttle stays between −0.63 and −0.81, for targets

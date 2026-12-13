@@ -210,8 +210,9 @@ as all other data (@sec:data-processing).
 == Dataset Size <sec:dataset-size>
 The dataset used for training and evaluation consists of the recordings made after the
 track was marked with boundary tape, 23 sessions in total (@tab:dataset-size). It contains
-56,492 frames recorded at about 30 frames per second, which corresponds to 31.7 minutes of
-driving: 20.1 minutes forward and 11.7 minutes backward. Of the training frames, 2,297 come
+56,492 frames recorded at about 30 frames per second, which corresponds to 31.4 minutes of
+driving: 19.9 minutes forward and 11.5 minutes backward. Two recordings contain driving in
+both directions and are counted in both rows of the table. Of the training frames, 2,297 come
 from takeover recordings. The dataset is comparable in size to the one of
 @muller2021openbot, about 45,000 frames or 30 minutes of driving.
 
@@ -221,9 +222,9 @@ from takeover recordings. The dataset is comparable in size to the one of
     align: (left, right, right, right, right),
     table.header([*Data*], [*Recordings*], [*Training frames*], [*Test frames*],
       [*Duration*]),
-    [Forward], [428], [29,762], [6,000], [20.1 min],
-    [Backward], [221], [16,506], [4,224], [11.7 min],
-    [Total], [649], [46,268], [10,224], [31.7 min],
+    [Forward], [428], [29,762], [6,000], [19.9 min],
+    [Backward], [222], [16,506], [4,224], [11.5 min],
+    [Total], [650], [46,268], [10,224], [31.4 min],
   ),
   caption: [Size of the dataset.],
 ) <tab:dataset-size>
@@ -418,8 +419,8 @@ parameters.
     [Concatenate command, FC 2 (linear)], [2], [132],
   ),
   caption: [Layers of CIL-Mobile-Fast. Every convolutional and 512-unit layer is followed
-    by batch normalisation and dropout; the batch normalisation parameters are included
-    in the totals.],
+    by batch normalisation and dropout; the batch normalisation parameters (5,376) are
+    included in the total of 1,324,564.],
 ) <tab:cil-layers>
 
 #figure(

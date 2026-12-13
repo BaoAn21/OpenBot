@@ -41,7 +41,7 @@
 
     _Methodology._ A WLtoys 144001 RC car was rebuilt with a standalone ESC, a standard
     steering servo, an ESP32-S3 microcontroller and 3D-printed mounts, so that a smartphone is
-    the only sensor and computer on the vehicle. Driving data (56,492 frames, about 32
+    the only sensor and computer on the vehicle. Driving data (56,492 frames, about 31
     minutes) were recorded on an indoor track with normal, noise-injected, recovery and
     takeover driving. Three end-to-end models are trained by imitation learning with a
     turn-weighted loss: OpenBot's single-frame network CIL-Mobile-Fast, OpenBot's

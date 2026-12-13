@@ -25,7 +25,7 @@ The objectives of @sec:objectives were achieved as follows:
   which drives forward and backward with two models, and support for sequence models
   (@sec:android).
 - *Data collection.* Driving data were recorded on an indoor track, with noise, recovery and
-  takeover recordings in addition to normal driving: 56,492 frames, about 32 minutes of
+  takeover recordings in addition to normal driving: 56,492 frames, about 31 minutes of
   driving (@sec:data-collection and @sec:dataset-size).
 - *Policy learning.* Three models were trained with the turn-weighted loss:
   CIL-Mobile-Fast, PilotNet and a recurrent model with a command input, supported by a web
