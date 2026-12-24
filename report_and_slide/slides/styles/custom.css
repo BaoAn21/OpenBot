@@ -1,4 +1,208 @@
-.slidev-layout h1 { font-weight: 700; }
-.caption { font-size: 0.8rem; opacity: 0.6; margin-top: 0.4rem; }
-/* Bigger code so it reads from the back of the room. */
-:root { --slidev-code-font-size: 18px; --slidev-code-line-height: 30px; }
+/* HCMUT colours, taken from the university logo. */
+:root {
+  --brand: #032b91;
+  --accent: #1488db;
+  --brand-soft: #eef4fc;
+  --ink: #1d2433;
+  --muted: #5b6475;
+  /* Bigger code so it reads from the back of the room. */
+  --slidev-code-font-size: 17px;
+  --slidev-code-line-height: 28px;
+}
+
+.slidev-layout { color: var(--ink); }
+.slidev-layout.default, .slidev-layout.two-cols, .slidev-layout.center { padding-top: 2.9rem; padding-bottom: 2.1rem; }
+
+/* Titles: navy with a short blue rule underneath. */
+.slidev-layout h1 { color: var(--brand); font-weight: 750; font-size: 2rem; line-height: 1.15; margin-bottom: 1.1rem; }
+.slidev-layout:not(.hero) h1::after {
+  content: ''; display: block; width: 3rem; height: 4px; border-radius: 2px;
+  background: var(--accent); margin-top: 0.45rem;
+}
+.slidev-layout h3 { color: var(--brand); font-weight: 700; font-size: 1rem; margin-bottom: 0.3rem; }
+.slidev-layout strong { color: var(--brand); }
+.slidev-layout li::marker { color: var(--accent); }
+.slidev-layout ul li, .slidev-layout ol li { line-height: 1.55; }
+
+.lead { font-size: 1.15rem; line-height: 1.6; color: var(--ink); }
+.caption { font-size: 0.75rem; color: var(--muted); margin-top: 0.4rem; }
+.muted { color: var(--muted); }
+
+/* Tables: tinted header, thin rows. */
+.slidev-layout table { font-size: 0.85rem; border-collapse: collapse; width: 100%; }
+.slidev-layout th { background: var(--brand-soft); color: var(--brand); font-weight: 700; }
+.slidev-layout th, .slidev-layout td { padding: 0.32rem 0.6rem; border-bottom: 1px solid #e3e8f0; }
+.slidev-layout tr.hl td, .slidev-layout td.hl { background: #f4f9ff; }
+.tight table { font-size: 0.78rem; }
+.tight th, .tight td { padding: 0.22rem 0.45rem; }
+
+/* Header and footer (slide-top.vue, slide-bottom.vue). */
+.chrome-top {
+  position: absolute; inset: 0 0 auto 0; height: 1.9rem; z-index: 10;
+  background: linear-gradient(90deg, var(--brand), #0a4fb8 70%, var(--accent));
+  display: flex; align-items: center; justify-content: space-between; padding: 0 0.5rem 0 1.4rem;
+}
+.chrome-sec { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: white; }
+.chrome-logo { height: 1.5rem; background: white; border-radius: 0.3rem; padding: 1px; }
+.chrome-bottom {
+  position: absolute; inset: auto 0 0 0; height: 1.6rem; padding: 0 1.4rem;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 0.6rem; color: var(--muted); border-top: 1px solid #e6eaf1; background: white;
+}
+.chrome-page { font-weight: 700; color: var(--brand); }
+
+/* Full-bleed photo slides (layouts/hero.vue). */
+.slidev-layout.hero {
+  background-size: cover; background-position: center; color: white;
+  display: flex; flex-direction: column; justify-content: center; padding: 3rem 4.5rem;
+}
+.hero h1 { color: white; font-size: 2.7rem; font-weight: 800; line-height: 1.1; max-width: 46rem; margin-bottom: 0.8rem; }
+.hero strong { color: white; }
+.hero .kicker { font-size: 0.8rem; letter-spacing: 0.18em; text-transform: uppercase; color: #8fd0ff; font-weight: 700; margin-bottom: 0.6rem; }
+.hero .sub { font-size: 1.15rem; opacity: 0.9; max-width: 40rem; }
+.hero .people { margin-top: 2.2rem; font-size: 0.95rem; line-height: 1.6; opacity: 0.95; }
+.hero .people .small { font-size: 0.75rem; opacity: 0.75; }
+.hero .logo-chip { position: absolute; top: 1.6rem; left: 4.5rem; background: white; border-radius: 0.6rem; padding: 0.35rem; }
+.hero .logo-chip img { height: 2.6rem; }
+.hero .part-no { font-size: 5rem; font-weight: 800; line-height: 1; color: rgba(255, 255, 255, 0.25); }
+
+/* Light hero (title slide): white background, navy text. */
+.hero.light { background-color: white; color: var(--brand); }
+.hero.light h1, .hero.light strong, .hero.light b { color: var(--brand); }
+.hero.light .kicker { color: var(--accent); }
+.hero.light .people { color: #1f2a44; }
+.hero.light .people .small { color: var(--muted); opacity: 1; }
+.hero.light .logo-chip { background: transparent; padding: 0; }
+.hero.light .part-no { color: #c9dcf5; }
+.hero.light .sub { color: var(--muted); opacity: 1; }
+.hero.light .people .small { display: block; line-height: 1.4; margin-top: 0.3rem; }
+
+/* Number cards. */
+.stats { display: grid; gap: 0.8rem; }
+.stat { background: var(--brand-soft); border-left: 4px solid var(--accent); border-radius: 0.4rem; padding: 0.6rem 0.9rem; }
+.stat-num { font-size: 1.9rem; font-weight: 800; color: var(--brand); line-height: 1.1; }
+.stat-label { font-size: 0.75rem; color: var(--muted); margin-top: 0.1rem; line-height: 1.35; }
+.stat.best { background: var(--brand); border-left-color: #8fd0ff; }
+.stat.best .stat-num { color: white; }
+.stat.best .stat-label { color: #d6e6ff; }
+
+/* Text cards (research questions, data types). */
+.cards { display: grid; gap: 0.8rem; }
+.card { border: 1px solid #dfe6f1; border-top: 4px solid var(--accent); border-radius: 0.45rem; padding: 0.7rem 0.9rem; background: white; }
+.card h3 { margin: 0 0 0.25rem; }
+.card p { margin: 0; font-size: 0.92rem; line-height: 1.45; color: var(--ink); }
+.badge { display: inline-block; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.05em; padding: 0.08rem 0.5rem; border-radius: 999px; margin-left: 0.4rem; vertical-align: middle; }
+.badge.yes { background: #dcfce7; color: #166534; }
+.badge.no { background: #fee2e2; color: #991b1b; }
+.badge.mid { background: #fef3c7; color: #92400e; }
+
+/* Horizontal pipeline of steps. */
+.flow { display: flex; align-items: stretch; gap: 0.4rem; }
+.flow > div { flex: 1; background: var(--brand-soft); border-radius: 0.4rem; padding: 0.5rem 0.6rem; font-size: 0.75rem; line-height: 1.35; }
+.flow > div b { display: block; color: var(--brand); font-size: 0.85rem; }
+.flow > span { align-self: center; color: var(--accent); font-weight: 800; }
+
+/* Diagrams rendered from the report. */
+img.diagram { margin: 0 auto; }
+
+/* Demo videos (components/DemoVideo.vue). */
+.demo-video { border-radius: 0.5rem; box-shadow: 0 8px 22px rgba(3, 43, 145, 0.18); margin: 0 auto; display: block; max-width: 100%; }
+.demo-todo {
+  border: 2px dashed #d97706; border-radius: 0.5rem; background: rgba(217, 119, 6, 0.07);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 1rem; margin: 0 auto; max-width: 100%; aspect-ratio: 16 / 9;
+}
+.demo-todo-tag { font-weight: 700; color: #d97706; letter-spacing: 0.1em; text-transform: uppercase; font-size: 0.75rem; }
+.demo-todo-text { margin-top: 0.4rem; font-size: 0.85rem; color: var(--muted); }
+.hero .demo-todo { background: rgba(0, 0, 0, 0.35); }
+.hero .demo-todo-text { color: white; }
+
+.photo { border-radius: 0.5rem; box-shadow: 0 6px 18px rgba(3, 43, 145, 0.15); }
+
+/* Outline slide (not ".outline": that is a UnoCSS utility). */
+.toc { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 1.6rem; margin-top: 0.6rem; }
+.toc > div { display: flex; align-items: center; gap: 0.9rem; padding: 0.7rem 0.9rem; border-radius: 0.45rem; background: var(--brand-soft); }
+.toc .no { font-size: 1.9rem; font-weight: 800; color: var(--accent); min-width: 2.6rem; line-height: 1; }
+.toc b { display: block; color: var(--brand); font-size: 1.02rem; margin-bottom: 0.15rem; }
+.toc > div > div { font-size: 0.82rem; color: var(--muted); line-height: 1.35; }
+
+/* Photo strip with captions (platforms slide). */
+figure.plat { margin: 0; text-align: center; }
+figure.plat img { height: 7.5rem; width: 100%; object-fit: cover; border-radius: 0.45rem; box-shadow: 0 4px 12px rgba(3, 43, 145, 0.12); }
+figure.plat img.contain { object-fit: contain; background: white; }
+figure.plat figcaption { font-size: 0.7rem; color: var(--muted); margin-top: 0.3rem; }
+figure.plat img.tall { height: 15rem; }
+.stats.sm .stat { padding: 0.5rem 0.6rem; }
+.stats.sm .stat-num { font-size: 1.3rem; white-space: nowrap; }
+
+/* References at the bottom of a slide, above the footer. */
+.refs { position: absolute; left: 3.5rem; right: 3.5rem; bottom: 2rem; font-size: 0.6rem; color: var(--muted); border-top: 1px solid #e6eaf1; padding-top: 0.25rem; }
+.reflist { font-size: 0.95rem; line-height: 1.5; padding-left: 1.6rem; }
+.reflist li { margin-bottom: 0.45rem; }
+.reflist li::marker { color: var(--brand); font-weight: 700; }
+
+/* Related work: one approach per column, then pros and cons. */
+.approach img { width: 100%; height: 9rem; object-fit: cover; border-radius: 0.45rem; box-shadow: 0 4px 12px rgba(3, 43, 145, 0.12); margin-bottom: 0.5rem; }
+.approach img.contain { object-fit: contain; background: white; }
+.approach p { font-size: 0.78rem; line-height: 1.45; color: var(--ink); margin: 0; }
+.pc { font-size: 0.82rem; line-height: 1.45; border-radius: 0.4rem; padding: 0.5rem 0.8rem; }
+.pc b { font-size: 1rem; margin-right: 0.3rem; }
+.pc.pro { background: #edf8f1; border-left: 4px solid #2e9d5b; }
+.pc.pro b { color: #2e9d5b; }
+.pc.con { background: #fdf1ee; border-left: 4px solid #d2553a; }
+.pc.con b { color: #d2553a; }
+.bridge { margin-top: 0.7rem; text-align: center; font-size: 0.95rem; color: var(--ink); }
+
+/* Intro slide: one photo card per kind of autonomous vehicle. */
+.intro-card { margin: 0; }
+.intro-card img, .intro-card .img-todo { width: 100%; height: 12rem; object-fit: cover; border-radius: 0.45rem; box-shadow: 0 4px 12px rgba(3, 43, 145, 0.12); margin-bottom: 0.6rem; }
+.intro-card .img-todo { display: flex; align-items: center; justify-content: center; text-align: center; border: 2px dashed #e08a2c; color: #e08a2c; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; box-shadow: none; background: #fffaf3; }
+.intro-card p { font-size: 0.78rem; line-height: 1.45; color: var(--ink); margin: 0; }
+.intro-big .intro-card img { height: 10rem; }
+.intro-big .intro-card h3 { text-align: center; font-size: 1.1rem; }
+.intro-card .facts { margin: 0.4rem 0 0; padding-left: 1rem; font-size: 0.76rem; line-height: 1.4; }
+.intro-card .facts li { line-height: 1.4; margin-bottom: 0.15rem; }
+
+/* Sensors slide: price under each card. */
+.sensor-main img, .sensor-main .img-todo { width: 100%; height: 19rem; object-fit: contain; border-radius: 0.5rem; margin-bottom: 0.7rem; }
+.sensor-main .img-todo { display: flex; align-items: center; justify-content: center; text-align: center; border: 2px dashed #e08a2c; color: #e08a2c; font-size: 0.85rem; font-weight: 700; background: #fffaf3; }
+.sensor-main h3 { font-size: 1.4rem; margin-bottom: 0.2rem; }
+.sensor-main p { font-size: 0.95rem; margin: 0; }
+.sensor-list { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.4rem; }
+.sensor-row { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem 1rem; border-radius: 0.45rem; border: 1px solid #dfe6f1; border-left: 4px solid #dfe6f1; color: var(--muted); font-size: 1rem; transition: all 0.25s; }
+.sensor-row b { font-size: 1.15rem; }
+.sensor-row.active { background: var(--brand-soft); border-left-color: var(--accent); color: var(--brand); font-weight: 700; }
+
+/* Research platform showcase. */
+.platform-card { margin: 0; }
+.platform-card img, .platform-card .img-todo { width: 100%; height: 7.4rem; object-fit: contain; background: white; border-radius: 0.45rem; box-shadow: 0 4px 12px rgba(3, 43, 145, 0.12); }
+.platform-card .img-todo { display: flex; align-items: center; justify-content: center; text-align: center; border: 2px dashed #e08a2c; color: #e08a2c; font-size: 0.75rem; font-weight: 700; background: #fffaf3; box-shadow: none; }
+.platform-card h3 { margin: 0.35rem 0 0; font-size: 0.95rem; }
+.platform-card p { margin: 0; font-size: 0.72rem; color: var(--muted); line-height: 1.35; }
+
+/* Price slide: one centred table. */
+.price-table { max-width: 44rem; margin: 2.5rem auto 0; }
+.price-table table { font-size: 1.15rem; }
+.price-table th, .price-table td { padding: 0.6rem 1rem; }
+/* OpenBot, the base of this work, is the last row. */
+.price-table tbody tr:last-child td { background: var(--brand-soft); color: var(--brand); font-weight: 700; }
+.price-table tbody tr:last-child td:first-child { box-shadow: inset 4px 0 0 var(--accent); }
+.intro-card.sensor .img-todo, .intro-card.sensor img { height: 11rem; }
+.sensor-price { margin-top: 0.6rem; display: inline-block; background: var(--brand-soft); color: var(--brand); font-weight: 800; font-size: 1.1rem; border-radius: 0.35rem; padding: 0.2rem 0.6rem; }
+
+/* Cost build-up: computers on the left, sensors appear one per click on the right. */
+.cost-build { display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; margin-top: 0.5rem; }
+.cost-computers { display: flex; flex-direction: column; gap: 1rem; padding-right: 2rem; border-right: 2px solid #e6eaf1; }
+.cost-sensors { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.cost-card { text-align: center; transition: opacity 0.35s, transform 0.35s; }
+.cost-card.hidden { opacity: 0; transform: translateY(8px); }
+.cost-card img, .cost-card .img-todo { width: 100%; height: 8.4rem; object-fit: contain; background: white; border-radius: 0.45rem; }
+.cost-card .img-todo { display: flex; align-items: center; justify-content: center; border: 2px dashed #e08a2c; color: #e08a2c; font-size: 0.75rem; font-weight: 700; background: #fffaf3; }
+.cost-card .cost { margin-top: 0.3rem; font-size: 1.5rem; font-weight: 800; color: var(--brand); }
+
+/* Generic image placeholder: <div class="ph h-56">TODO image<br/>what</div> */
+.ph { display: flex; align-items: center; justify-content: center; text-align: center; width: 100%; border: 2px dashed #e08a2c; border-radius: 0.45rem; color: #e08a2c; font-size: 0.85rem; font-weight: 700; background: #fffaf3; }
+.obj .card p { font-size: 0.85rem; }
+.cost-sensors .cost-more { grid-column: 1 / -1; font-size: 1.15rem; color: var(--ink); font-style: italic; padding-top: 0.4rem; }
+.cost-card .name { margin-top: 0.3rem; font-size: 1rem; font-weight: 700; color: var(--ink); }
+.scatter { position: absolute; mix-blend-mode: multiply; }
