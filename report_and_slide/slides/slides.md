@@ -1031,6 +1031,26 @@ part: Evaluation
 part: Evaluation
 ---
 
+# 4.2 Full track
+
+<div class="flex justify-center">
+  <DemoVideo src="/videos/full_track.mp4" h="24rem" />
+</div>
+
+---
+part: Evaluation
+---
+
+# 4.2 Full track - phone view
+
+<div class="flex justify-center">
+  <DemoVideo src="/videos/full_track_phoneview.mp4" h="24rem" />
+</div>
+
+---
+part: Evaluation
+---
+
 # 4.2 Testing session
 
 <div class="max-w-3xl mx-auto">
