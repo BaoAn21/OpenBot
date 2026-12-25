@@ -3,14 +3,18 @@
     <DemoVideo todo="What the clip should show" />           -> dashed TODO box
     <DemoVideo src="/videos/clip.mp4" />                     -> the video
   `h` sets the height (any CSS length), default 20rem.
+  A still frame <clip>.poster.jpg next to the video is its poster, and replaces it in an
+  export (PDF/PPTX), where the buttons are hidden.
   The video starts paused and muted; the buttons below it (or a click on the video) play,
   pause and restart it, and it pauses when the slide is left.
 -->
 <script setup lang="ts">
-import { ref } from 'vue'
-import { onSlideLeave } from '@slidev/client'
+import { computed, ref } from 'vue'
+import { onSlideLeave, useNav } from '@slidev/client'
 
-withDefaults(defineProps<{ src?: string; todo?: string; h?: string }>(), { h: '20rem' })
+const props = withDefaults(defineProps<{ src?: string; todo?: string; h?: string }>(), { h: '20rem' })
+const { isPrintMode } = useNav()
+const poster = computed(() => props.src?.replace(/\.[^./]+$/, '.poster.jpg'))
 
 const video = ref<HTMLVideoElement>()
 const playing = ref(false)
@@ -35,10 +39,14 @@ onSlideLeave(() => video.value?.pause())
 </script>
 
 <template>
-  <div v-if="src" class="demo-wrap">
+  <div v-if="src && isPrintMode" class="demo-wrap">
+    <img :src="poster" class="demo-video" :style="{ height: h }" />
+  </div>
+  <div v-else-if="src" class="demo-wrap">
     <video
       ref="video"
       :src="src"
+      :poster="poster"
       loop
       muted
       playsinline
