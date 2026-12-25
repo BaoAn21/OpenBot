@@ -1,4 +1,4 @@
-<!-- Footer on every content slide: author, short title and slide number. -->
+<!-- Slide number on every content slide. -->
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useSlideContext } from '@slidev/client'
@@ -9,7 +9,6 @@ const show = computed(() => $frontmatter.layout !== 'hero')
 
 <template>
   <div v-if="show" class="chrome-bottom">
-    <span>Tran Cao Bao An · Smartphone-driven autonomous RC car</span>
-    <span class="chrome-page">{{ $page }} / {{ $nav.total }}</span>
+    <span class="chrome-page">{{ $page }}</span>
   </div>
 </template>

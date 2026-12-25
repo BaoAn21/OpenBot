@@ -31,7 +31,6 @@ const current = computed(() => sections.value.findIndex(s => s.pages.includes($p
 
 <template>
   <div v-if="show" class="chrome-top">
-    <span class="chrome-sec">{{ current >= 0 ? sections[current].name : $frontmatter.part }}</span>
     <img src="/hcmut_logo.png" class="chrome-logo" alt="HCMUT" />
   </div>
 </template>

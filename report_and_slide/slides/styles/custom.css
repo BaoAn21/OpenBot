@@ -40,14 +40,14 @@
 .chrome-top {
   position: absolute; inset: 0 0 auto 0; height: 1.9rem; z-index: 10;
   background: linear-gradient(90deg, var(--brand), #0a4fb8 70%, var(--accent));
-  display: flex; align-items: center; justify-content: space-between; padding: 0 0.5rem 0 1.4rem;
+  display: flex; align-items: center; justify-content: flex-end; padding: 0 0.5rem 0 1.4rem;
 }
 .chrome-sec { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: white; }
 .chrome-logo { height: 1.5rem; background: white; border-radius: 0.3rem; padding: 1px; }
 .chrome-bottom {
   position: absolute; inset: auto 0 0 0; height: 1.6rem; padding: 0 1.4rem;
-  display: flex; align-items: center; justify-content: space-between;
-  font-size: 0.6rem; color: var(--muted); border-top: 1px solid #e6eaf1; background: white;
+  display: flex; align-items: center; justify-content: flex-end;
+  font-size: 0.7rem;
 }
 .chrome-page { font-weight: 700; color: var(--brand); }
 
@@ -206,3 +206,13 @@ figure.plat img.tall { height: 15rem; }
 .cost-sensors .cost-more { grid-column: 1 / -1; font-size: 1.15rem; color: var(--ink); font-style: italic; padding-top: 0.4rem; }
 .cost-card .name { margin-top: 0.3rem; font-size: 1rem; font-weight: 700; color: var(--ink); }
 .scatter { position: absolute; mix-blend-mode: multiply; }
+/* Outline progress: finished part greyed with a tick, the next part highlighted. */
+.toc > div.done { opacity: 0.45; background: #eef1f6; }
+.toc > div.done .no { color: #6b7a90; }
+.toc > div.next { outline: 2px solid var(--accent); }
+/* DemoVideo buttons */
+.demo-wrap { display: flex; flex-direction: column; align-items: center; }
+.demo-video { cursor: pointer; }
+.demo-buttons { display: flex; gap: 0.6rem; margin-top: 0.5rem; }
+.demo-buttons button { font-size: 0.8rem; font-weight: 700; color: var(--brand); background: var(--brand-soft); border: 1px solid #c9dcf5; border-radius: 0.35rem; padding: 0.2rem 0.8rem; }
+.demo-buttons button:hover { background: #dbe8fa; }

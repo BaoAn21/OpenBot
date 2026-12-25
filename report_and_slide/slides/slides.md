@@ -65,7 +65,7 @@ light: true
 part: Motivation
 ---
 
-# Autonomous driving
+# 1.1 Autonomous driving
 
 <div class="grid grid-cols-4 gap-5 mt-8 intro-big">
   <figure class="intro-card"><img src="/fig/waymo_car.jpg" /><h3>Robotaxi · Waymo</h3><ul class="facts"><li>Since <b>2009</b> (Google project)</li><li><b>≈ 4,000</b> robotaxis, <b>500,000</b> paid rides a week</li></ul></figure>
@@ -96,7 +96,7 @@ part: Motivation
 <v-switch at="0">
 <template #0>
 
-# Research platform
+# 1.1 Research platform
 
 <div class="grid grid-cols-3 gap-x-6 gap-y-3">
   <figure class="platform-card"><img src="/fig/openbot_demo_image.jpg" /><h3>OpenBot</h3><p>Smartphone</p></figure>
@@ -110,7 +110,7 @@ part: Motivation
 </template>
 <template #1>
 
-# Research platform - pricing
+# 1.1 Research platform - pricing
 
 <div class="price-table">
 
@@ -129,7 +129,7 @@ part: Motivation
 </template>
 <template #2-6>
 
-# Research platform - sensors and brains
+# 1.1 Research platform - sensors and brains
 
 <div class="cost-build">
   <div class="cost-computers">
@@ -177,7 +177,7 @@ light: true
 part: Related work
 ---
 
-# Related work: OpenBot
+# 1.2 Related work: OpenBot
 
 <div class="grid grid-cols-12 gap-6 items-center">
 <div class="col-span-4">
@@ -213,7 +213,7 @@ the training pipeline and the CIL-Mobile-Fast model, and changes them for a car 
 part: Related work
 ---
 
-# Why a smartphone?
+# 1.2 Why a smartphone?
 
 <div class="lead mt-6">
 
@@ -237,7 +237,7 @@ DRAFT. OpenBot's argument for the phone as the robot's brain. Our phone: Xiaomi 
 part: Related work
 ---
 
-# Related work: DonkeyCar
+# 1.2 Related work: DonkeyCar
 
 <div class="grid grid-cols-5 gap-8 items-center">
 <div class="col-span-2">
@@ -264,42 +264,35 @@ of the DIY Robocars races. The recurrent model of this thesis comes from DonkeyC
 part: Related work
 ---
 
-# Related work: NVIDIA PilotNet
+# 1.2 Related work: NVIDIA PilotNet
 
 <div class="lead mb-5">Both <b>OpenBot</b> and <b>DonkeyCar</b> build on NVIDIA's idea of an end-to-end self-driving car, using single camera to control throttle and steering.</div>
 
 <div class="grid grid-cols-2 gap-8 items-center">
   <img src="/fig/nvidia_car_test.jpg" class="photo h-64 w-full object-cover" />
-  <img src="/fig/pilotnet_architecture.jpg" class="h-64 mx-auto object-contain" />
+  <img src="/fig/nvidia_result.jpg" class="h-64 mx-auto object-contain" />
 </div>
 
-<div class="bridge">A <b>single-frame model</b> (PilotNet) and a <b>single camera</b> behind the windshield control the steering directly.</div>
 
 <!--
 DRAFT. NVIDIA (Bojarski et al., 2016) trained one CNN from a 66x200 image to the steering of
 a real car, from human driving, without hand-made lane detection or path planning.
 OpenBot and DonkeyCar both follow this pattern; OpenBot's CIL-Mobile-Fast adds a command
-input and predicts two outputs. NOTE: the slide text says "steering and throttle";
-PilotNet itself predicts only the steering, so the bridge says "the steering".
+input and predicts two outputs. Right image: NVIDIA's follow-up paper ("Explaining how a deep
+neural network trained with end-to-end learning steers a car"), the image regions that most
+affect PilotNet's steering highlighted in green.
 -->
 
 ---
 part: Problem
 ---
 
-# Problem statement
+# 1.3 Problem statement
 
-<div class="lead mb-5">
-Can an <b>RC car with steering</b>, which sees only through the phone's camera and computes only on the phone,
-learn to drive a track from human demonstrations?
-</div>
-
-<div class="cards grid-cols-2">
-  <div class="card"><h3>Feasibility</h3><p>Can a camera-only smartphone car, trained on about half an hour of driving, drive the track, turn at junctions and reverse?</p></div>
-  <div class="card"><h3>Sequence vs. single frame</h3><p>Does a model that sees a short sequence of frames, and so the car's motion, drive better than a single-frame model?</p></div>
-  <div class="card"><h3>Evaluation</h3><p>Do offline metrics on recorded test data predict how well a model drives on the real track?</p></div>
-  <div class="card"><h3>Single-camera assistant</h3><p>Can the same camera detect obstacles and lane departures well enough to stop or warn the car?</p></div>
-</div>
+- **Feasibility.** Can a smartphone-only RC car with Ackermann steering, trained by imitation learning on about half an hour of driving data, reliably complete the manoeuvres of an indoor track, including turns at junctions and reversing?
+- **Temporal context.** Does a model that sees a short sequence of frames, and can therefore perceive the motion of the car, drive better than a model that sees a single frame?
+- **Evaluation.** Do offline metrics computed on recorded test data predict how well a model drives in closed loop on the real track?
+- **Single-camera driver assistance.** Can the phone's single camera, with a segmentation network trained only on automatically generated labels, detect obstacles and lane departures reliably enough to stop or warn the car?
 
 <!--
 DRAFT. The car predicts steering and throttle from images, forward and in reverse, and
@@ -310,16 +303,14 @@ follows a command given by the user: straight, left, right, reverse.
 part: Objectives
 ---
 
-# Objectives
+# 1.4 Objectives
 
-<div class="cards grid-cols-3 obj">
-  <div class="card"><h3>Vehicle platform</h3><p>Ackermann RC car made OpenBot-compatible: phone mount, ESP32-S3 driving the steering servo and ESC.</p></div>
-  <div class="card"><h3>Android app</h3><p>OpenBot app changed to steering and throttle, and extended to forward and reverse driving.</p></div>
-  <div class="card"><h3>Data collection</h3><p>A test track and recorded demonstrations: camera image + steering, throttle and command.</p></div>
-  <div class="card"><h3>Policy learning</h3><p>CIL-Mobile-Fast, PilotNet and a recurrent model trained by imitation, with a web app for the pipeline.</p></div>
-  <div class="card"><h3>Deployment & evaluation</h3><p>Models run on the phone with TensorFlow Lite, tested in closed loop on the track and offline.</p></div>
-  <div class="card"><h3>Extensions</h3><p>Obstacle detection and lane departure warning from the single camera: a first step to a driver assistant.</p></div>
-</div>
+- **Vehicle platform.** Ackermann RC car made OpenBot-compatible: phone mount, ESP32-S3 driving the steering servo and ESC.
+- **Android app.** OpenBot app changed to steering and throttle, and extended to forward and reverse driving.
+- **Data collection.** A test track and recorded demonstrations: camera image with steering, throttle and command.
+- **Policy learning.** CIL-Mobile-Fast, PilotNet and a recurrent model trained by imitation, with a web app for the pipeline.
+- **Deployment and evaluation.** Models run on the phone with TensorFlow Lite, tested in closed loop on the track and offline.
+- **Extensions.** Obstacle detection and lane departure warning from the single camera: a first step to a driver assistant.
 
 <!--
 DRAFT. Full text of each objective is in the report (Objectives section). Read only the titles.
@@ -332,12 +323,12 @@ part: Outline
 # Outline
 
 <div class="toc">
-  <div><span class="no">01</span><div><b>Introduction & background</b>Motivation, related work, problem statement</div></div>
-  <div><span class="no">02</span><div><b>Smartphone-based vehicle platform</b>Vehicle · Android app</div></div>
-  <div><span class="no">03</span><div><b>Driving policies</b>Data collection · data processing · training · three model architectures</div></div>
-  <div><span class="no">04</span><div><b>Evaluation</b>CIL model · recurrent model · PilotNet</div></div>
-  <div><span class="no">05</span><div><b>Extensions</b>Obstacle detection · lane support</div></div>
-  <div><span class="no">06</span><div><b>Conclusion</b>Answers, limitations, future work</div></div>
+  <div class="done"><span class="no">✓</span><div><b>Introduction & background</b>1.1 Introduction · 1.2 Related work · 1.3 Problem statement · 1.4 Objectives</div></div>
+  <div class="next"><span class="no">02</span><div><b>Smartphone-based vehicle platform</b>2.1 System overview · 2.2 Vehicle · 2.3 Smartphone app</div></div>
+  <div><span class="no">03</span><div><b>Driving policies</b>3.1 Data collection · 3.2 Data processing · 3.3 Training · 3.4 Model architecture</div></div>
+  <div><span class="no">04</span><div><b>Results and evaluation</b>4.1 Training results · 4.2 Tests on the track · 4.3 Offline metrics vs. the track · 4.4 Inference speed</div></div>
+  <div><span class="no">05</span><div><b>Extensions</b>5.1 Motivation · 5.2 Data and labels · 5.3 U-Net · 5.4 Obstacle detection and lane departure warning · 5.5 Tests on the phone and the car</div></div>
+  <div><span class="no">06</span><div><b>Conclusion</b>6.1 Limitations and future work · 6.2 Conclusion</div></div>
 </div>
 
 <!--
@@ -357,21 +348,58 @@ light: true
 part: Vehicle
 ---
 
-# Vehicle
+# 2.1 System overview
+
+<img src="/diagrams/system-architecture.svg" class="diagram h-96" />
+
+<!--
+[1:00] Four parts.
+Phone: camera -> crop to 256x96 -> TFLite model -> steering/throttle -> USB serial.
+ESP32-S3: turns commands into servo/ESC pulses, stops the car if the link is lost, rear display.
+Vehicle: WLtoys 144001.
+Training computer: receives recordings over WiFi, trains on the GPU, publishes models,
+which the phone downloads automatically.
+-->
+
+---
+part: Vehicle
+---
+
+# 2.2 Our car
+
+<div class="flex justify-center items-center gap-4 mt-4">
+  <img src="/fig/car_front.jpg" class="photo h-56" />
+  <img src="/fig/car_back.jpg" class="photo h-56" />
+  <img src="/fig/car_rear.jpg" class="photo h-56" />
+</div>
+
+---
+part: Vehicle
+---
 
 <v-switch>
 <template #0>
 
+# 2.2 Vehicle - hardware
+
 <div class="grid grid-cols-3 gap-6 mt-4">
-  <figure class="plat"><img src="/fig/wltoys_car.jpg" class="photo h-56 w-full object-contain" /><figcaption>WLtoys 144001, 1:14</figcaption></figure>
-  <figure class="plat"><img src="/fig/hobbywing_esc.jpg" class="photo h-56 w-full object-contain" /><figcaption>Brushed ESC</figcaption></figure>
-  <figure class="plat"><img src="/fig/servo_RC.jpg" class="photo h-56 w-full object-contain" /><figcaption>Steering servo</figcaption></figure>
+  <figure class="plat"><img src="/fig/wltoys_car.jpg" class="contain" style="height: 14rem;" /><figcaption>WLtoys 144001, 1:14</figcaption></figure>
+  <figure class="plat"><img src="/fig/hobbywing_esc.jpg" class="contain" style="height: 14rem;" /><figcaption>Brushed ESC</figcaption></figure>
+  <figure class="plat"><img src="/fig/servo_RC.jpg" class="contain" style="height: 14rem;" /><figcaption>Steering servo</figcaption></figure>
 </div>
 
-<div class="lead mt-5 text-center">Stock receiver board and 5-wire servo replaced: they take no external signal.</div>
 
 </template>
 <template #1>
+
+# 2.2 Vehicle - assembly
+
+<img src="/fig/assembly_car.jpg" class="photo h-96 mx-auto" />
+
+</template>
+<template #2>
+
+# 2.2 Vehicle - 3D-printed parts
 
 <div class="grid grid-cols-3 gap-4 mt-2">
   <img src="/fig/plate.jpg" class="photo h-36 w-full object-contain" />
@@ -385,11 +413,34 @@ part: Vehicle
 <div class="lead mt-4 text-center">3D-printed parts</div>
 
 </template>
-<template #2>
+<template #3>
+
+# 2.2 Vehicle - firmware
+
+<div class="grid grid-cols-5 gap-6 items-center">
+<div class="col-span-2">
+
+<img src="/fig/lilygo.jpg" class="h-44 mx-auto object-contain mb-3" />
+
+- **LilyGO T-Display-S3** (ESP32-S3)
+- USB-C serial link to the phone
+- PWM to the ESC (GPIO 1) and the servo (GPIO 10)
+- Display: turn signals, reverse light
+
+</div>
+<div class="col-span-3">
+  <img src="/fig/lilygo_pinmap.jpg" class="h-96 mx-auto object-contain" />
+</div>
+</div>
+
+</template>
+<template #4>
+
+# 2.2 Vehicle - smartphone
 
 <div class="grid grid-cols-5 gap-8 items-center">
 <div class="col-span-2">
-  <div class="ph h-80">TODO photo<br/>Xiaomi 14T</div>
+  <img src="/fig/xiaomi14T.jpg" class="h-80 mx-auto object-contain" />
 </div>
 <div class="col-span-3 tight">
 
@@ -406,16 +457,19 @@ part: Vehicle
 </div>
 
 </template>
-<template #3>
+<template #5>
+
+# 2.2 Vehicle - wiring
 
 <img src="/fig/wiring.png" class="h-96 mx-auto object-contain" />
 
 </template>
-<template #4>
+<template #6>
 
-<div class="grid grid-cols-2 gap-8 items-center">
-  <DemoVideo src="/status_display.mp4" h="22rem" />
-  <DemoVideo todo="Short clip of the car: walk-around, turn signals and reverse light blinking" h="22rem" />
+# 2.2 Vehicle - final product
+
+<div class="flex justify-center">
+  <DemoVideo src="/videos/assembly_demo.mp4" h="24rem" />
 </div>
 
 </template>
@@ -424,7 +478,9 @@ part: Vehicle
 <!--
 DRAFT. One slide, each click swaps the content:
 RC car, ESC, servo.
+[click] Assembly: the chassis with the ESC and the steering servo installed (report Figure 3.7).
 [click] 3D-printed parts: plate, front and rear adapters, phone clamp, display stand, T-Display case (build123d).
+[click] Microcontroller: LilyGO T-Display-S3, powered by the phone over the same USB-C cable that carries the serial messages. Display faces backwards.
 [click] The smartphone. All driving models run on the CPU; the app reads 1280x720 frames from the rear camera.
 [click] Wiring (report Figure 3.13). The phone powers the T-Display-S3 over USB-C; the ESC's 6 V BEC powers the servo; all grounds connected.
 [click] The finished car: status-display clip (check it is the one you want) and TODO a short clip of the whole car.
@@ -434,7 +490,7 @@ RC car, ESC, servo.
 part: Android app
 ---
 
-# Smartphone app
+# 2.3 Smartphone app
 
 <div class="grid grid-cols-5 gap-8 items-center">
 <div class="col-span-2">
@@ -456,21 +512,42 @@ DRAFT. Screenshots from the report. Could swap one for the takeover screen
 -->
 
 ---
+layout: hero
+light: true
+---
+
+<div class="part-no">03</div>
+
+# Driving policies
+
+---
 part: Data collection
 ---
 
-# Data collection: the track
+# 3.1 Data collection: the track
 
-<div class="grid grid-cols-5 gap-8 items-center">
-<div class="col-span-3 grid grid-cols-2 gap-3">
-  <img src="/fig/track_01.jpg" class="photo h-36 w-full object-cover" />
-  <img src="/fig/track_03.jpg" class="photo h-36 w-full object-cover" />
-  <img src="/fig/track_04.jpg" class="photo h-36 w-full object-cover" />
-  <img src="/fig/track_06.jpg" class="photo h-36 w-full object-cover" />
+<v-switch>
+<template #0>
+
+<div class="flex justify-center gap-4 mt-2">
+  <img src="/fig/track_01.jpg" class="photo h-64" />
+  <img src="/fig/track_03.jpg" class="photo h-64" />
+  <img src="/fig/track_04.jpg" class="photo h-64" />
+  <img src="/fig/track_06.jpg" class="photo h-64" />
 </div>
-<div class="col-span-2">
 
-<img src="/diagrams/track-dimensions.svg" class="diagram h-40 mx-auto" />
+</template>
+<template #1>
+
+<div class="flex justify-center items-center gap-10">
+  <img src="/diagrams/track-dimensions.svg" class="diagram" style="height: 24rem;" />
+  <div>
+    <div class="grid grid-cols-2 gap-4">
+      <figure class="plat"><img src="/fig/forward_diagram.png" class="contain" style="height: 13rem;" /><figcaption>Forward path</figcaption></figure>
+      <figure class="plat"><img src="/fig/backward_diagram.png" class="contain" style="height: 13rem;" /><figcaption>Backward path</figcaption></figure>
+    </div>
+
+<div class="mt-4">
 
 - Indoor track, **blue tape**
 - **Corridor** 2.5 m × 0.3 m
@@ -478,23 +555,32 @@ part: Data collection
 - Manoeuvres: corridor, right turn, left turn, reverse
 
 </div>
+  </div>
 </div>
+
+</template>
+</v-switch>
+
+<!--
+Track photos first, whole, nothing on top.
+[click] Dimensions and the paths driven (report Figure 4.2). Branch A is the upper side branch,
+entered with a right turn when driving up the corridor; branch B is the lower one, entered with
+a left turn when driving down the corridor.
+-->
 
 ---
 part: Data collection
 ---
 
-# Data collection: what is good data?
+# 3.1 Data collection: what is good data?
 
-<div class="cards grid-cols-3 mt-6">
-  <div class="card"><h3>Consistent driving</h3><p>Drive the track the same way every lap, so the model learns one clear behaviour.</p></div>
-  <div class="card"><h3>Varied conditions</h3><p>Record in different light (morning, afternoon, evening) and with objects in different places.</p></div>
-  <div class="card"><h3>Recovery recordings</h3><p>Enough recordings that start off course and bring the car back to the centre.</p></div>
-</div>
+- **Consistent driving.** Drive the track the same way every lap, so the model learns one clear behaviour.
+- **Varied conditions.** Record in different light (morning, afternoon, evening) and with objects in different places.
+- **Recovery recordings.** Enough recordings that start off course and bring the car back to the centre.
 
 <div class="grid grid-cols-2 gap-6 mt-6">
-  <div class="ph h-40">TODO image<br/>same place, different light</div>
-  <DemoVideo todo="A recovery recording: car starts near the wall and drives back" h="10rem" />
+  <img src="/fig/morning_ride.png" class="photo w-full" />
+  <img src="/fig/night_ride_1.png" class="photo w-full" />
 </div>
 
 <!--
@@ -505,7 +591,7 @@ DRAFT. Recovery matters: without it, a small error at the start of a turn ends i
 part: Data processing
 ---
 
-# Data processing
+# 3.2 Data processing
 
 <v-switch>
 <template #0>
@@ -522,6 +608,17 @@ part: Data processing
 | Forward | 428 | 29,762 | 6,000 | 19.9 min |
 | Backward | 222 | 16,506 | 4,224 | 11.5 min |
 | **Total** | **650** | **46,268** | **10,224** | **31.4 min** |
+
+</div>
+
+<div class="tight max-w-3xl mx-auto mt-6">
+
+| Lighting | Frames | Share | Duration |
+|---|--:|--:|--:|
+| Morning, daylight from the windows | 21,330 | 37.8 % | 11.9 min |
+| Afternoon, dim daylight | 14,904 | 26.4 % | 8.3 min |
+| Evening, room lighting | 20,258 | 35.9 % | 11.3 min |
+| **Total** | **56,492** | **100 %** | **31.4 min** |
 
 </div>
 
@@ -554,7 +651,7 @@ part: Data processing
 DRAFT. One slide, each click swaps the content:
 Processed training samples (report Figure 4.8): frame, time, steering, throttle and command
 in device units, and the targets divided by 255.
-[click] Size of the dataset (Table 4.1). Split per recording, not per frame. 2,297 training
+[click] Size of the dataset (Table 4.1), and frames per lighting condition (by recording time, checked on the frames: sessions 28-31 are stamped 17:00 but show morning daylight). Split per recording, not per frame. 2,297 training
 frames come from takeovers.
 [click] Frames per command (Table 4.2). Forward and backward rows overlap: a recording can hold both directions.
 [click] Steering labels (Figure 4.6). No label between 0 and ±0.12: the gamepad's flat region.
@@ -562,10 +659,43 @@ Peaks at full lock on both sides.
 -->
 
 ---
+part: Data processing
+---
+
+# 3.2 Data processing - Webapp
+
+<div class="lead mb-4">The data processing steps can be done in a web app, which makes the training pipeline faster.</div>
+
+- **Review** each uploaded recording: camera frames with steering, throttle and command
+- **Split** recordings into sessions: forward / backward, train / test
+- **Train** and **publish** the model to the phone from the same page
+
+<div class="grid grid-cols-2 gap-6 mt-4">
+  <img src="/fig/data_visualize_web.png" class="photo h-44 w-full object-contain" />
+  <img src="/fig/data_train_test_web.png" class="photo h-44 w-full object-contain" />
+</div>
+
+<!--
+DRAFT. Doing these steps by hand from the command line was slow and error-prone. The phone
+uploads each recording to the training computer when logging stops; the web app runs the
+existing scripts as background jobs.
+-->
+
+---
+part: Data processing
+---
+
+# 3.2 Data processing - Webapp demo
+
+<div class="flex justify-center">
+  <DemoVideo src="/fig/training_web_demo.mp4" h="26rem" />
+</div>
+
+---
 part: Training
 ---
 
-# Training
+# 3.3 Training
 
 <div class="tight max-w-3xl mx-auto mt-4">
 
@@ -590,54 +720,17 @@ DRAFT. Report Table 4.7. Same settings for all three models.
 part: Models
 ---
 
-# Model architecture: overview
-
 <v-switch>
 <template #0>
 
-<div class="cards grid-cols-2 mt-4">
-  <div class="card"><h3>Imitation learning</h3><p>The model learns to copy a human driver: from each camera frame it predicts the steering and throttle the person gave.</p></div>
-  <div class="card"><h3>Conditional imitation learning</h3><p>The model also gets a high-level command, so the same image can lead to different actions: go straight, turn left, turn right, reverse.</p></div>
-</div>
+# 3.4 Model architecture: overview
 
-<div class="stat mt-6">
+- **Imitation learning.** The model learns to copy a human driver: from each camera frame it predicts the steering and throttle the person gave.
+- **Conditional imitation learning.** The model also gets a high-level command, similar to turning indicator signal, so the same image can lead to different actions: go straight or take turn
 
-$$
-(\hat{s}_n, \hat{t}_n) = \pi_\theta\,(I_{n-k}, \dots, I_n,\; c_n)
-$$
-
-</div>
-
-</template>
-<template #1>
-
-<div class="grid grid-cols-2 gap-8 items-center mt-2">
-<div>
-
-- Most recorded frames are **straight**
-- Plain MSE: a model steering too little in turns still gets a low loss
-- The loss must **force the model to learn the steering** in turns
-
-<div class="stat mt-4">
-
-$$
-\mathcal{L} = w^2\,\Delta s^2 + \tfrac{1}{2}\left(\Delta s^2 + \Delta t^2\right), \quad w = |s| + 0.05
-$$
-
-</div>
-
-</div>
-<div class="ph h-72">TODO example<br/>(to be added)</div>
-</div>
-
-</template>
-<template #2>
-
-<div class="grid grid-cols-2 gap-8 items-center mt-2">
-<div>
-
-- The **command signal** tells the model **where to drive**
-- Set by the driver with the indicator, like a turn-signal stalk
+<div class="flex justify-center items-center gap-12 mt-4">
+  <img src="/fig/track_with_name.png" class="h-60" />
+  <div class="tight">
 
 | Command | Meaning |
 |:-:|---|
@@ -646,8 +739,52 @@ $$
 | 1 | turn right |
 | 2 | reverse |
 
+  </div>
 </div>
-<div class="ph h-72">TODO image<br/>junction: same view, different command</div>
+
+</template>
+<template #1>
+
+# 3.4 Model architecture: loss function
+
+<div class="max-w-3xl mx-auto mt-6">
+
+- Most recorded frames are **straight**
+- Plain MSE: a model steering too little in turns still gets a low loss
+- The loss must **force the model to learn the steering** in turns
+
+<div class="stat mt-8">
+
+$$
+\mathcal{L} = w^2\,\Delta s^2 + \tfrac{1}{2}\left(\Delta s^2 + \Delta t^2\right), \quad w = |s| + 0.05
+$$
+
+</div>
+
+</div>
+
+</template>
+<template #2>
+
+# 3.4 Model architecture: loss function example
+
+<div class="lead mb-3">The model makes the <b>same steering error (0.2)</b> on a straight frame and in a sharp turn.<br/>Throttle is assumed predicted perfectly, so <b>Δt = 0</b> and only the steering error counts.</div>
+
+<div class="tight max-w-2xl mx-auto mt-2">
+
+| | Straight frame | Sharp turn frame |
+|---|--:|--:|
+| Label s | 0 | 1 |
+| Prediction | 0.2 | 0.8 |
+| Error Δs | 0.2 | 0.2 |
+| w = \|s\| + 0.05 | 0.05 | 1.05 |
+| w² | 0.0025 | 1.1025 |
+| Turn term w²·Δs² | **0.0001** | **0.0441** |
+| Plain term ½·Δs² | 0.02 | 0.02 |
+| **Loss** | **0.0201** | **0.0641** |
+
+<div class="caption text-center mt-2">Same error, 441× larger turn term in the turn</div>
+
 </div>
 
 </template>
@@ -659,14 +796,15 @@ Imitation learning and conditional imitation learning. k = 0 for the single-fram
 recurrent model sees frames 200, 100 and 0 ms in the past.
 [click] Turn-weighted loss. Full lock w^2 = 1.10, straight w^2 = 0.0025: an error in a sharp
 turn counts about 440 times as much. The plain term keeps throttle trained on every frame.
-[click] Command signal. On the phone it also picks which model drives: 2 = backward model.
+[click] Loss example: the same 0.2 error on a straight frame and in a sharp turn.
+Command signal: on the phone it also picks which model drives: 2 = backward model.
 -->
 
 ---
 part: Models
 ---
 
-# PilotNet
+# 3.4 PilotNet
 
 <div class="grid grid-cols-3 gap-8 items-center">
 <div class="col-span-2">
@@ -690,7 +828,7 @@ DRAFT skeleton. OpenBot's implementation of NVIDIA's PilotNet.
 part: Models
 ---
 
-# CIL-Mobile-Fast
+# 3.4 CIL-Mobile-Fast
 
 <div class="grid grid-cols-3 gap-8 items-center">
 <div class="col-span-2">
@@ -714,7 +852,7 @@ DRAFT skeleton. OpenBot's fastest conditional model, after CIL.
 part: Models
 ---
 
-# Recurrent model
+# 3.4 Recurrent model
 
 <div class="grid grid-cols-3 gap-8 items-center">
 <div class="col-span-2">
@@ -733,6 +871,812 @@ part: Models
 <!--
 DRAFT skeleton. DonkeyCar's RNN, extended here with a command input and the turn-weighted loss.
 -->
+
+---
+layout: hero
+light: true
+---
+
+<div class="part-no">04</div>
+
+# Results and evaluation
+
+---
+part: Evaluation
+---
+
+# 4.1 CIL-Mobile-Fast · training
+
+<div class="grid grid-cols-[3rem_1fr_1fr_1fr] gap-2 items-center">
+  <div class="text-xs font-bold text-right" style="color: var(--brand)">fwd</div>
+  <img src="/fig/cil_fwd_loss.png" class="h-44 mx-auto object-contain" /><img src="/fig/cil_fwd_angle.png" class="h-44 mx-auto object-contain" /><img src="/fig/cil_fwd_direction.png" class="h-44 mx-auto object-contain" />
+  <div class="text-xs font-bold text-right" style="color: var(--brand)">bwd</div>
+  <img src="/fig/cil_bwd_loss.png" class="h-44 mx-auto object-contain" /><img src="/fig/cil_bwd_angle.png" class="h-44 mx-auto object-contain" /><img src="/fig/cil_bwd_direction.png" class="h-44 mx-auto object-contain" />
+</div>
+<div class="caption text-center">Loss · steering within 0.1 · steering direction, training and validation</div>
+
+
+<!--
+[0:45] Early stopping ended both runs; the kept checkpoint is the lowest validation loss.
+Validation steering-within-0.1 kept rising after the kept epoch: forward 43.4 % at the last
+epoch (63), backward 45.2 % at epoch 67. The backward model trains faster because the
+backward data is smaller.
+-->
+
+---
+part: Evaluation
+---
+
+# 4.1 CIL-Mobile-Fast · predictions on test frames
+
+<div class="grid grid-cols-3 gap-6 items-center">
+<div class="col-span-2">
+
+<img src="/fig/cil_fwd_eval_samples.png" class="photo" />
+<div class="caption">20 random forward test frames. Green: recorded command, orange: prediction (tilt = steering, length = throttle). Red title: wrong steering direction.</div>
+
+</div>
+<div>
+
+- **Steering within 0.1:** 37.6 % forward, 40.9 % backward
+- **Right steering direction:** 73.3 % forward, 75.1 % backward
+- **Steering MAE:** 0.197 forward, 0.216 backward
+
+</div>
+</div>
+
+<div class="tight mt-3">
+
+| Direction | Epochs | Best epoch | Per epoch | Total | Within 0.1, train / val |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Forward | 63 | 43 | 17 s | 18 min | 48.7 % / 37.6 % |
+| Backward | 72 | 52 | 11 s | 14 min | 41.3 % / 40.9 % |
+
+</div>
+
+<!--
+[0:45] Test split: 6,000 frames forward, 4,224 backward. Throttle MAE 0.161 forward, 0.142
+backward. The predicted forward throttle stays between 0.35 and 0.66 on 90 % of the test
+frames whatever the target: no model learned the throttle beyond its average.
+-->
+
+---
+part: Evaluation
+---
+
+# 4.1 PilotNet · training and predictions
+
+<div class="grid grid-cols-3 gap-2">
+  <img src="/fig/pilotnet_fwd_loss.png" /><img src="/fig/pilotnet_fwd_angle.png" /><img src="/fig/pilotnet_fwd_direction.png" />
+</div>
+<div class="caption text-center">Loss · steering within 0.1 · steering direction, training and validation (forward only)</div>
+
+<div class="tight max-w-3xl mx-auto mt-4">
+
+| Epochs / best epoch | Time | Loss, train / val | Within 0.1 | Direction | Steering MAE |
+|:-:|:-:|:-:|:-:|:-:|:-:|
+| 79 / 59 | 17 s per epoch, 23 min | 0.014 / 0.085 | 34.9 % | 71.2 % | 0.208 |
+
+</div>
+
+<!--
+[0:45] It fits the training data much more closely than it generalises: training loss 0.014
+against validation loss 0.085. Worse than CIL-Mobile-Fast on the three steering metrics,
+slightly better on throttle MAE. Validation steering-within-0.1 kept rising to 40.0 % at the
+last epoch (79). Predicted throttle stays between 0.29 and 0.70 on 90 % of forward test frames.
+Predictions on the same 20 test frames: backup slide.
+-->
+
+---
+part: Evaluation
+---
+
+# 4.1 Recurrent model · training
+
+<div class="grid grid-cols-[3rem_1fr_1fr_1fr] gap-2 items-center">
+  <div class="text-xs font-bold text-right" style="color: var(--brand)">fwd</div>
+  <img src="/fig/rnn_fwd_loss.png" class="h-44 mx-auto object-contain" /><img src="/fig/rnn_fwd_angle.png" class="h-44 mx-auto object-contain" /><img src="/fig/rnn_fwd_direction.png" class="h-44 mx-auto object-contain" />
+  <div class="text-xs font-bold text-right" style="color: var(--brand)">bwd</div>
+  <img src="/fig/rnn_bwd_loss.png" class="h-44 mx-auto object-contain" /><img src="/fig/rnn_bwd_angle.png" class="h-44 mx-auto object-contain" /><img src="/fig/rnn_bwd_direction.png" class="h-44 mx-auto object-contain" />
+</div>
+<div class="caption text-center">Loss · steering within 0.1 · steering direction, training and validation</div>
+
+
+<!--
+[0:45] About three times as long per epoch as the single-frame models: each sample has three
+frames that go through the CNN.
+-->
+
+---
+part: Evaluation
+---
+
+# 4.1 Recurrent model · predictions on test frames
+
+<div class="grid grid-cols-3 gap-6 items-center">
+<div class="col-span-2">
+
+<img src="/fig/rnn_fwd_eval_samples.png" class="photo" />
+<div class="caption">The same 20 forward test frames as for CIL-Mobile-Fast. Green: recorded command, orange: prediction.</div>
+
+</div>
+<div>
+
+- **Steering within 0.1:** 42.9 % forward, 41.6 % backward
+- **Right steering direction:** 77.4 % forward, 80.2 % backward
+- **Steering MAE:** 0.183 forward, 0.191 backward
+
+</div>
+</div>
+
+<div class="tight mt-3">
+
+| Direction | Epochs | Best epoch | Per epoch | Total | Within 0.1, train / val |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Forward | 75 | 55 | 52 s | 65 min | 50.0 % / 42.9 % |
+| Backward | 47 | 27 | 35 s | 27 min | 42.3 % / 41.6 % |
+
+</div>
+
+<!--
+[0:45] The best model on every offline metric, in both directions. Throttle MAE 0.150 forward,
+0.128 backward. Keep in mind for the evaluation: best offline did not mean best on the track.
+-->
+
+---
+part: Evaluation
+---
+
+# 4.2 Testing session
+
+<div class="max-w-3xl mx-auto">
+<div class="tight">
+
+| Segment | Manoeuvre | Command | Model |
+|:-:|---|:-:|---|
+| S1 | Straight, up the corridor past branch A | 0 | forward |
+| S2 | Straight, down the corridor past branch B | 0 | forward |
+| S3 | Right turn into branch A | 1 | forward |
+| S4 | Left turn into branch B | −1 | forward |
+| S5 | Reversing out of branch A | 2 | backward |
+| S6 | Reversing out of branch B | 2 | backward |
+
+</div>
+</div>
+
+<div class="mt-5">
+
+- **320 trials** on the car: 10 per segment and model, at night and in the morning
+- A trial **fails** when the car crosses the tape or hits an obstacle
+- PilotNet: forward segments only
+
+</div>
+
+<!--
+[0:45] Offline = predicting recorded frames; the prediction doesn't change what it sees next.
+Closed loop = the model drives, so its own commands decide its next frames.
+All trials in Model throttle mode, same phone and car.
+-->
+
+---
+part: Evaluation
+---
+
+# 4.2 Results at night
+
+<div class="max-w-3xl mx-auto mt-4">
+
+| Model | S1 | S2 | S3 | S4 | S5 | S6 | Total |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| CIL-Mobile-Fast | **10** | **10** | **10** | **10** | 8 | 8 | **56/60** |
+| PilotNet | **10** | 6 | **10** | **10** | – | – | 36/40 |
+| Recurrent | 9 | 9 | 8 | 8 | **9** | 7 | 50/60 |
+
+<div class="lead mt-6">
+
+- Only CIL-Mobile-Fast completed **every forward trial**
+- Reversing (S5, S6): CIL and recurrent equal, **16/20** each
+- PilotNet: all 4 failures on the straight **S2**
+
+</div>
+</div>
+
+<!--
+[1:15] The headline result. Reversing: CIL and recurrent equal, 16/20 each. PilotNet: all 4
+failures on the straight S2. Models drove at their own predicted speed.
+-->
+
+---
+part: Evaluation
+---
+
+# 4.2 Result in morning
+
+<div class="max-w-3xl mx-auto mt-4">
+
+<div class="lead mb-3">Morning, daylight from a window</div>
+
+| Model | S1 | S2 | S3 | S4 | S5 | S6 | Total |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| CIL-Mobile-Fast | 10 | 10 | 7 | 10 | 8 | 9 | **54/60** |
+| PilotNet | 10 | 6 | 6 | 9 | – | – | 31/40 |
+| Recurrent | 10 | 10 | 7 | 10 | 8 | 9 | **54/60** |
+
+<div class="lead mt-6">
+
+- The right turn **S3** becomes the weakest segment
+
+</div>
+</div>
+
+<!--
+[1:00] Morning: CIL and recurrent tie at 54/60. S3 drops (night -> morning: CIL 10 -> 7,
+recurrent 8 -> 7, PilotNet 10 -> 6), likely the window light at that junction.
+With 10 trials per segment, most differences could be chance. Two-sided test; trials treated
+as independent, which is an approximation.
+-->
+
+---
+part: Evaluation
+---
+
+# 4.3 Offline metrics did not predict the ranking
+
+<div class="grid grid-cols-2 gap-8 items-center">
+<div class="tight">
+
+### Offline, forward test split
+
+| Model | Within 0.1 ↑ | Direction ↑ | MAE ↓ |
+|---|:-:|:-:|:-:|
+| CIL-Mobile-Fast | 37.6 % | 73.3 % | 0.197 |
+| PilotNet | 34.9 % | 71.2 % | 0.208 |
+| Recurrent | **42.9 %** | **77.4 %** | **0.183** |
+
+### On the track, forward
+
+| CIL-Mobile-Fast | PilotNet | Recurrent |
+|:-:|:-:|:-:|
+| **40/40** | 36/40 | 34/40 |
+
+</div>
+<div>
+
+- **Best offline ≠ best on the track.** The recurrent model wins every offline metric, in both directions, but not on the track, as OpenBot and Codevilla et al. also found.
+- **Bigger is not better.** PilotNet has 7× the parameters, fits the training data much closer, and drives worse.
+
+</div>
+</div>
+
+<!--
+[1:00] Answer to RQ3. A few points on the test split don't carry over: in closed loop the
+model's own errors decide which frames it sees next.
+PilotNet: training loss 0.014 vs validation loss 0.085.
+Backward offline (recurrent also best): 41.6 % / 80.2 % vs CIL 40.9 % / 75.1 %.
+No model learned the throttle beyond its average.
+-->
+
+---
+part: Evaluation
+---
+
+# 4.4 Inference speed on the phone
+
+<div class="max-w-2xl mx-auto mt-4">
+
+| Model | Parameters | Median time per frame |
+|---|--:|--:|
+| CIL-Mobile-Fast | 1.32 M | **4.8 ms** |
+| PilotNet | 9.57 M | 10.8 ms |
+| Recurrent | 0.50 M | 12.0 ms |
+
+</div>
+
+<div class="lead mt-8">
+
+All three keep up with the **30 FPS camera** (Xiaomi 14T, CPU, median per frame).
+
+Size does not predict speed: the recurrent model is the **smallest but slowest**, because it
+runs its CNN on three frames.
+
+</div>
+
+<!--
+[0:30] 95th percentiles: 14.4 / 20.7 / 17.8 ms; skipped frames 0.2 / 0.7 / 0.3 %.
+PilotNet ≈ 69 M multiply-accumulates per frame vs ≈ 36 M for CIL, close to their time ratio.
+In OpenBot's paper PilotNet ran faster than CIL; on this phone it's slower.
+-->
+
+---
+layout: hero
+light: true
+---
+
+<div class="part-no">05</div>
+
+# Extensions
+
+---
+part: Extensions
+---
+
+# 5.1 Extensions - motivation
+
+<div class="grid grid-cols-5 gap-8 items-center">
+<div class="col-span-2">
+
+- Two driver-assistance functions: **obstacle detection** and **lane departure warning**
+- Camera only: the car, the firmware and the serial protocol stay unchanged
+- One network, a small **U-Net**, with labels made **automatically**
+
+</div>
+<div class="col-span-3">
+  <img src="/diagrams/adas-flow.svg" class="diagram h-96" />
+</div>
+</div>
+
+<!--
+Follows OpenBot-Fleet's self-supervised floor labels, so no frame was labelled by hand.
+The same app could later sit behind the windshield of a real car; here it is tested only on
+the RC car, on the indoor track.
+-->
+
+---
+part: Extensions
+---
+
+# 5.2 Extensions - data
+
+<div class="max-w-3xl mx-auto mt-4">
+
+| Source | Recordings | Labelled frames |
+|---|--:|--:|
+| Obstacle recordings: car driven towards obstacles on the track | 47 | 3,873 |
+| Driving data: every 20th frame | 1,093 | 5,095 |
+| **Total** | | **8,968** |
+
+<div class="lead mt-6">
+
+- Split by whole recordings: every fifth recording is held out
+- **6,239** training frames, **2,729** validation frames
+
+</div>
+</div>
+
+<!--
+Obstacle recordings were made with the Data Collection screen, which stores full 1280x720
+frames. The driving data stores only the 256x96 crop, so those frames are labelled from the crop.
+The driving data adds the whole track under its different lighting conditions.
+-->
+
+---
+part: Extensions
+---
+
+<v-switch>
+<template #0>
+
+# 5.2 Extensions - automatic labels
+
+<div class="grid grid-cols-2 gap-8 items-center">
+<div>
+
+1. **Depth:** Depth Anything V2 estimates inverse depth
+2. **Rough floor:** depth gradient vs. a flat floor, as in OpenBot-Fleet
+3. **GrabCut** snaps the border to the image
+4. **Lane tape:** blue pixels on the floor
+5. **Crop** like the driving models: 256 × 96
+
+</div>
+<div>
+
+<img src="/fig/floor_label_steps.png" class="photo" />
+<div class="caption">Frame, inverse depth, gradient ratio, floor mask after GrabCut</div>
+
+</div>
+</div>
+
+</template>
+<template #1>
+
+# 5.2 Extensions - label examples
+
+<div class="grid grid-cols-4 gap-3 mt-4">
+  <img src="/fig/label_check_4970.png" class="photo" />
+  <img src="/fig/label_check_8005.png" class="photo" />
+  <img src="/fig/label_check_12020.png" class="photo" />
+  <img src="/fig/label_check_2275.png" class="photo" />
+</div>
+<div class="caption text-center mt-2">Crop (top) and automatic label (bottom): red other, green floor, blue lane tape</div>
+
+<div class="lead text-center mt-6">8,968 frames labelled, none by hand. Every 50th label saved as an overlay to check for systematic errors.</div>
+
+</template>
+</v-switch>
+
+<!--
+Differences from OpenBot-Fleet: Depth Anything V2 (Large) instead of MiDaS, the gradient
+threshold is relative to what a flat floor gives at each row, and the lane tape is a third class.
+Flat floor: inverse depth grows evenly from the horizon down; anything standing up has ~0
+vertical gradient. Horizon measured at 70 of 360 rows. GrabCut may move the border at most 6 px.
+Blue is only counted on the floor, so blue objects and the tape roll are not lane tape.
+[click] Label examples.
+-->
+
+---
+part: Extensions
+---
+
+# 5.3 Extensions - U-Net architecture
+
+<div class="grid grid-cols-5 gap-8 items-center">
+<div class="col-span-3">
+  <img src="/diagrams/unet-arch.svg" class="diagram h-80" />
+</div>
+<div class="col-span-2">
+
+- **Input:** the same 256 × 96 crop as the driving models
+- **Encoder:** 3 stages, 16 / 32 / 64 filters, each two 3×3 convolutions + max pool
+- **Bottleneck:** 128 filters
+- **Decoder:** upsample, concatenate the encoder stage (skip connection), two convolutions
+- **Output:** 1×1 convolution, softmax over **3 classes** per pixel
+- **489,443** parameters
+
+</div>
+</div>
+
+<!--
+OpenBot-Fleet also uses a U-Net to segment the floor. Batch normalisation and ReLU after each
+convolution. Same input as the driving models, so the phone can feed one image to both.
+-->
+
+---
+part: Extensions
+---
+
+# 5.3 Extensions - U-Net training
+
+<div class="grid grid-cols-2 gap-8 items-center">
+<div>
+
+- **Loss:** per-pixel cross-entropy, lane tape weighted ×5 (only ~2 % of pixels)
+- **Optimiser:** Adam, learning rate 10⁻³, batch 32, at most 60 epochs
+- **Early stopping:** 15 epochs, lowest validation loss kept
+- **Augmentation:** flips, brightness, contrast, saturation, small hue change
+- Stopped after **32** epochs, kept epoch **17**: validation loss 0.129, pixel accuracy **95.6 %**
+
+</div>
+<div class="grid grid-cols-1 gap-2">
+  <img src="/fig/unet_loss.png" class="h-48 mx-auto object-contain" />
+  <img src="/fig/unet_accuracy.png" class="h-48 mx-auto object-contain" />
+</div>
+</div>
+
+<!--
+Learning rate reduced when the validation loss has not improved for 5 epochs. Hue change kept
+small (±0.03) so the tape stays blue. Converted to TensorFlow Lite without quantisation:
+1.96 MB.
+-->
+
+---
+part: Extensions
+---
+
+<v-switch>
+<template #0>
+
+# 5.3 Extensions - predictions
+
+<img src="/fig/unet_preview_rows.png" class="photo h-96 mx-auto" />
+<div class="caption text-center">Validation frames: camera image, automatic label, prediction</div>
+
+</template>
+<template #1>
+
+# 5.3 Extensions - unseen recording
+
+<div class="grid grid-cols-1 gap-2 max-w-3xl mx-auto">
+  <img src="/fig/unet_unseen_1226.png" class="w-full" />
+  <img src="/fig/unet_unseen_1244.png" class="w-full" />
+</div>
+<div class="caption text-center mt-2">A recording not used for training, the car approaching a box: camera image, prediction</div>
+
+</template>
+</v-switch>
+
+---
+part: Extensions
+---
+
+# 5.3 Extensions - segmentation accuracy
+
+<div class="max-w-3xl mx-auto mt-4">
+
+| Data | Frames | Floor IoU | Tape IoU | Mean IoU | Stop line error |
+|---|--:|--:|--:|--:|--:|
+| Validation, obstacle recordings | 1,699 | 0.920 | 0.747 | 0.843 | 4.8 rows |
+| Validation, driving data | 1,030 | 0.968 | 0.720 | 0.866 | 2.3 rows |
+| **Validation, all** | 2,729 | **0.940** | 0.741 | **0.852** | 3.9 rows |
+| Recording not used for training | 31 | 0.961 | 0.472 | 0.784 | 3.8 rows |
+
+<div class="lead mt-6">
+
+- Floor segmented best, thin lane tape worst
+- Measured against the **automatic labels**, not hand labels
+
+</div>
+</div>
+
+<!--
+IoU: pixels both prediction and label assign to the class / pixels either assigns to it.
+Stop line error: in every column, the row where the drivable area ends, prediction vs label,
+averaged; rows of 96. 95th percentiles 26 / 9 / 18 / 9 rows. On the unseen recording,
+window reflections on the shiny floor are partly predicted as tape (tape IoU 0.472).
+-->
+
+---
+part: Extensions
+---
+
+# 5.4 Extensions - obstacle detection
+
+<div class="grid grid-cols-2 gap-8 items-center">
+<div>
+
+- Runs in **OpenBot Pilot**, a new Kotlin app (LiteRT), same serial protocol
+- Watches a **corridor**: the middle 40 % of the mask's columns
+- Counts free rows (floor or tape) from the bottom; an obstacle must block **6 rows**
+- **Fewer than 30 of 96 rows free** for 100 ms → stop
+- Modes: off, **warn** ("OBSTACLE AHEAD"), **brake** ("OBSTACLE STOP")
+- The ESC has no brake: a short **reverse pulse** stops the car
+
+</div>
+<div>
+
+<img src="/fig/app_lane_and_object_warning_crop.jpg" class="photo" />
+<div class="caption text-center">Obstacle and lane departure warning, mask in the corner</div>
+
+</div>
+</div>
+
+<!--
+Free rows of the corridor = 10th percentile over its columns, so a few noisy columns can't
+decide. Drives on after 400 ms above 30 rows. Brake mode sets every forward throttle to zero,
+from a model or the gamepad; steering unchanged, reversing still possible.
+Reverse pulse: 400 ms at full throttle, scaled by the speed, ends early if the stop is released.
+Distances in mask rows, not cm: the camera isn't calibrated.
+-->
+
+---
+part: Extensions
+---
+
+# 5.4 Extensions - lane departure warning
+
+<div class="grid grid-cols-2 gap-8 items-center">
+<div>
+
+- At least **30 tape pixels** in the bottom 16 rows of the middle quarter
+- Shows **"◀ LANE"** or **"LANE ▶"** for the side with more tape, held 0.5 s
+- Muted while an **indicator** is on: the car crosses the line on purpose
+- Only warns, does not steer
+
+</div>
+<div>
+
+<img src="/fig/app_lane_warning_crop.jpg" class="photo" />
+<div class="caption text-center">Lane departure warning on the phone</div>
+
+</div>
+</div>
+
+---
+part: Extensions
+---
+
+# 5.5 Extensions - inference time on the phone
+
+<div class="max-w-3xl mx-auto mt-4">
+
+| Backend | Median | 90th perc. | Frames/s | Skipped frames |
+|---|--:|--:|--:|--:|
+| CPU, 4 threads | 35.1 ms | 42.7 ms | 17.8 | 39 % |
+| **GPU** | **14.1 ms** | **17.3 ms** | **27.9** | **7 %** |
+| NPU | 19.2 ms | 23.7 ms | 23.5 | 22 % |
+
+<div class="lead mt-6">
+
+- Only the **GPU** keeps up with the 30 FPS camera
+- About **28×** the operations of CIL-Mobile-Fast: it runs on the full 256 × 96 image
+
+</div>
+</div>
+
+<!--
+Measured with the app's logging: only the U-Net loaded, switching CPU -> GPU -> NPU in one run,
+25-59 s each, first 2 s after a switch left out. 99th percentiles 60.2 / 20.8 / 29.3 ms.
+Thermal status stayed 0; battery 39.9 -> 41.5 C. About 1,000 M multiply-accumulates per frame.
+-->
+
+---
+part: Extensions
+---
+
+<v-switch>
+<template #0>
+
+# 5.5 Extensions - tests on the car
+
+<div class="grid grid-cols-2 gap-8">
+<div>
+
+<div class="tight mb-5">
+
+| Test | Result |
+|---|:-:|
+| Obstacle stop, light on | **10/10** |
+| Obstacle stop, light off | **10/10** |
+| Lane warning, correct side | **10/10** |
+
+</div>
+
+- Obstacles never seen in training: a laundry basket and a bag
+- Medium speed: stops **≈ 3 cm** before the obstacle
+- High speed: still touches it slightly
+
+</div>
+<div>
+
+<DemoVideo src="/videos/obstacle_avoidance_phoneview.mp4" h="20rem" />
+
+</div>
+</div>
+
+</template>
+<template #1>
+
+# 5.5 Extensions - tests on the car
+
+<div class="grid grid-cols-2 gap-4 max-w-4xl mx-auto">
+  <figure class="plat"><img src="/fig/light_segment_crop.jpg" class="contain" style="height: 11rem;" /><figcaption>Light on, approaching</figcaption></figure>
+  <figure class="plat"><img src="/fig/light_on_braking_crop.jpg" class="contain" style="height: 11rem;" /><figcaption>Light on, obstacle stop</figcaption></figure>
+  <figure class="plat"><img src="/fig/light_off_approaching_crop.jpg" class="contain" style="height: 11rem;" /><figcaption>Light off, approaching</figcaption></figure>
+  <figure class="plat"><img src="/fig/night_segment_obstacle_app_crop.jpg" class="contain" style="height: 11rem;" /><figcaption>Light off, obstacle stop</figcaption></figure>
+</div>
+
+</template>
+</v-switch>
+
+<!--
+Driven by hand, brake mode. Light off: only weak light from another room. For the lane
+warning the car was driven onto the tape with the indicator off.
+[click] Screens from the obstacle tests.
+-->
+
+---
+part: Extensions
+---
+
+# 5.5 Extensions - practical issues
+
+<div class="grid grid-cols-2 gap-6 mt-2">
+  <figure class="plat"><img src="/fig/miss_detect_object_crop.jpg" class="contain" style="height: 13rem;" /><figcaption>Small white box not detected</figcaption></figure>
+  <figure class="plat"><img src="/fig/false_warning_crop.jpg" class="contain" style="height: 13rem;" /><figcaption>Stop where steering would suffice</figcaption></figure>
+</div>
+
+<div class="mt-4">
+
+- **Small, low obstacles** are missed: few in the training data, and runs under 6 rows are ignored by design
+- The **corridor** is fixed straight ahead and does not bend with the steering
+- **Distances in mask rows**, not cm: the same threshold at every speed
+- Labels are **not checked** frame by frame: their errors are learned too
+
+</div>
+
+<!--
+(a) 80 of 96 rows count as free around the small box, the car would not stop.
+(b) Next to the sofa: the sofa fills the corridor, so the stop is correct by the rule, but
+the car could have steered gently right and driven on. Calibrating the camera would allow a
+speed-dependent threshold.
+-->
+
+---
+layout: hero
+light: true
+---
+
+<div class="part-no">06</div>
+
+# Conclusion
+
+---
+part: Wrap-up
+---
+
+# 6.1 Limitations and future work
+
+<div class="grid grid-cols-2 gap-8">
+<div class="card">
+
+### Limitations
+
+- Each model **trained once**, 10 trials per segment
+- Models drove at **their own speed**
+- **One indoor track**, one car, one phone
+- Obstacle stop measured in **image rows**, not cm
+
+</div>
+<div class="card">
+
+### Future work
+
+- More seeds and trials, Fixed throttle, an ablation study
+- A **rear camera** for reversing
+- Obstacle corridor that **bends with the steering**
+- Larger tracks, other rooms, outdoors
+
+</div>
+</div>
+
+<!--
+[0:45] Be upfront: these are the threats to validity from the report. Also: no ablation of
+the loss, the data types or the frame spacing; distance between failures not recorded.
+Rear camera: the phone looks forward while the car backs up.
+-->
+
+---
+part: Wrap-up
+---
+
+# 6.2 Conclusion
+
+<div class="cards grid-cols-3">
+  <div class="card"><h3>Vehicle platform</h3><p>Ackermann RC car with a phone mount and an ESP32-S3, ≈ $114.</p></div>
+  <div class="card"><h3>Android app</h3><p>OpenBot app changed to steering and throttle, driving forward and in reverse.</p></div>
+  <div class="card"><h3>Data collection</h3><p>650 recordings, ≈ 31 min, in morning, afternoon and evening light.</p></div>
+  <div class="card"><h3>Policy learning</h3><p>CIL-Mobile-Fast, PilotNet and a recurrent model trained by imitation; a web app from recording to model on the phone.</p></div>
+  <div class="card"><h3>Deployment and evaluation</h3><p>CIL-Mobile-Fast: 56/60 trials, all 40 forward, 4.8 ms per frame. Offline metrics did not predict the ranking on the track.</p></div>
+  <div class="card"><h3>Extensions</h3><p>Obstacle stop 20/20, lane warning 10/10, U-Net 14.1 ms on the GPU, under the tested conditions.</p></div>
+</div>
+
+<!--
+[1:00] Also: a larger network (PilotNet) was not better. Source: github.com/BaoAn21/OpenBot.
+-->
+
+---
+part: References
+---
+
+# References
+
+<ol class="reflist">
+  <li>M. Müller, V. Koltun. OpenBot: Turning Smartphones into Robots. <i>ICRA</i>, 2021.</li>
+  <li>Donkey Car contributors. Donkey Car: An Open Source DIY Self Driving Platform for Small Scale Cars. donkeycar.com, 2017.</li>
+  <li>B. Balaji et al. DeepRacer: Autonomous Racing Platform for Experimentation with Sim2Real Reinforcement Learning. <i>ICRA</i>, 2020.</li>
+  <li>M. Müller, S. Brahmbhatt, A. Deka, Q. Leboutet, D. Hafner, V. Koltun. OpenBot-Fleet: A System for Collective Learning with Real Robots. arXiv:2405.07515, 2024.</li>
+  <li>M. Bojarski et al. End to End Learning for Self-Driving Cars. arXiv:1604.07316, 2016.</li>
+  <li>F. Codevilla, M. Müller, A. López, V. Koltun, A. Dosovitskiy. End-to-end Driving via Conditional Imitation Learning. <i>ICRA</i>, 2018.</li>
+  <li>F. Codevilla, A. M. López, V. Koltun, A. Dosovitskiy. On Offline Evaluation of Vision-based Driving Models. <i>ECCV</i>, 2018.</li>
+  <li>O. Ronneberger, P. Fischer, T. Brox. U-Net: Convolutional Networks for Biomedical Image Segmentation. <i>MICCAI</i>, 2015.</li>
+  <li>L. Yang et al. Depth Anything V2. <i>NeurIPS</i>, 2024.</li>
+</ol>
+
+<!--
+[0:10] Don't read it; leave it up for a moment. Full list in the report.
+-->
+
+---
+layout: hero
+image: /fig/bg_car_rear.jpg
+---
+
+# Thank you
+
+<div class="sub">Questions?</div>
+
+<div class="mt-8 w-120">
+<DemoVideo h="13rem" todo="(optional) Highlight reel playing during questions" />
+</div>
 
 ---
 layout: hero
@@ -832,23 +1776,6 @@ light: true
 # Smartphone-based platform
 
 <div class="sub">The car · firmware · Android app · web app</div>
-
----
-part: Platform
----
-
-# System overview
-
-<img src="/diagrams/system-architecture.svg" class="diagram h-96" />
-
-<!--
-[1:00] Four parts.
-Phone: camera -> crop to 256x96 -> TFLite model -> steering/throttle -> USB serial.
-ESP32-S3: turns commands into servo/ESC pulses, stops the car if the link is lost, rear display.
-Vehicle: WLtoys 144001.
-Training computer: receives recordings over WiFi, trains on the GPU, publishes models,
-which the phone downloads automatically.
--->
 
 ---
 part: Platform
@@ -1206,62 +2133,6 @@ batch-norm parameters.
 part: Learning
 ---
 
-# CIL-Mobile-Fast · training
-
-<div class="grid grid-cols-[3rem_1fr_1fr_1fr] gap-2 items-center">
-  <div class="text-xs font-bold text-right" style="color: var(--brand)">fwd</div>
-  <img src="/fig/cil_fwd_loss.png" /><img src="/fig/cil_fwd_angle.png" /><img src="/fig/cil_fwd_direction.png" />
-  <div class="text-xs font-bold text-right" style="color: var(--brand)">bwd</div>
-  <img src="/fig/cil_bwd_loss.png" /><img src="/fig/cil_bwd_angle.png" /><img src="/fig/cil_bwd_direction.png" />
-</div>
-<div class="caption text-center">Loss · steering within 0.1 · steering direction, training and validation</div>
-
-<div class="tight mt-2">
-
-| Direction | Epochs | Best epoch | Per epoch | Total | Within 0.1, train / val |
-|---|:-:|:-:|:-:|:-:|:-:|
-| Forward | 63 | 43 | 17 s | 18 min | 48.7 % / 37.6 % |
-| Backward | 72 | 52 | 11 s | 14 min | 41.3 % / 40.9 % |
-
-</div>
-
-<!--
-[0:45] Early stopping ended both runs; the kept checkpoint is the lowest validation loss.
-Validation steering-within-0.1 kept rising after the kept epoch: forward 43.4 % at the last
-epoch (63), backward 45.2 % at epoch 67. The backward model trains faster because the
-backward data is smaller.
--->
-
----
-part: Learning
----
-
-# CIL-Mobile-Fast · predictions on test frames
-
-<div class="grid grid-cols-3 gap-6 items-center">
-<div class="col-span-2">
-
-<img src="/fig/cil_fwd_eval_samples.png" class="photo" />
-<div class="caption">20 random forward test frames. Green: recorded command, orange: prediction (tilt = steering, length = throttle). Red title: wrong steering direction.</div>
-
-</div>
-<div class="stats">
-  <div class="stat best"><div class="stat-num">37.6 %</div><div class="stat-label">forward: steering within 0.1 (backward 40.9 %)</div></div>
-  <div class="stat"><div class="stat-num">73.3 %</div><div class="stat-label">forward: right steering direction (backward 75.1 %)</div></div>
-  <div class="stat"><div class="stat-num">0.197</div><div class="stat-label">forward steering MAE (backward 0.216)</div></div>
-</div>
-</div>
-
-<!--
-[0:45] Test split: 6,000 frames forward, 4,224 backward. Throttle MAE 0.161 forward, 0.142
-backward. The predicted forward throttle stays between 0.35 and 0.66 on 90 % of the test
-frames whatever the target: no model learned the throttle beyond its average.
--->
-
----
-part: Learning
----
-
 # PilotNet · architecture
 
 <img src="/diagrams/pilotnet-ob-arch.svg" class="diagram h-40" />
@@ -1286,32 +2157,6 @@ part: Learning
 size. 9,572,660 parameters, matching the 9.6 M reported by OpenBot; 9,313,164 of them connect
 the 8,000 image features to 1,164 units. In OpenBot's paper: 83 % vs 89 % success for
 CIL-Mobile-Fast, but faster (60 vs 47 FPS).
--->
-
----
-part: Learning
----
-
-# PilotNet · training and predictions
-
-<div class="grid grid-cols-3 gap-2">
-  <img src="/fig/pilotnet_fwd_loss.png" /><img src="/fig/pilotnet_fwd_angle.png" /><img src="/fig/pilotnet_fwd_direction.png" />
-</div>
-<div class="caption text-center">Loss · steering within 0.1 · steering direction, training and validation (forward only)</div>
-
-<div class="stats grid-cols-4 mt-4">
-  <div class="stat"><div class="stat-num">79 / 59</div><div class="stat-label">epochs trained / best epoch · 17 s per epoch, 23 min</div></div>
-  <div class="stat best"><div class="stat-num">0.014 / 0.085</div><div class="stat-label">training / validation loss at the kept checkpoint</div></div>
-  <div class="stat"><div class="stat-num">34.9 %</div><div class="stat-label">steering within 0.1 · direction 71.2 %</div></div>
-  <div class="stat"><div class="stat-num">0.208</div><div class="stat-label">steering MAE · throttle MAE 0.155</div></div>
-</div>
-
-<!--
-[0:45] It fits the training data much more closely than it generalises: training loss 0.014
-against validation loss 0.085. Worse than CIL-Mobile-Fast on the three steering metrics,
-slightly better on throttle MAE. Validation steering-within-0.1 kept rising to 40.0 % at the
-last epoch (79). Predicted throttle stays between 0.29 and 0.70 on 90 % of forward test frames.
-Predictions on the same 20 test frames: backup slide.
 -->
 
 ---
@@ -1376,59 +2221,6 @@ has its own history; the 0.5 s stop on a change of direction is longer than the 
 -->
 
 ---
-part: Learning
----
-
-# Recurrent model · training
-
-<div class="grid grid-cols-[3rem_1fr_1fr_1fr] gap-2 items-center">
-  <div class="text-xs font-bold text-right" style="color: var(--brand)">fwd</div>
-  <img src="/fig/rnn_fwd_loss.png" /><img src="/fig/rnn_fwd_angle.png" /><img src="/fig/rnn_fwd_direction.png" />
-  <div class="text-xs font-bold text-right" style="color: var(--brand)">bwd</div>
-  <img src="/fig/rnn_bwd_loss.png" /><img src="/fig/rnn_bwd_angle.png" /><img src="/fig/rnn_bwd_direction.png" />
-</div>
-<div class="caption text-center">Loss · steering within 0.1 · steering direction, training and validation</div>
-
-<div class="tight mt-2">
-
-| Direction | Epochs | Best epoch | Per epoch | Total | Within 0.1, train / val |
-|---|:-:|:-:|:-:|:-:|:-:|
-| Forward | 75 | 55 | 52 s | 65 min | 50.0 % / 42.9 % |
-| Backward | 47 | 27 | 35 s | 27 min | 42.3 % / 41.6 % |
-
-</div>
-
-<!--
-[0:45] About three times as long per epoch as the single-frame models: each sample has three
-frames that go through the CNN.
--->
-
----
-part: Learning
----
-
-# Recurrent model · predictions on test frames
-
-<div class="grid grid-cols-3 gap-6 items-center">
-<div class="col-span-2">
-
-<img src="/fig/rnn_fwd_eval_samples.png" class="photo" />
-<div class="caption">The same 20 forward test frames as for CIL-Mobile-Fast. Green: recorded command, orange: prediction.</div>
-
-</div>
-<div class="stats">
-  <div class="stat best"><div class="stat-num">42.9 %</div><div class="stat-label">forward: steering within 0.1 (backward 41.6 %)</div></div>
-  <div class="stat"><div class="stat-num">77.4 %</div><div class="stat-label">forward: right steering direction (backward 80.2 %)</div></div>
-  <div class="stat"><div class="stat-num">0.183</div><div class="stat-label">forward steering MAE (backward 0.191)</div></div>
-</div>
-</div>
-
-<!--
-[0:45] The best model on every offline metric, in both directions. Throttle MAE 0.150 forward,
-0.128 backward. Keep in mind for the evaluation: best offline did not mean best on the track.
--->
-
----
 layout: hero
 light: true
 ---
@@ -1440,190 +2232,6 @@ light: true
 <div class="sub">Closed-loop trials · offline metrics · speed on the phone</div>
 
 ---
-part: Evaluation
----
-
-# Closed-loop protocol, following OpenBot
-
-<div class="grid grid-cols-3 gap-8 items-center">
-<div class="col-span-2 tight">
-
-| Segment | Manoeuvre | Command | Model |
-|:-:|---|:-:|---|
-| S1 | Straight, up the corridor past branch A | 0 | forward |
-| S2 | Straight, down the corridor past branch B | 0 | forward |
-| S3 | Right turn into branch A | 1 | forward |
-| S4 | Left turn into branch B | −1 | forward |
-| S5 | Reversing out of branch A | 2 | backward |
-| S6 | Reversing out of branch B | 2 | backward |
-
-</div>
-<div class="stats">
-  <div class="stat best"><div class="stat-num">320</div><div class="stat-label">trials on the car</div></div>
-  <div class="stat"><div class="stat-num">10</div><div class="stat-label">per segment and model, at night and in the morning</div></div>
-</div>
-</div>
-
-<div class="mt-5 muted">A trial fails when the car crosses the tape or hits an obstacle. PilotNet: forward segments only.</div>
-
-<!--
-[0:45] Offline = predicting recorded frames; the prediction doesn't change what it sees next.
-Closed loop = the model drives, so its own commands decide its next frames.
-All trials in Model throttle mode, same phone and car.
--->
-
----
-part: Evaluation
----
-
-# Results on the track at night
-
-<div class="grid grid-cols-2 gap-8">
-<div>
-
-<div class="stats grid-cols-3 mb-4">
-  <div class="stat best"><div class="stat-num">56/60</div><div class="stat-label">CIL-Mobile-Fast</div></div>
-  <div class="stat"><div class="stat-num">36/40</div><div class="stat-label">PilotNet (forward only)</div></div>
-  <div class="stat"><div class="stat-num">50/60</div><div class="stat-label">Recurrent</div></div>
-</div>
-
-<div class="tight">
-
-| Model | S1 | S2 | S3 | S4 | S5 | S6 |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| CIL-Mobile-Fast | **10** | **10** | **10** | **10** | 8 | 8 |
-| PilotNet | **10** | 6 | **10** | **10** | – | – |
-| Recurrent | 9 | 9 | 8 | 8 | **9** | 7 |
-
-</div>
-
-<div class="mt-3 text-sm">Only CIL-Mobile-Fast completed <b>every forward trial</b>.</div>
-
-</div>
-<div>
-
-<DemoVideo src="/videos/full_track.mp4" h="15rem" />
-<div class="caption text-center">The car driving the track by itself</div>
-
-<DemoVideo class="mt-3" h="7rem" todo="(optional) A failure, e.g. PilotNet on S2" />
-
-</div>
-</div>
-
-<!--
-[1:15] The headline result. Reversing: CIL and recurrent equal, 16/20 each. PilotNet: all 4
-failures on the straight S2. Models drove at their own predicted speed.
--->
-
----
-part: Evaluation
----
-
-# In the morning, and how sure we are
-
-<div class="grid grid-cols-2 gap-8">
-<div class="tight">
-
-### Morning, daylight from a window
-
-| Model | S1 | S2 | S3 | S4 | S5 | S6 | Total |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| CIL-Mobile-Fast | 10 | 10 | 7 | 10 | 8 | 9 | **54/60** |
-| PilotNet | 10 | 6 | 6 | 9 | – | – | 31/40 |
-| Recurrent | 10 | 10 | 7 | 10 | 8 | 9 | **54/60** |
-
-<div class="text-sm mt-3">The right turn S3 becomes the weakest segment.</div>
-
-</div>
-<div class="tight">
-
-### Night, Fisher's exact test
-
-| Comparison | Successes | p |
-|---|:-:|:-:|
-| CIL vs recurrent, forward | 40 vs 34 / 40 | **0.026** |
-| CIL vs PilotNet, forward | 40 vs 36 / 40 | 0.116 |
-| CIL vs recurrent, total | 56 vs 50 / 60 | 0.153 |
-| CIL vs recurrent, backward | 16 vs 16 / 20 | 1.000 |
-
-<div class="text-sm mt-3">Only CIL's forward lead over the recurrent model is significant at 5 %.</div>
-
-</div>
-</div>
-
-<!--
-[1:00] Morning: CIL and recurrent tie at 54/60. S3 drops (night -> morning: CIL 10 -> 7,
-recurrent 8 -> 7, PilotNet 10 -> 6), likely the window light at that junction.
-With 10 trials per segment, most differences could be chance. Two-sided test; trials treated
-as independent, which is an approximation.
--->
-
----
-part: Evaluation
----
-
-# Offline metrics did not predict the ranking
-
-<div class="grid grid-cols-2 gap-8 items-center">
-<div class="tight">
-
-### Offline, forward test split
-
-| Model | Within 0.1 ↑ | Direction ↑ | MAE ↓ |
-|---|:-:|:-:|:-:|
-| CIL-Mobile-Fast | 37.6 % | 73.3 % | 0.197 |
-| PilotNet | 34.9 % | 71.2 % | 0.208 |
-| Recurrent | **42.9 %** | **77.4 %** | **0.183** |
-
-### On the track, forward
-
-| CIL-Mobile-Fast | PilotNet | Recurrent |
-|:-:|:-:|:-:|
-| **40/40** | 36/40 | 34/40 |
-
-</div>
-<div class="cards">
-  <div class="card"><h3>Best offline ≠ best on the track</h3><p>The recurrent model wins every offline metric, in both directions, but not on the track. Agrees with OpenBot [1] and Codevilla et al. [7].</p></div>
-  <div class="card"><h3>Bigger is not better</h3><p>PilotNet has 7× the parameters, fits the training data much closer, and drives worse.</p></div>
-</div>
-</div>
-
-<!--
-[1:00] Answer to RQ3. A few points on the test split don't carry over: in closed loop the
-model's own errors decide which frames it sees next.
-PilotNet: training loss 0.014 vs validation loss 0.085.
-Backward offline (recurrent also best): 41.6 % / 80.2 % vs CIL 40.9 % / 75.1 %.
-No model learned the throttle beyond its average.
--->
-
----
-part: Evaluation
----
-
-# Inference speed on the phone
-
-<div class="stats grid-cols-3 mt-2">
-  <div class="stat best"><div class="stat-num">4.8 ms</div><div class="stat-label">CIL-Mobile-Fast · 1.32 M parameters</div></div>
-  <div class="stat"><div class="stat-num">10.8 ms</div><div class="stat-label">PilotNet · 9.57 M parameters</div></div>
-  <div class="stat"><div class="stat-num">12.0 ms</div><div class="stat-label">Recurrent · 0.50 M parameters</div></div>
-</div>
-
-<div class="lead mt-8">
-
-All three keep up with the **30 FPS camera** (Xiaomi 14T, CPU, median per frame).
-
-Size does not predict speed: the recurrent model is the **smallest but slowest**, because it
-runs its CNN on three frames.
-
-</div>
-
-<!--
-[0:30] 95th percentiles: 14.4 / 20.7 / 17.8 ms; skipped frames 0.2 / 0.7 / 0.3 %.
-PilotNet ≈ 69 M multiply-accumulates per frame vs ≈ 36 M for CIL, close to their time ratio.
-In OpenBot's paper PilotNet ran faster than CIL; on this phone it's slower.
--->
-
----
 layout: hero
 light: true
 ---
@@ -1633,207 +2241,6 @@ light: true
 # Driver assistance from one camera
 
 <div class="sub">Obstacle detection · lane departure warning</div>
-
----
-part: Driver assistance
----
-
-# Floor and lane labels, generated automatically
-
-<div class="grid grid-cols-2 gap-8 items-center">
-<div>
-
-<div class="lead mb-3">One <b>U-Net</b> [8] segments each frame into <b>floor</b>, <b>lane tape</b> and <b>other</b>.</div>
-
-1. **Depth:** Depth Anything V2 [9] estimates inverse depth
-2. **Rough floor:** depth gradient vs. a flat floor, as in OpenBot-Fleet [4]
-3. **GrabCut** snaps the border to the image
-4. **Lane tape:** blue pixels on the floor
-
-<div class="stats grid-cols-2 mt-4">
-  <div class="stat best"><div class="stat-num">8,968</div><div class="stat-label">frames labelled</div></div>
-  <div class="stat"><div class="stat-num">0</div><div class="stat-label">labelled by hand</div></div>
-</div>
-
-</div>
-<div>
-
-<img src="/fig/floor_label_steps.png" class="photo" />
-<div class="caption">Frame, inverse depth, gradient ratio, floor mask after GrabCut</div>
-
-</div>
-</div>
-
-<!--
-[1:00] The driving models only imitate: nothing stops the car for an obstacle. The idea of
-automatic floor labels comes from OpenBot-Fleet (they used MiDaS + GrabCut).
-Flat floor: inverse depth grows evenly from the horizon down; anything standing up has ~0
-vertical gradient. Frames from obstacle recordings and every 20th frame of the driving data.
-The same app could later sit behind the windshield of a real car; here it is tested only on
-the RC car.
--->
-
----
-part: Driver assistance
----
-
-# U-Net and the two rules
-
-<div class="grid grid-cols-2 gap-8">
-<div>
-
-<div class="stats grid-cols-2 mb-4">
-  <div class="stat best"><div class="stat-num">0.852</div><div class="stat-label">mean IoU vs. the automatic labels</div></div>
-  <div class="stat"><div class="stat-num">14.1 ms</div><div class="stat-label">per frame on the phone's GPU</div></div>
-</div>
-
-- **Obstacle:** fewer than 30 of 96 rows free ahead → stop, a short reverse pulse brakes
-- **Lane departure:** tape right in front of the car → "&#x25C0;&#xFE0E; LANE" or "LANE &#x25B6;&#xFE0E;", muted while an indicator is on
-
-</div>
-<div>
-
-<img src="/fig/unet_preview_rows.png" class="photo" />
-<div class="caption">Validation frames: image, automatic label, prediction</div>
-
-</div>
-</div>
-
-<!--
-[0:45] 489,443 parameters; floor IoU 0.940, tape 0.741. Runs in OpenBot Pilot, a new Kotlin
-app with LiteRT 2.4.1. CPU 35.1 ms, NPU 19.2 ms, GPU 14.1 ms: the GPU is the only backend that
-keeps up with the camera (27.9 FPS).
-Obstacle rule: middle 40 % of the columns, confirmed for 100 ms. The ESC in F/R mode has no
-brake, so throttle 0 only coasts: a reverse pulse (400 ms at full throttle, scaled by speed)
-brakes. Distances are in mask rows, the camera isn't calibrated.
-Lane rule: >= 30 tape pixels in the bottom 16 rows of the middle quarter.
--->
-
----
-part: Driver assistance
----
-
-# Tests on the car
-
-<div class="grid grid-cols-2 gap-8">
-<div>
-
-<div class="stats grid-cols-3 mb-5">
-  <div class="stat best"><div class="stat-num">10/10</div><div class="stat-label">obstacle stop, light on</div></div>
-  <div class="stat best"><div class="stat-num">10/10</div><div class="stat-label">obstacle stop, light off</div></div>
-  <div class="stat best"><div class="stat-num">10/10</div><div class="stat-label">lane warning, correct side</div></div>
-</div>
-
-- Obstacles never seen in training: a laundry basket and a bag
-- Medium speed: stops **≈ 3 cm** before the obstacle
-- High speed still touches it; a small, low box was missed
-
-</div>
-<div>
-
-<DemoVideo src="/videos/obstacle_avoidance_phoneview.mp4" h="20rem" />
-<div class="caption text-center">Phone screen: OBSTACLE STOP and the lane warning, with the mask in the corner</div>
-
-</div>
-</div>
-
-<!--
-[0:45] Driven by hand, brake mode. The stop threshold doesn't depend on speed, hence the
-touch at high speed. The small box: few such examples in the data, and the rule ignores runs
-under 6 rows by design. The corridor doesn't bend with the steering, so it sometimes stops
-where steering past would be enough (e.g. close to the sofa).
--->
-
----
-part: Wrap-up
----
-
-# Limitations and future work
-
-<div class="grid grid-cols-2 gap-8">
-<div class="card">
-
-### Limitations
-
-- Each model **trained once**, 10 trials per segment
-- Models drove at **their own speed**
-- **One indoor track**, one car, one phone
-- Obstacle stop measured in **image rows**, not cm
-
-</div>
-<div class="card">
-
-### Future work
-
-- More seeds and trials, Fixed throttle, an ablation study
-- A **rear camera** for reversing
-- Obstacle corridor that **bends with the steering**
-- Larger tracks, other rooms, outdoors
-
-</div>
-</div>
-
-<!--
-[0:45] Be upfront: these are the threats to validity from the report. Also: no ablation of
-the loss, the data types or the frame spacing; distance between failures not recorded.
-Rear camera: the phone looks forward while the car backs up.
--->
-
----
-part: Wrap-up
----
-
-# Conclusion
-
-<div class="cards grid-cols-2">
-  <div class="card"><h3>RQ1 · Feasibility <span class="badge yes">YES</span></h3><p>CIL-Mobile-Fast: 56/60 trials, all 40 forward, 4.8 ms per frame, from ≈ 31 min of data.</p></div>
-  <div class="card"><h3>RQ2 · Temporal context <span class="badge mid">NOT CLEARLY</span></h3><p>Best offline, but 50/60 on the track; only its weaker forward driving is significant.</p></div>
-  <div class="card"><h3>RQ3 · Offline metrics <span class="badge no">NO</span></h3><p>They did not predict the closed-loop ranking: evaluate on the car.</p></div>
-  <div class="card"><h3>RQ4 · Driver assistance <span class="badge yes">YES*</span></h3><p>Obstacle stop 20/20, lane warning 10/10, U-Net 14.1 ms on the GPU. *Under the tested conditions.</p></div>
-</div>
-
-<div class="lead mt-6 text-center">
-A <b>≈ $114</b> car, code as a fork of OpenBot, and a web app from recording to model on the phone.
-</div>
-
-<!--
-[1:00] Also: a larger network (PilotNet) was not better. Source: github.com/BaoAn21/OpenBot.
--->
-
----
-part: References
----
-
-# References
-
-<ol class="reflist">
-  <li>M. Müller, V. Koltun. OpenBot: Turning Smartphones into Robots. <i>ICRA</i>, 2021.</li>
-  <li>Donkey Car contributors. Donkey Car: An Open Source DIY Self Driving Platform for Small Scale Cars. donkeycar.com, 2017.</li>
-  <li>B. Balaji et al. DeepRacer: Autonomous Racing Platform for Experimentation with Sim2Real Reinforcement Learning. <i>ICRA</i>, 2020.</li>
-  <li>M. Müller, S. Brahmbhatt, A. Deka, Q. Leboutet, D. Hafner, V. Koltun. OpenBot-Fleet: A System for Collective Learning with Real Robots. arXiv:2405.07515, 2024.</li>
-  <li>M. Bojarski et al. End to End Learning for Self-Driving Cars. arXiv:1604.07316, 2016.</li>
-  <li>F. Codevilla, M. Müller, A. López, V. Koltun, A. Dosovitskiy. End-to-end Driving via Conditional Imitation Learning. <i>ICRA</i>, 2018.</li>
-  <li>F. Codevilla, A. M. López, V. Koltun, A. Dosovitskiy. On Offline Evaluation of Vision-based Driving Models. <i>ECCV</i>, 2018.</li>
-  <li>O. Ronneberger, P. Fischer, T. Brox. U-Net: Convolutional Networks for Biomedical Image Segmentation. <i>MICCAI</i>, 2015.</li>
-  <li>L. Yang et al. Depth Anything V2. <i>NeurIPS</i>, 2024.</li>
-</ol>
-
-<!--
-[0:10] Don't read it; leave it up for a moment. Full list in the report.
--->
-
----
-layout: hero
-image: /fig/bg_car_rear.jpg
----
-
-# Thank you
-
-<div class="sub">Questions?</div>
-
-<div class="mt-8 w-120">
-<DemoVideo h="13rem" todo="(optional) Highlight reel playing during questions" />
-</div>
 
 ---
 layout: hero
@@ -1960,3 +2367,35 @@ part: Backup
 # Driver-assistance flow
 
 <img src="/diagrams/adas-flow.svg" class="diagram h-104" />
+
+---
+part: Backup
+---
+
+# Loss function: two simple models
+
+<div class="lead mb-3">10 frames: <b>9 straight</b> (s = 0) and <b>1 sharp turn</b> (s = 1). Throttle predicted perfectly (Δt = 0).</div>
+
+- **Model U (under-steers):** perfect on every straight (0), steers only 0.5 in the turn
+- **Model W (wiggly):** predicts 0.2 on every straight, steers 0.9 in the turn
+
+<div class="tight max-w-3xl mx-auto mt-4">
+
+| | Plain MSE | Turn-weighted |
+|---|--:|--:|
+| Model U (under-steers) | **0.0125** (wins) | 0.0401 |
+| Model W (wiggly, turns well) | 0.0185 | **0.0197** (wins) |
+
+</div>
+
+<div class="bridge">Plain MSE prefers the car that does not turn enough; the turn-weighted loss prefers the one that gets the turn right.</div>
+
+<!--
+Plain MSE (mean of 1/2 ds^2):
+U: only the turn is wrong, 1/2 x 0.5^2 = 0.125, / 10 = 0.0125.
+W: 9 x 1/2 x 0.2^2 = 0.18, turn 1/2 x 0.1^2 = 0.005, total 0.185, / 10 = 0.0185.
+Turn-weighted:
+U: turn 1.1025 x 0.25 + 0.125 = 0.4006, / 10 = 0.0401.
+W: straights 9 x (0.0001 + 0.02) = 0.1809, turn 1.1025 x 0.01 + 0.005 = 0.0160, total 0.1969, / 10 = 0.0197.
+Side effect: the loss accepts some wiggle on straights for good turns (the cil wiggle seen on the car).
+-->

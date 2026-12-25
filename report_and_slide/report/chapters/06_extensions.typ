@@ -114,7 +114,7 @@ systematic errors (@fig:label-examples).
 === Architecture
 OpenBot-Fleet uses a U-Net to segment the floor for its navigation policy
 @muller2024fleet, and the same kind of network is used here. The network is a small U-Net
-shown in @fig:unet-arch, with the layers of @tab:unet-layers. Its encoder has three stages with 16, 32 and 64
+@ronneberger2015unet shown in @fig:unet-arch, with the layers of @tab:unet-layers. Its encoder has three stages with 16, 32 and 64
 filters, each of two $3 times 3$ convolutions with batch normalisation and ReLU, followed by
 a $2 times 2$ max-pooling layer; the bottleneck has 128 filters. The decoder mirrors the
 encoder: each stage upsamples by 2, concatenates the feature map of the encoder stage of the
