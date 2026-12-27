@@ -46,9 +46,8 @@ learns to drive from my demonstrations."
 
 <div class="people">
 Student: <b>Tran Cao Bao An</b> (2370297)<br/>
-Supervisor: <b>Dr. Le Trong Nhan</b><br/>
-Reviewer: <b>TODO</b><br/>
-Committee: <b>TODO</b><br/>
+Supervisor: <b>PhD Le Trong Nhan</b><br/>
+Reviewer: <b>PhD Trinh Le Huy</b><br/>
 <span class="small">Faculty of Computer Science and Engineering · Ho Chi Minh City University of Technology</span>
 </div>
 
@@ -553,10 +552,19 @@ steering alone. Each run can be logged frame by frame for the evaluation.
 -->
 
 ---
+layout: hero
+light: true
+---
+
+<div class="part-no">03</div>
+
+# Training
+
+---
 part: Data collection
 ---
 
-# 2.5 Data collection: the track
+# 3.1 Data collection: the track
 
 <v-switch>
 <template #0>
@@ -604,7 +612,7 @@ a left turn when driving down the corridor.
 part: Data collection
 ---
 
-# 2.5 Data collection: what is good data?
+# 3.1 Data collection: what is good data?
 
 - **Consistent driving.** Drive the track the same way every lap, so the model learns one clear behaviour.
 - **Varied conditions.** Record in different light (morning, afternoon, evening) and with objects in different places.
@@ -620,19 +628,10 @@ DRAFT. Recovery matters: without it, a small error at the start of a turn ends i
 -->
 
 ---
-layout: hero
-light: true
----
-
-<div class="part-no">03</div>
-
-# Training
-
----
 part: Training computer
 ---
 
-# 3.1 Training computer
+# 3.2 Training
 
 <div class="grid grid-cols-5 gap-8 items-center">
 <div class="col-span-2">
@@ -650,14 +649,14 @@ part: Training computer
 
 <!--
 Built on OpenBot's training server (aiohttp, zeroconf); the phone finds it by its mDNS service
-_openbot-server._tcp. The web application's pages are shown in 3.2.
+_openbot-server._tcp. The web application's pages are shown in 3.3.
 -->
 
 ---
 part: Data processing
 ---
 
-# 3.2 Data processing
+# 3.3 Data processing
 
 <v-switch>
 <template #0>
@@ -728,7 +727,7 @@ Peaks at full lock on both sides.
 part: Data processing
 ---
 
-# 3.2 Data processing - Webapp
+# 3.3 Data processing - Webapp
 
 <div class="lead mb-4">The data processing steps can be done in a web app, which makes the training pipeline faster.</div>
 
@@ -751,7 +750,7 @@ existing scripts as background jobs.
 part: Data processing
 ---
 
-# 3.2 Data processing - Webapp demo
+# 3.3 Data processing - Webapp demo
 
 <div class="flex justify-center">
   <DemoVideo src="/fig/training_web_demo.mp4" h="26rem" />
@@ -761,7 +760,7 @@ part: Data processing
 part: Training
 ---
 
-# 3.3 Training
+# 3.4 Training
 
 <div class="tight max-w-3xl mx-auto mt-4">
 
@@ -789,7 +788,7 @@ part: Models
 <v-switch>
 <template #0>
 
-# 3.4 Model architecture: overview
+# 3.5 Model architecture: overview
 
 - **Imitation learning.** The model learns to copy a human driver: from each camera frame it predicts the steering and throttle the person gave.
 - **Conditional imitation learning.** The model also gets a high-level command, similar to turning indicator signal, so the same image can lead to different actions: go straight or take turn
@@ -811,7 +810,7 @@ part: Models
 </template>
 <template #1>
 
-# 3.4 Model architecture: loss function
+# 3.5 Model architecture: loss function
 
 <div class="max-w-3xl mx-auto mt-6">
 
@@ -832,7 +831,7 @@ $$
 </template>
 <template #2>
 
-# 3.4 Model architecture: loss function example
+# 3.5 Model architecture: loss function example
 
 <div class="lead mb-3">The model makes the <b>same steering error (0.2)</b> on a straight frame and in a sharp turn.<br/>Throttle is assumed predicted perfectly, so <b>Δt = 0</b> and only the steering error counts.</div>
 
@@ -870,7 +869,7 @@ Command signal: on the phone it also picks which model drives: 2 = backward mode
 part: Models
 ---
 
-# 3.4 PilotNet
+# 3.5 PilotNet
 
 <div class="grid grid-cols-3 gap-8 items-center">
 <div class="col-span-2">
@@ -894,7 +893,7 @@ DRAFT skeleton. OpenBot's implementation of NVIDIA's PilotNet.
 part: Models
 ---
 
-# 3.4 CIL-Mobile-Fast
+# 3.5 CIL-Mobile-Fast
 
 <div class="grid grid-cols-3 gap-8 items-center">
 <div class="col-span-2">
@@ -918,7 +917,7 @@ DRAFT skeleton. OpenBot's fastest conditional model, after CIL.
 part: Models
 ---
 
-# 3.4 Recurrent model
+# 3.5 Recurrent model
 
 <div class="grid grid-cols-3 gap-8 items-center">
 <div class="col-span-2">
