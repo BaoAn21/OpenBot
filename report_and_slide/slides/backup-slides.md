@@ -32,15 +32,6 @@ part: Backup
 part: Backup
 ---
 
-# PilotNet · predictions on test frames
-
-<img src="/fig/pilotnet_fwd_eval_samples.png" class="photo h-96 mx-auto" />
-<div class="caption text-center">The same 20 forward test frames as for CIL-Mobile-Fast. Green: recorded command, orange: prediction.</div>
-
----
-part: Backup
----
-
 # PilotNet (OpenBot's implementation)
 
 <img src="/diagrams/pilotnet-ob-arch.svg" class="diagram h-64" />

@@ -1010,7 +1010,7 @@ frames whatever the target: no model learned the throttle beyond its average.
 part: Evaluation
 ---
 
-# 4.1 PilotNet · training and predictions
+# 4.1 PilotNet · training
 
 <div class="grid grid-cols-3 gap-2">
   <img src="/fig/pilotnet_fwd_loss.png" /><img src="/fig/pilotnet_fwd_angle.png" /><img src="/fig/pilotnet_fwd_direction.png" />
@@ -1030,8 +1030,29 @@ part: Evaluation
 against validation loss 0.085. Worse than CIL-Mobile-Fast on the three steering metrics,
 slightly better on throttle MAE. Validation steering-within-0.1 kept rising to 40.0 % at the
 last epoch (79). Predicted throttle stays between 0.29 and 0.70 on 90 % of forward test frames.
-Predictions on the same 20 test frames: backup slide.
 -->
+
+---
+part: Evaluation
+---
+
+# 4.1 PilotNet · predictions on test frames
+
+<div class="grid grid-cols-3 gap-6 items-center">
+<div class="col-span-2">
+
+<img src="/fig/pilotnet_fwd_eval_samples.png" class="photo" />
+<div class="caption">The same 20 forward test frames as for CIL-Mobile-Fast. Green: recorded command, orange: prediction.</div>
+
+</div>
+<div>
+
+- **Steering within 0.1:** 34.9 % forward
+- **Right steering direction:** 71.2 % forward
+- **Steering MAE:** 0.208 forward
+
+</div>
+</div>
 
 ---
 part: Evaluation
@@ -1093,7 +1114,7 @@ part: Evaluation
 part: Evaluation
 ---
 
-# 4.2 Full track
+# 4.2 Full track result
 
 <div class="flex justify-center">
   <DemoVideo src="/videos/full_track.mp4" h="24rem" />
@@ -1103,7 +1124,7 @@ part: Evaluation
 part: Evaluation
 ---
 
-# 4.2 Full track - phone view
+# 4.2 Full track result - phone view
 
 <div class="flex justify-center">
   <DemoVideo src="/videos/full_track_phoneview.mp4" h="24rem" />
@@ -1241,6 +1262,16 @@ PilotNet: training loss 0.014 vs validation loss 0.085.
 Backward offline (recurrent also best): 41.6 % / 80.2 % vs CIL 40.9 % / 75.1 %.
 No model learned the throttle beyond its average.
 -->
+
+---
+part: Evaluation
+---
+
+# 4.3 PilotNet demo
+
+<div class="flex justify-center">
+  <DemoVideo src="/videos/pilot_net_failure.mp4" h="24rem" />
+</div>
 
 ---
 part: Evaluation
