@@ -57,15 +57,13 @@ layout: hero
 light: true
 ---
 
-<div class="part-no">1.1</div>
-
 # Introduction
 
 ---
 part: Motivation
 ---
 
-# 1.1 Autonomous driving
+# Autonomous driving
 
 <div class="grid grid-cols-4 gap-5 mt-8 intro-big">
   <figure class="intro-card"><img src="/fig/waymo_car.jpg" /><h3>Robotaxi · Waymo</h3><ul class="facts"><li>Since <b>2009</b> (Google project)</li><li><b>≈ 4,000</b> robotaxis, <b>500,000</b> paid rides a week</li></ul></figure>
@@ -96,7 +94,7 @@ part: Motivation
 <v-switch at="0">
 <template #0>
 
-# 1.1 Research platform
+# Research platform
 
 <div class="grid grid-cols-3 gap-x-6 gap-y-3">
   <figure class="platform-card"><img src="/fig/openbot_demo_image.jpg" /><h3>OpenBot</h3><p>Smartphone</p></figure>
@@ -110,7 +108,7 @@ part: Motivation
 </template>
 <template #1>
 
-# 1.1 Research platform - pricing
+# Research platform - pricing
 
 <div class="price-table">
 
@@ -127,23 +125,6 @@ part: Motivation
 </div>
 
 </template>
-<template #2-6>
-
-# 1.1 Research platform - sensors and brains
-
-<div class="cost-build">
-  <div class="cost-computers">
-    <div class="cost-card"><img src="/fig/rasbperi_nowatermark.jpg" /><div class="name">Raspberry Pi</div><div class="cost">≈ 2 million VND</div></div>
-    <div class="cost-card"><img src="/fig/nvidia_jetson_nowatermark.jpg" /><div class="name">NVIDIA Jetson</div><div class="cost">&gt; ≈5 million VND</div></div>
-  </div>
-  <div class="cost-sensors">
-    <div class="cost-card" :class="{ hidden: $clicks < 3 }"><img src="/fig/lidar.jpg" /><div class="name">LiDAR</div><div class="cost">&gt; ≈8 million VND</div></div>
-    <div class="cost-card" :class="{ hidden: $clicks < 4 }"><img src="/fig/raspberry_camera.jpg" /><div class="name">Camera module</div><div class="cost">≈ 2 million VND</div></div>
-    <div class="cost-card cost-more" :class="{ hidden: $clicks < 5 }">and other sensors such as radar, ultrasonic sensors, GPS sensor</div>
-  </div>
-</div>
-
-</template>
 </v-switch>
 
 <!--
@@ -156,12 +137,6 @@ If the phone is the camera and the computer, the body only needs actuators and a
 microcontroller. The phone is not counted: you already own one, or use an old one.
 Classical computer vision (tried in the previous phase) breaks when the lighting or the
 obstacles change; learning-based driving learns the mapping from images to controls.
-[click] The computer is the most expensive part: Raspberry Pi and NVIDIA Jetson, with prices.
-[click] Add a LiDAR.
-[click] Add a camera.
-[click] And other sensors: radar, ultrasonic sensors, GPS. Each sensor adds to the cost of the computer.
-Prices: Raspberry Pi ~2 million VND, Jetson over 10 million VND, LiDAR over 8 million VND,
-camera module ~2 million VND. TODO: sources of the prices.
 -->
 
 ---
@@ -169,15 +144,13 @@ layout: hero
 light: true
 ---
 
-<div class="part-no">1.2</div>
-
 # Related work
 
 ---
 part: Related work
 ---
 
-# 1.2 Related work: OpenBot
+# Related work: OpenBot
 
 <div class="grid grid-cols-12 gap-6 items-center">
 <div class="col-span-4">
@@ -213,7 +186,7 @@ the training pipeline and the CIL-Mobile-Fast model, and changes them for a car 
 part: Related work
 ---
 
-# 1.2 Why a smartphone?
+# Why a smartphone?
 
 <div class="lead mt-6">
 
@@ -237,7 +210,7 @@ DRAFT. OpenBot's argument for the phone as the robot's brain. Our phone: Xiaomi 
 part: Related work
 ---
 
-# 1.2 Related work: DonkeyCar
+# Related work: DonkeyCar
 
 <div class="grid grid-cols-5 gap-8 items-center">
 <div class="col-span-2">
@@ -264,7 +237,7 @@ of the DIY Robocars races. The recurrent model of this thesis comes from DonkeyC
 part: Related work
 ---
 
-# 1.2 Related work: NVIDIA PilotNet
+# Related work: NVIDIA PilotNet
 
 <div class="lead mb-5">Both <b>OpenBot</b> and <b>DonkeyCar</b> build on NVIDIA's idea of an end-to-end self-driving car, using single camera to control throttle and steering.</div>
 
@@ -287,7 +260,7 @@ affect PilotNet's steering highlighted in green.
 part: Problem
 ---
 
-# 1.3 Problem statement
+# Problem statement
 
 - **Feasibility.** Can a smartphone-only RC car with Ackermann steering, trained by imitation learning on about half an hour of driving data, reliably complete the manoeuvres of an indoor track, including turns at junctions and reversing?
 - **Temporal context.** Does a model that sees a short sequence of frames, and can therefore perceive the motion of the car, drive better than a model that sees a single frame?
@@ -303,7 +276,7 @@ follows a command given by the user: straight, left, right, reverse.
 part: Objectives
 ---
 
-# 1.4 Objectives
+# Objectives
 
 - **Vehicle platform.** Ackermann RC car made OpenBot-compatible: phone mount, ESP32-S3 driving the steering servo and ESC.
 - **Android app.** OpenBot app changed to steering and throttle, and extended to forward and reverse driving.
@@ -317,38 +290,10 @@ DRAFT. Full text of each objective is in the report (Objectives section). Read o
 -->
 
 ---
-part: Outline
+part: System
 ---
 
-# Outline
-
-<div class="toc">
-  <div class="done"><span class="no">✓</span><div><b>Introduction & background</b>1.1 Introduction · 1.2 Related work · 1.3 Problem statement · 1.4 Objectives</div></div>
-  <div class="next"><span class="no">02</span><div><b>Smartphone-based vehicle platform</b>2.1 System overview · 2.2 Vehicle · 2.3 Smartphone app</div></div>
-  <div><span class="no">03</span><div><b>Driving policies</b>3.1 Data collection · 3.2 Data processing · 3.3 Training · 3.4 Model architecture</div></div>
-  <div><span class="no">04</span><div><b>Results and evaluation</b>4.1 Training results · 4.2 Tests on the track · 4.3 Offline metrics vs. the track · 4.4 Inference speed</div></div>
-  <div><span class="no">05</span><div><b>Extensions</b>5.1 Motivation · 5.2 Data and labels · 5.3 U-Net · 5.4 Obstacle detection and lane departure warning · 5.5 Tests on the phone and the car</div></div>
-  <div><span class="no">06</span><div><b>Conclusion</b>6.1 Limitations and future work · 6.2 Conclusion</div></div>
-</div>
-
-<!--
-DRAFT. Alternative, shorter grouping: Introduction/background · Implementation · Evaluation.
--->
-
----
-layout: hero
-light: true
----
-
-<div class="part-no">02</div>
-
-# Smartphone-based vehicle platform
-
----
-part: Vehicle
----
-
-# 2.1 System overview
+# System overview
 
 <img src="/diagrams/system-architecture.svg" class="diagram h-96" />
 
@@ -362,64 +307,71 @@ which the phone downloads automatically.
 -->
 
 ---
+part: Outline
+---
+
+# Outline
+
+<div class="toc">
+  <div><span class="no">01</span><div><b>Vehicle</b></div></div>
+  <div><span class="no">02</span><div><b>Smartphone</b></div></div>
+  <div><span class="no">03</span><div><b>Training</b></div></div>
+  <div><span class="no">04</span><div><b>Results and evaluation</b></div></div>
+  <div><span class="no">05</span><div><b>Extensions</b></div></div>
+  <div><span class="no">06</span><div><b>Conclusion</b></div></div>
+</div>
+
+<!--
+DRAFT. Alternative, shorter grouping: Introduction/background · Implementation · Evaluation.
+-->
+
+---
+layout: hero
+light: true
+---
+
+<div class="part-no">01</div>
+
+# Vehicle
+
+---
 part: Vehicle
 ---
 
-# 2.2 The car
+# 1.1 Vehicle
 
-<div class="flex justify-center items-center gap-4 mt-4">
-  <img src="/fig/car_front.jpg" class="photo h-56" />
-  <img src="/fig/car_back.jpg" class="photo h-56" />
-  <img src="/fig/car_rear.jpg" class="photo h-56" />
+<div class="grid grid-cols-3 gap-6 mt-2">
+  <figure class="plat"><img src="/fig/wltoys_car.jpg" class="contain" style="height: 9rem;" /><figcaption>WLtoys 144001</figcaption></figure>
+  <figure class="plat"><img src="/fig/hobbywing_esc.jpg" class="contain" style="height: 9rem;" /><figcaption>Brushed ESC (Hobbywing)</figcaption></figure>
+  <figure class="plat"><img src="/fig/servo_RC.jpg" class="contain" style="height: 9rem;" /><figcaption>Steering servo (JX PDI-1181MG)</figcaption></figure>
 </div>
 
-<div class="lead mt-6 text-center">
-Total cost <b>2,970,000 VND (≈ $114)</b>, without the phone
-</div>
+- **WLtoys 144001:** 1:14 RC car, four-wheel drive, brushed motor
+- **ESC:** drives the motor from a 50 Hz pulse (1000–2000 µs), forward/reverse mode; its 6 V output powers the servo
+- **Servo:** steers the front wheels from the same 50 Hz pulse
+
+<!--
+Report 3.3. The stock 5-wire servo is driven directly by the receiver board, so both had to go.
+F/R mode: a pulse below neutral reverses at once; in F/B/R mode the first reverse only brakes.
+-->
 
 ---
 part: Vehicle
 ---
 
-<v-switch>
-<template #0>
-
-# 2.2 Vehicle - hardware
-
-<div class="grid grid-cols-3 gap-6 mt-4">
-  <figure class="plat"><img src="/fig/wltoys_car.jpg" class="contain" style="height: 14rem;" /><figcaption>WLtoys 144001, 1:14</figcaption></figure>
-  <figure class="plat"><img src="/fig/hobbywing_esc.jpg" class="contain" style="height: 14rem;" /><figcaption>Brushed ESC</figcaption></figure>
-  <figure class="plat"><img src="/fig/servo_RC.jpg" class="contain" style="height: 14rem;" /><figcaption>Steering servo</figcaption></figure>
-</div>
-
-
-</template>
-<template #1>
-
-# 2.2 Vehicle - assembly
+# 1.1 Vehicle - assembly
 
 <img src="/fig/assembly_car.jpg" class="photo h-96 mx-auto" />
 
-</template>
-<template #2>
+<!--
+Report Figure 3.7: the chassis with the ESC and the steering servo installed.
+-->
 
-# 2.2 Vehicle - 3D-printed parts
+---
+part: Microcontroller
+---
 
-<div class="grid grid-cols-3 gap-4 mt-2">
-  <img src="/fig/plate.jpg" class="photo h-36 w-full object-contain" />
-  <img src="/fig/front_adapter.jpg" class="photo h-36 w-full object-contain" />
-  <img src="/fig/rear_adapter.jpg" class="photo h-36 w-full object-contain" />
-  <img src="/fig/phone_clamp_base.jpg" class="photo h-36 w-full object-contain" />
-  <img src="/fig/display_stand.jpg" class="photo h-36 w-full object-contain" />
-  <img src="/fig/tdisplay_case_bottom.jpg" class="photo h-36 w-full object-contain" />
-</div>
-
-<div class="lead mt-4 text-center">3D-printed parts</div>
-
-</template>
-<template #3>
-
-# 2.2 Vehicle - firmware
+# 1.2 Microcontroller
 
 <div class="grid grid-cols-5 gap-6 items-center">
 <div class="col-span-2">
@@ -437,10 +389,76 @@ part: Vehicle
 </div>
 </div>
 
-</template>
-<template #4>
+<!--
+One USB-C cable from the phone: power and serial link, 115200 baud, one text line per message.
+c<steering>,<throttle> drive (both -255..255); i<left>,<right>[,<reverse>] indicators;
+h<ms> heartbeat; f feature request.
+Steering pulse 1550 / 1320 / 1080 us (left / straight / right). Throttle limited to
+1540-1565 us forward and 1455-1425 us reverse (neutral 1500), so full throttle stays slow
+indoors.
+Failsafe: the phone sends h750 every 250 ms; after 750 ms without one, the board stops the car.
+Display: chevrons as turn signals, REVERSE badge, steering/throttle bars, PHONE / NO LINK.
+-->
 
-# 2.2 Vehicle - smartphone
+---
+part: Vehicle
+---
+
+# 1.3 Mounting and wiring
+
+<div class="grid grid-cols-2 gap-8 items-center mt-2">
+  <img src="/fig/full_assembly_iso.jpg" class="photo h-52 w-full object-contain" />
+  <img src="/fig/wiring.png" class="h-52 w-full object-contain" />
+</div>
+
+- **3D-printed parts** replace the body shell: mounting plate, front and rear adapters, phone clamp base, display stand, case
+- **Wiring:** the phone powers the ESP32-S3 over USB-C; the battery powers the ESC, whose 6 V output powers the servo; all grounds shared
+- Parts cost 2,970,000 VND (≈ $114), without the phone
+
+<!--
+Designed in build123d, printed by a service. Plate and adapters based on the DonkeyCar design;
+the adapters use the original body mounts, so the chassis needed no change.
+-->
+
+---
+part: Vehicle
+---
+
+# 1.4 Final
+
+<div class="grid grid-cols-2 gap-6 mt-2">
+  <img src="/fig/car_front.jpg" class="photo h-96 w-full object-cover" />
+  <img src="/fig/car_rear.jpg" class="photo h-96 w-full object-cover" />
+</div>
+
+<!--
+Report Figure 3.2, the final RC car: front view, and top rear three-quarter view.
+-->
+
+---
+part: Vehicle
+---
+
+# Demo
+
+<div class="flex justify-center">
+  <DemoVideo src="/videos/assembly_demo.mp4" h="24rem" />
+</div>
+
+---
+layout: hero
+light: true
+---
+
+<div class="part-no">02</div>
+
+# Smartphone
+
+---
+part: Smartphone
+---
+
+# 2.1 Xiaomi 14T
 
 <div class="grid grid-cols-5 gap-8 items-center">
 <div class="col-span-2">
@@ -457,51 +475,69 @@ part: Vehicle
 | RAM | 12 GB LPDDR5X |
 | Rear main camera | 50 MP, Sony IMX906 |
 
+- The only sensor and the only computer on the car
+- All driving models run on the CPU
+
 </div>
 </div>
 
-</template>
-<template #5>
+---
+part: Smartphone
+---
 
-# 2.2 Vehicle - wiring
+# 2.2 Data logger
 
-<img src="/fig/wiring.png" class="h-96 mx-auto object-contain" />
+<div class="grid grid-cols-5 gap-8 items-center">
+<div class="col-span-3">
 
-</template>
-<template #6>
+- **Data Collection** screen: manual driving with a Bluetooth gamepad
+- The data logger records camera frames, steering and throttle, the indicator (command) and the phone's sensors
+- Each recording is compressed and uploaded to the training computer when logging stops
+- **Noise:** random disturbance added to the steering sent to the car, not to the recorded one, so the recordings contain the driver's corrections
 
-# 2.2 Vehicle - final product
-
-<div class="flex justify-center">
-  <DemoVideo src="/videos/assembly_demo.mp4" h="24rem" />
+</div>
+<div class="col-span-2">
+  <img src="/fig/OpenBot_mainscreen.jpg" class="photo h-96 mx-auto object-contain" />
+</div>
 </div>
 
-</template>
-</v-switch>
+---
+part: Smartphone
+---
+
+# 2.3 Autopilot pipeline
+
+<div class="grid grid-cols-2 gap-8 items-center">
+<div>
+
+1. **Camera:** 1280 × 720, about 30 frames per second
+2. **Frame selection:** a frame is skipped while the previous one is still being processed
+3. **Preprocessing:** the top third (240 of 720 rows) is cropped, the rest scaled to **256 × 96**, as in the recordings
+4. **Driving model:** TensorFlow Lite, image + indicator as command → steering, throttle
+
+</div>
+<div>
+  <img src="/fig/autopilot_with_inference.jpg" class="photo w-full object-contain" />
+</div>
+</div>
+
 
 <!--
-DRAFT. One slide, each click swaps the content:
-RC car, ESC, servo.
-[click] Assembly: the chassis with the ESC and the steering servo installed (report Figure 3.7).
-[click] 3D-printed parts: plate, front and rear adapters, phone clamp, display stand, T-Display case (build123d).
-[click] Microcontroller: LilyGO T-Display-S3, powered by the phone over the same USB-C cable that carries the serial messages. Display faces backwards.
-[click] The smartphone. All driving models run on the CPU; the app reads 1280x720 frames from the rear camera.
-[click] Wiring (report Figure 3.13). The phone powers the T-Display-S3 over USB-C; the ESC's 6 V BEC powers the servo; all grounds connected.
-[click] The finished car: status-display clip (check it is the one you want) and TODO a short clip of the whole car.
+Inference runs on a background thread, so commands are never delayed by a queue of old frames.
+Model outputs are in [-1, 1], multiplied by 255 for device units.
 -->
 
 ---
-part: Android app
+part: Smartphone
 ---
 
-# 2.3 Smartphone app
+# 2.4 Autopilot Session
 
 <div class="grid grid-cols-5 gap-8 items-center">
 <div class="col-span-2">
 
-- **Autopilot Session** added to the OpenBot app: a forward and a backward model, picked by the command
-- **Autopilot log** and **takeover**: the person corrects the model, the run is logged frame by frame
-- **Ackermann control** (steering + throttle) instead of tank control (left + right wheels)
+- **Two models**, forward and backward; the indicator picks the active one and is its command
+- **Takeover:** the gamepad's steering stick hands control to the person; the model resumes 0.3 s after release
 
 </div>
 <div class="col-span-3 grid grid-cols-2 gap-3">
@@ -511,24 +547,16 @@ part: Android app
 </div>
 
 <!--
-DRAFT. Screenshots from the report. Could swap one for the takeover screen
-(takeover_screen.png) or the phone-view video (/videos/full_track_phoneview.mp4).
+The throttle sign matters because some models have a linear throttle output and the ESC is in
+forward/reverse mode. Fixed throttle: all models drive at the same speed, so runs compare
+steering alone. Each run can be logged frame by frame for the evaluation.
 -->
-
----
-layout: hero
-light: true
----
-
-<div class="part-no">03</div>
-
-# Driving policies
 
 ---
 part: Data collection
 ---
 
-# 3.1 Data collection: the track
+# 2.5 Data collection: the track
 
 <v-switch>
 <template #0>
@@ -576,7 +604,7 @@ a left turn when driving down the corridor.
 part: Data collection
 ---
 
-# 3.1 Data collection: what is good data?
+# 2.5 Data collection: what is good data?
 
 - **Consistent driving.** Drive the track the same way every lap, so the model learns one clear behaviour.
 - **Varied conditions.** Record in different light (morning, afternoon, evening) and with objects in different places.
@@ -589,6 +617,40 @@ part: Data collection
 
 <!--
 DRAFT. Recovery matters: without it, a small error at the start of a turn ends in a collision.
+-->
+
+---
+layout: hero
+light: true
+---
+
+<div class="part-no">03</div>
+
+# Training
+
+---
+part: Training computer
+---
+
+# 3.1 Training computer
+
+<div class="grid grid-cols-5 gap-8 items-center">
+<div class="col-span-2">
+
+- **Web application:** recordings arrive in its inbox and are split into sessions
+- **Training:** TensorFlow on the GPU, one run at a time
+- **Publishing:** a checkpoint is published as a `.tflite` model
+- The phone finds the server on the local network by itself and downloads every new model
+
+</div>
+<div class="col-span-3">
+  <img src="/fig/training_model_web.png" class="photo w-full object-contain" />
+</div>
+</div>
+
+<!--
+Built on OpenBot's training server (aiohttp, zeroconf); the phone finds it by its mDNS service
+_openbot-server._tcp. The web application's pages are shown in 3.2.
 -->
 
 ---
