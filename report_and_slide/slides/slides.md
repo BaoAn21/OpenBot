@@ -38,6 +38,7 @@ public/videos/ (H.264, see README) and change it to <DemoVideo src="/videos/clip
 learns to drive from my demonstrations."
 -->
 
+
 <div class="logo-chip"><img src="/hcmut_logo.png" /></div>
 
 <div class="kicker">Master's thesis</div>
@@ -51,12 +52,22 @@ Reviewer: <b>PhD Trinh Le Huy</b><br/>
 <span class="small">Faculty of Computer Science and Engineering · Ho Chi Minh City University of Technology</span>
 </div>
 
+<!--
+Chào thầy, (mọi người)
+giới thiệu tên
+trình bày về áp dụng deep learning, trên smartphone cho xe tự
+-->
+
 ---
 layout: hero
 light: true
 ---
 
 # Introduction
+
+<!--
+add note here
+-->
 
 ---
 part: Motivation
@@ -71,71 +82,30 @@ part: Motivation
   <figure class="intro-card"><img src="/fig/rdog_robot.jpg" /><h3>Delivery · R-dog</h3><ul class="facts"><li>Robot.com (Kiwibot), since <b>2017</b></li><li><b>1.7 M</b> robot tasks done</li></ul></figure>
 </div>
 
-
-
-
 <!--
-[0:40] Set the scene before the problem. Self-driving is no longer only research:
-robotaxis carry passengers, and small robots, closer to the car of this thesis, deliver
-on city sidewalks. Waymo: driverless robotaxis with LiDAR, radar and cameras. Cybercab: Tesla's two-seat
-robotaxi without steering wheel or pedals, cameras only, carrying passengers in Austin since
-3 Sep 2026 (Dallas since 19 Nov). Avride: sidewalk robots delivering Uber Eats orders in
-Jersey City since Feb 2025. R-dog: Robot.com's legged delivery robot, still a concept,
-deployment planned for 2027. Then: all of them must see the
-road and decide how to drive - which is what this thesis studies, on a small car with
-only a phone.
+Thị trường xe tự lái đang rất là phát triển, từ những công ty chuyên về chở khách thật(như tesla, waymo)
+nói về xe cybercab mới ra mắt của tesla, không có vô lăng, chạy full 8 camera xung quanh.
+và thân thiện hơn thì có robot giao hàng, hoạt động trong khu phố cụ thể, hoặc khuôn viên trường học
 -->
 
 ---
 part: Motivation
 ---
 
-<v-switch at="0">
-<template #0>
-
 # Research platform
 
 <div class="grid grid-cols-3 gap-x-6 gap-y-3">
-  <figure class="platform-card"><img src="/fig/openbot_demo_image.jpg" /><h3>OpenBot</h3><p>Smartphone</p></figure>
-  <figure class="platform-card"><img src="/fig/donkeycar_trim.jpg" /><h3>DonkeyCar</h3><p>Raspberry Pi / Jetson Nano</p></figure>
-  <figure class="platform-card"><img src="/fig/deepracer_trim.jpg" /><h3>AWS DeepRacer</h3><p>onboard Intel CPU</p></figure>
+  <figure class="platform-card"><img src="/fig/openbot_demo_image.jpg" /><h3>OpenBot · $50</h3><p>Smartphone (not included)</p></figure>
+  <figure class="platform-card"><img src="/fig/donkeycar_trim.jpg" /><h3>DonkeyCar · $250</h3><p>Raspberry Pi</p></figure>
+  <figure class="platform-card"><img src="/fig/deepracer_trim.jpg" /><h3>AWS DeepRacer · $400</h3><p>Intel Atom</p></figure>
   <figure class="platform-card"><img src="/fig/f1tenth_car.jpg" /><h3>F1TENTH</h3><p>NVIDIA Jetson · LiDAR</p></figure>
-  <figure class="platform-card"><img src="/fig/duckietown_car.jpg" /><h3>Duckietown</h3><p>Raspberry Pi / Jetson Nano</p></figure>
+  <figure class="platform-card"><img src="/fig/duckietown_car.jpg" /><h3>Duckietown · ≈ $770</h3><p>NVIDIA Jetson</p></figure>
   <figure class="platform-card"><img src="/fig/MIT_racecar.jpg" /><h3>MIT RACECAR</h3><p>NVIDIA Jetson · LiDAR</p></figure>
 </div>
 
-</template>
-<template #1>
-
-# Research platform - pricing
-
-<div class="price-table">
-
-| Platform | Onboard computer | Cost |
-|---|---|--:|
-| Duckietown (Duckiebot) | NVIDIA Jetson | ≈ $770 |
-| AWS DeepRacer | Intel Atom | $400 |
-| DonkeyCar | Raspberry Pi | $250 |
-| JetBot | NVIDIA Jetson | $250 |
-| OpenBot | Smartphone (not included) | $50 |
-
-<div class="lead text-center mt-3">Pricing of each platform</div>
-
-</div>
-
-</template>
-</v-switch>
-
 <!--
-[0:30] Small-scale cars on which learning-based driving is studied on real hardware at low
-cost and low risk. Most carry their own computer (Raspberry Pi, Jetson, Intel); OpenBot uses
-a smartphone instead.
-[click] Prices of these platforms:
-[1:00] Small self-driving platforms carry their own computer and cost $250-$770.
-If the phone is the camera and the computer, the body only needs actuators and a
-microcontroller. The phone is not counted: you already own one, or use an old one.
-Classical computer vision (tried in the previous phase) breaks when the lighting or the
-obstacles change; learning-based driving learns the mapping from images to controls.
+còn về các thiết bị dùng để kiểm thử và nghiên cứu cũng có rất nhiều project, như ở đây.
+chúng sử dụng sensors khá giống với những chiếc xe thương mại, là có camera, lidar, và 1 bộ não, thường sẽ là rasbperri hoặc nvidia jetson, chỉ có OpenBot mà em tìm thấy, họ xài smartphone, và đó cũng là project mà em dựa vào
 -->
 
 ---
@@ -144,6 +114,10 @@ light: true
 ---
 
 # Related work
+
+<!--
+add note here
+-->
 
 ---
 part: Related work
@@ -176,9 +150,7 @@ It includes:
 </div>
 
 <!--
-DRAFT. OpenBot: the phone gives camera, IMU, compute and WiFi; the body is a ~$50
-3D-printed differential-drive robot. Everything is open source. This work reuses the app,
-the training pipeline and the CIL-Mobile-Fast model, and changes them for a car with steering.
+project em có thể nói là 1 bản fork của OpenBot, họ như là 1 framework, bao gồm đầy đủ các tính năng
 -->
 
 ---
@@ -187,23 +159,22 @@ part: Related work
 
 # Why a smartphone?
 
-<div class="lead mt-6">
+<div class="grid grid-cols-5 gap-8 items-center">
+<div class="col-span-3">
 
-- Everyone already owns a smartphone
-- Built-in camera, IMU, GPS, WiFi, Bluetooth, ...
-- Strong CPU, GPU and NPU
+- **Everywhere:** most people already own a smartphone, and old phones are cheap
+- **AI on the phone is feasible:** CPU, GPU and NPU on one chip; here a driving model takes 4.8 ms per frame on the CPU and the segmentation network 14.1 ms on the GPU
+- **Camera and sensors built in:** no separate computer or camera on the car
+- **Reusable on a real car:** the same app, with the phone behind the windshield facing the road, can warn the driver; this thesis tests the idea as an extension (obstacle and lane departure warnings)
 
 </div>
-
-<img src="/fig/bluetooth_symbol.png" class="scatter" style="top: 18rem; left: 6rem; height: 6rem;" />
-<img src="/fig/xiaomi14T.jpg" class="scatter" style="top: 6.5rem; right: 13rem; width: 11rem;" />
-<img src="/fig/wifi_symbol.png" class="scatter" style="top: 8rem; right: 3.5rem; width: 7.5rem;" />
-<img src="/fig/smartphone_CPU.jpg" class="scatter" style="top: 17rem; left: 16rem; height: 8rem;" />
-
-<!--
-DRAFT. OpenBot's argument for the phone as the robot's brain. Our phone: Xiaomi 14T
-(Dimensity 8300-Ultra, Mali-G615 GPU, NPU 780).
--->
+<div class="col-span-2 grid grid-cols-2 gap-6 items-center justify-items-center">
+  <img src="/fig/xiaomi14T.jpg" class="h-40 object-contain" style="mix-blend-mode: multiply;" />
+  <img src="/fig/smartphone_CPU.jpg" class="h-32 object-contain" style="mix-blend-mode: multiply;" />
+  <img src="/fig/wifi_symbol.png" class="h-24 object-contain" style="mix-blend-mode: multiply;" />
+  <img src="/fig/bluetooth_symbol.png" class="h-24 object-contain" style="mix-blend-mode: multiply;" />
+</div>
+</div>
 
 ---
 part: Related work
@@ -223,71 +194,58 @@ part: Related work
 </div>
 <div class="col-span-3 grid grid-cols-2 gap-3">
   <img src="/fig/donkeycar_trim.jpg" class="photo h-56 w-full object-contain" />
+  <img src="/fig/donkeycar_smallsize_demo.jpg" class="photo h-56 w-full object-contain" />
 </div>
 </div>
 
 <!--
+add note here
+
 DRAFT. A Raspberry Pi or Jetson Nano and a wide-angle camera on an off-the-shelf 1:16-1:10
 RC car, driving the steering servo and ESC by PWM. About $250 for a complete car. Grew out
 of the DIY Robocars races. The recurrent model of this thesis comes from DonkeyCar's RNN.
 -->
-
 ---
 part: Related work
 ---
 
 # Related work: NVIDIA PilotNet
 
-<div class="lead mb-5">Both <b>OpenBot</b> and <b>DonkeyCar</b> build on NVIDIA's idea of an end-to-end self-driving car, using single camera to control throttle and steering.</div>
+<div class="grid grid-cols-5 gap-8 items-center">
+<div class="col-span-3">
 
-<div class="grid grid-cols-2 gap-8 items-center">
-  <img src="/fig/nvidia_car_test.jpg" class="photo h-64 w-full object-cover" />
-  <img src="/fig/nvidia_result.jpg" class="h-64 mx-auto object-contain" />
+- **End-to-end driving:** one CNN maps the camera image directly to the steering, learned from human driving
+- **OpenBot** and **DonkeyCar** follow the same idea; OpenBot's CIL-Mobile-Fast adds a command input and also predicts the throttle
+- PilotNet is one of the three driving models compared in this thesis (with modification)
+
+</div>
+<div class="col-span-2">
+  <img src="/fig/pilotnet_architecture.jpg" class="h-96 mx-auto object-contain" />
+</div>
 </div>
 
+<!--
+add note here
+
+Bojarski et al., 2016: input 66x200 image, 5 convolutional layers, 3 fully connected layers.
+-->
+---
+part: Contributions
+---
+
+# Contributions
+
+1. **Driving models on the phone:** data from the phone's camera → training → conversion to TensorFlow Lite → running on the phone's CPU and GPU
+2. **Phone-to-car control:** steering and throttle sent from the phone to the car's microcontroller, which drives the steering servo and the motor for autonomous driving
+3. **Driver-assistance features on the phone:** obstacle and lane departure warnings from the single camera, a first step towards a real car
+4. **Evaluation of the system:** 320 closed-loop trials on the track, and the inference time of each model on the phone
 
 <!--
-DRAFT. NVIDIA (Bojarski et al., 2016) trained one CNN from a 66x200 image to the steering of
-a real car, from human driving, without hand-made lane detection or path planning.
-OpenBot and DonkeyCar both follow this pattern; OpenBot's CIL-Mobile-Fast adds a command
-input and predicts two outputs. Right image: NVIDIA's follow-up paper ("Explaining how a deep
-neural network trained with end-to-end learning steers a car"), the image regions that most
-affect PilotNet's steering highlighted in green.
+add note here
+
+Driving models run on the CPU (4.8 ms CIL-Mobile-Fast); the segmentation network on the GPU
+(14.1 ms).
 -->
-
----
-part: Problem
----
-
-# Problem statement
-
-- **Feasibility.** Can a smartphone-only RC car with Ackermann steering, trained by imitation learning on about half an hour of driving data, reliably complete the manoeuvres of an indoor track, including turns at junctions and reversing?
-- **Temporal context.** Does a model that sees a short sequence of frames, and can therefore perceive the motion of the car, drive better than a model that sees a single frame?
-- **Evaluation.** Do offline metrics computed on recorded test data predict how well a model drives in closed loop on the real track?
-- **Single-camera driver assistance.** Can the phone's single camera, with a segmentation network trained only on automatically generated labels, detect obstacles and lane departures reliably enough to stop or warn the car?
-
-<!--
-DRAFT. The car predicts steering and throttle from images, forward and in reverse, and
-follows a command given by the user: straight, left, right, reverse.
--->
-
----
-part: Objectives
----
-
-# Objectives
-
-- **Vehicle platform.** Ackermann RC car made OpenBot-compatible: phone mount, ESP32-S3 driving the steering servo and ESC.
-- **Android app.** OpenBot app changed to steering and throttle, and extended to forward and reverse driving.
-- **Data collection.** A test track and recorded demonstrations: camera image with steering, throttle and command.
-- **Policy learning.** CIL-Mobile-Fast, PilotNet and a recurrent model trained by imitation, with a web app for the pipeline.
-- **Deployment and evaluation.** Models run on the phone with TensorFlow Lite, tested in closed loop on the track and offline.
-- **Extensions.** Obstacle detection and lane departure warning from the single camera: a first step to a driver assistant.
-
-<!--
-DRAFT. Full text of each objective is in the report (Objectives section). Read only the titles.
--->
-
 ---
 part: System
 ---
@@ -297,6 +255,8 @@ part: System
 <img src="/diagrams/system-architecture.svg" class="diagram h-96" />
 
 <!--
+add note here
+
 [1:00] Four parts.
 Phone: camera -> crop to 256x96 -> TFLite model -> steering/throttle -> USB serial.
 ESP32-S3: turns commands into servo/ESC pulses, stops the car if the link is lost, rear display.
@@ -304,26 +264,26 @@ Vehicle: WLtoys 144001.
 Training computer: receives recordings over WiFi, trains on the GPU, publishes models,
 which the phone downloads automatically.
 -->
-
 ---
 part: Outline
 ---
 
 # Outline
 
-<div class="toc">
-  <div><span class="no">01</span><div><b>Vehicle</b></div></div>
-  <div><span class="no">02</span><div><b>Smartphone</b></div></div>
-  <div><span class="no">03</span><div><b>Training</b></div></div>
-  <div><span class="no">04</span><div><b>Results and evaluation</b></div></div>
-  <div><span class="no">05</span><div><b>Extensions</b></div></div>
-  <div><span class="no">06</span><div><b>Conclusion</b></div></div>
+<div class="toc" style="grid-template-columns: 1fr; gap: 0.55rem;">
+  <div><span class="no">01</span><div><b>RC car platform</b>Follow real-car technique</div></div>
+  <div><span class="no">02</span><div><b>AI on an edge device</b>The driving models run on the smartphone</div></div>
+  <div><span class="no">03</span><div><b>Training the driving models</b>Data collection, processing and imitation learning</div></div>
+  <div><span class="no">04</span><div><b>Evaluation</b>Closed-loop trials on the track and speed on the phone</div></div>
+  <div><span class="no">05</span><div><b>Extensions</b>Obstacle and lane departure warnings from the camera</div></div>
+  <div><span class="no">06</span><div><b>Conclusion</b>Limitations and future work</div></div>
 </div>
 
 <!--
+add note here
+
 DRAFT. Alternative, shorter grouping: Introduction/background · Implementation · Evaluation.
 -->
-
 ---
 layout: hero
 light: true
@@ -331,7 +291,13 @@ light: true
 
 <div class="part-no">01</div>
 
-# Vehicle
+# RC car platform
+
+<div class="sub">Follow real-car technique</div>
+
+<!--
+add note here
+-->
 
 ---
 part: Vehicle
@@ -350,27 +316,37 @@ part: Vehicle
 - **Servo:** steers the front wheels from the same 50 Hz pulse
 
 <!--
+add note here
+
 Report 3.3. The stock 5-wire servo is driven directly by the receiver board, so both had to go.
 F/R mode: a pulse below neutral reverses at once; in F/B/R mode the first reverse only brakes.
 -->
-
 ---
 part: Vehicle
 ---
 
-# 1.1 Vehicle - assembly
+# 1.2 Hardware
 
-<img src="/fig/assembly_car.jpg" class="photo h-96 mx-auto" />
+<div class="grid grid-cols-2 gap-6">
+  <img src="/fig/assembly_car.jpg" class="photo h-52 w-full object-cover" />
+  <img src="/fig/full_assembly_iso.jpg" class="photo h-52 w-full object-contain" />
+</div>
+
+- **ESC and servo** installed on the chassis in place of the stock receiver board
+- **Microcontroller** (next slide) on a 3D-printed stand, linked to the phone by one USB-C cable
+- **3D-printed** plate, adapters, phone clamp, display stand and case replace the body shell
+- Parts cost 2,970,000 VND (≈ $114) without the phone
 
 <!--
-Report Figure 3.7: the chassis with the ESC and the steering servo installed.
--->
+add note here
 
+Report Figures 3.7 (chassis with ESC and servo) and 3.8 (CAD of the 3D-printed mount). Parts designed in build123d, printed by a service.
+-->
 ---
 part: Microcontroller
 ---
 
-# 1.2 Microcontroller
+# 1.3 Microcontroller
 
 <div class="grid grid-cols-5 gap-6 items-center">
 <div class="col-span-2">
@@ -378,9 +354,9 @@ part: Microcontroller
 <img src="/fig/lilygo.jpg" class="h-44 mx-auto object-contain mb-3" />
 
 - **LilyGO T-Display-S3** (ESP32-S3)
-- USB-C serial link to the phone
+- Built-in 1.9-inch display: turn signals and reverse light at the rear of the car
+- USB-C port: power and serial link to the phone
 - PWM to the ESC (GPIO 1) and the servo (GPIO 10)
-- Display: turn signals, reverse light
 
 </div>
 <div class="col-span-3">
@@ -389,41 +365,124 @@ part: Microcontroller
 </div>
 
 <!--
-One USB-C cable from the phone: power and serial link, 115200 baud, one text line per message.
-c<steering>,<throttle> drive (both -255..255); i<left>,<right>[,<reverse>] indicators;
-h<ms> heartbeat; f feature request.
-Steering pulse 1550 / 1320 / 1080 us (left / straight / right). Throttle limited to
-1540-1565 us forward and 1455-1425 us reverse (neutral 1500), so full throttle stays slow
-indoors.
-Failsafe: the phone sends h750 every 250 ms; after 750 ms without one, the board stops the car.
-Display: chevrons as turn signals, REVERSE badge, steering/throttle bars, PHONE / NO LINK.
+add note here
+
+ESP32-S3 with 16 MB flash and a 170 x 320 ST7789 display. Most pins are taken by the display
+and the buttons; the car needs only two, one for the servo and one for the ESC.
 -->
-
 ---
-part: Vehicle
+part: Microcontroller
 ---
 
-# 1.3 Mounting and wiring
+# 1.4 Connection to the phone
 
-<div class="grid grid-cols-2 gap-8 items-center mt-2">
-  <img src="/fig/full_assembly_iso.jpg" class="photo h-52 w-full object-contain" />
-  <img src="/fig/wiring.png" class="h-52 w-full object-contain" />
+<div class="grid grid-cols-2 gap-8">
+<div>
+
+- **One USB-C cable:** the phone is the USB host and powers the board
+- **Serial over USB** (the ESP32-S3's built-in USB, UART-style): 115200 baud
+- The model's steering and throttle in \[−1, 1\] are multiplied by 255 and sent as one text line
+- The first character of a line gives the message type
+- Modified from Openbot original tank-style driving to ankerman-style driving
+
+</div>
+<div class="tight">
+
+| Message | Sent | Meaning |
+|---|---|---|
+| `c<steering>,<throttle>` | every model output | Drive, both in \[−255, 255\] |
+| `i<left>,<right>[,<reverse>]` | on a change | Turn signals, reverse light |
+| `h750` | every 250 ms | Heartbeat |
+| `f` | on request | Board replies with its robot type |
+
+```text
+h750      // heartbeat, 750 ms
+i0,0      // indicators off
+c-40,120  // slightly left, forward
+i0,0,1    // reverse light on
+c0,-80    // straight, reverse slowly
+```
+
+</div>
 </div>
 
-- **3D-printed parts** replace the body shell: mounting plate, front and rear adapters, phone clamp base, display stand, case
-- **Wiring:** the phone powers the ESP32-S3 over USB-C; the battery powers the ESC, whose 6 V output powers the servo; all grounds shared
-- Parts cost 2,970,000 VND (≈ $114), without the phone
+<!--
+add note here
+
+OpenBot's protocol sent left/right wheel speeds; it was changed to steering and throttle for
+the Ackermann car. Unknown messages are ignored, so the protocol can be tested by hand from a
+serial terminal. Report 3.4 and 3.5. The firmware is built with CDCOnBoot=cdc, so the
+Arduino Serial object is the USB-C port; no UART pins or USB adapter are used.
+-->
+---
+part: Microcontroller
+---
+
+# 1.5 Firmware: from command to pulse
+
+<div class="grid grid-cols-2 gap-10">
+<div>
+
+- **50 Hz pulse** from the ESP32-S3's PWM: **GPIO 10** → servo, **GPIO 1** → ESC
+- **Loop:** read serial → check heartbeat → write pulses
+- **Steering:** −255…255 → measured stops, each side separately, so 0 is straight
+- **Throttle:** narrow band where the motor just starts, so the car stays slow indoors
+- **Failsafe:** no heartbeat for 750 ms → the car stops
+
+</div>
+<div class="tight">
+
+| Signal | Pulse width |
+|---|--:|
+| Steering left stop | 1550 µs |
+| Steering straight | 1320 µs |
+| Steering right stop | 1080 µs |
+| Throttle forward | 1540 – 1565 µs |
+| Neutral | 1500 µs |
+| Throttle reverse | 1455 – 1425 µs |
+
+</div>
+</div>
 
 <!--
-Designed in build123d, printed by a service. Plate and adapters based on the DonkeyCar design;
-the adapters use the original body mounts, so the chassis needed no change.
--->
+add note here
 
+The board also starts in the stopped state, sending the neutral pulse from the moment it is
+powered. 750 ms = three heartbeat periods, so one late message does not stop the car.
+-->
+---
+part: Microcontroller
+---
+
+# 1.6 Wiring
+
+<div class="grid grid-cols-5 gap-8 items-center">
+<div class="col-span-2">
+
+- **Phone → ESP32-S3:** one USB-C cable for power and serial
+- **GPIO 1 → ESC:** throttle signal
+- **GPIO 10 → servo:** steering signal
+- **Battery → ESC**, which drives the motor
+- **ESC's 6 V output → servo** power
+- All grounds connected
+
+</div>
+<div class="col-span-3">
+  <img src="/fig/wiring.png" class="h-96 w-full object-contain" />
+</div>
+</div>
+
+<!--
+add note here
+
+Report Figure 3.13. The ESC's built-in battery eliminator circuit (BEC) gives the 6 V for the
+servo, so no separate regulator is needed.
+-->
 ---
 part: Vehicle
 ---
 
-# 1.4 Final
+# 1.7 Final
 
 <div class="grid grid-cols-2 gap-6 mt-2">
   <img src="/fig/car_front.jpg" class="photo h-96 w-full object-cover" />
@@ -431,9 +490,10 @@ part: Vehicle
 </div>
 
 <!--
+add note here
+
 Report Figure 3.2, the final RC car: front view, and top rear three-quarter view.
 -->
-
 ---
 part: Vehicle
 ---
@@ -444,6 +504,10 @@ part: Vehicle
   <DemoVideo src="/videos/assembly_demo.mp4" h="24rem" />
 </div>
 
+<!--
+add note here
+-->
+
 ---
 layout: hero
 light: true
@@ -451,7 +515,13 @@ light: true
 
 <div class="part-no">02</div>
 
-# Smartphone
+# AI on an edge device
+
+<div class="sub">The driving models run on the smartphone</div>
+
+<!--
+add note here
+-->
 
 ---
 part: Smartphone
@@ -480,6 +550,10 @@ part: Smartphone
 </div>
 </div>
 
+<!--
+add note here
+-->
+
 ---
 part: Smartphone
 ---
@@ -499,6 +573,10 @@ part: Smartphone
   <img src="/fig/OpenBot_mainscreen.jpg" class="photo h-96 mx-auto object-contain" />
 </div>
 </div>
+
+<!--
+add note here
+-->
 
 ---
 part: Smartphone
@@ -522,10 +600,11 @@ part: Smartphone
 
 
 <!--
+add note here
+
 Inference runs on a background thread, so commands are never delayed by a queue of old frames.
 Model outputs are in [-1, 1], multiplied by 255 for device units.
 -->
-
 ---
 part: Smartphone
 ---
@@ -546,11 +625,12 @@ part: Smartphone
 </div>
 
 <!--
+add note here
+
 The throttle sign matters because some models have a linear throttle output and the ESC is in
 forward/reverse mode. Fixed throttle: all models drive at the same speed, so runs compare
 steering alone. Each run can be logged frame by frame for the evaluation.
 -->
-
 ---
 layout: hero
 light: true
@@ -558,7 +638,13 @@ light: true
 
 <div class="part-no">03</div>
 
-# Training
+# Training the driving models
+
+<div class="sub">Data collection, processing and imitation learning</div>
+
+<!--
+add note here
+-->
 
 ---
 part: Data collection
@@ -602,12 +688,13 @@ part: Data collection
 </v-switch>
 
 <!--
+add note here
+
 Track photos first, whole, nothing on top.
 [click] Dimensions and the paths driven (report Figure 4.2). Branch A is the upper side branch,
 entered with a right turn when driving up the corridor; branch B is the lower one, entered with
 a left turn when driving down the corridor.
 -->
-
 ---
 part: Data collection
 ---
@@ -624,7 +711,9 @@ part: Data collection
 </div>
 
 <!--
-DRAFT. Recovery matters: without it, a small error at the start of a turn ends in a collision.
+lái phải đều tay, không giật cục quá nhiều.
+ghi hình ở mọi điều kiện ánh sáng, như hình là buổi sáng, có bóng đổ từ cửa sổ, 1 phần sẽ làm nhiễu model, và buổi tối  không có bóng đổ.
+vì khi record sẽ phần lớn là đi thẳng, nên khi em record sẽ bật noise(giải thích) và đặt xe ở góc lạ, bẻ lái về
 -->
 
 ---
@@ -648,8 +737,7 @@ part: Training computer
 </div>
 
 <!--
-Built on OpenBot's training server (aiohttp, zeroconf); the phone finds it by its mDNS service
-_openbot-server._tcp. The web application's pages are shown in 3.3.
+em built 1 trang web ddown giản để cho quá trình training được dễ dàng hơn, em sẽ demo ở trang sau
 -->
 
 ---
@@ -713,14 +801,9 @@ part: Data processing
 </v-switch>
 
 <!--
-DRAFT. One slide, each click swaps the content:
-Processed training samples (report Figure 4.8): frame, time, steering, throttle and command
-in device units, and the targets divided by 255.
-[click] Size of the dataset (Table 4.1), and frames per lighting condition (by recording time, checked on the frames: sessions 28-31 are stamped 17:00 but show morning daylight). Split per recording, not per frame. 2,297 training
-frames come from takeovers.
-[click] Frames per command (Table 4.2). Forward and backward rows overlap: a recording can hold both directions.
-[click] Steering labels (Figure 4.6). No label between 0 and ±0.12: the gamepad's flat region.
-Peaks at full lock on both sides.
+còn đây là giá trị khi map data xong,
+có tổng cộng x record, vào sáng, sớm, kể cả record sau khi takeover qua 1 vài round training
+về số liệu sáng tối thì có 1 chút lẫn
 -->
 
 ---
@@ -741,9 +824,8 @@ part: Data processing
 </div>
 
 <!--
-DRAFT. Doing these steps by hand from the command line was slow and error-prone. The phone
-uploads each recording to the training computer when logging stops; the web app runs the
-existing scripts as background jobs.
+có webapp để hỗ trợ việc training được nhanh hơn, 
+data sau khi log sẽ được đẩy lên PC qua wifi nội bộ, em sẽ review là add những data này vào dataset, sau đó split train set và valid set, và train, model sau khi train sẽ tự động được đẩy xuống smartphone -> tăng cường kiểm thử
 -->
 
 ---
@@ -755,6 +837,11 @@ part: Data processing
 <div class="flex justify-center">
   <DemoVideo src="/fig/training_web_demo.mp4" h="26rem" />
 </div>
+
+<!--
+thì đây là demo em thao tác với webapp, em có thể xem giá trị throttle steering
+nhớ bật autopilot để demo
+-->
 
 ---
 part: Training
@@ -778,7 +865,7 @@ part: Training
 </div>
 
 <!--
-DRAFT. Report Table 4.7. Same settings for all three models.
+giá trị mặc định của OpenBot, pc em có nvidia 3050, train khá nhanh
 -->
 
 ---
@@ -856,13 +943,8 @@ $$
 </v-switch>
 
 <!--
-DRAFT. One slide, each click swaps the content:
-Imitation learning and conditional imitation learning. k = 0 for the single-frame models; the
-recurrent model sees frames 200, 100 and 0 ms in the past.
-[click] Turn-weighted loss. Full lock w^2 = 1.10, straight w^2 = 0.0025: an error in a sharp
-turn counts about 440 times as much. The plain term keeps throttle trained on every frame.
-[click] Loss example: the same 0.2 error on a straight frame and in a sharp turn.
-Command signal: on the phone it also picks which model drives: 2 = backward model.
+tín hiệu xi nhan sẽ được truyền dần vào, tránh bị loãng
+cùng chênh 0.2,
 -->
 
 ---
@@ -886,9 +968,10 @@ part: Models
 </div>
 
 <!--
+add note here
+
 DRAFT skeleton. OpenBot's implementation of NVIDIA's PilotNet.
 -->
-
 ---
 part: Models
 ---
@@ -910,9 +993,10 @@ part: Models
 </div>
 
 <!--
+add note here
+
 DRAFT skeleton. OpenBot's fastest conditional model, after CIL.
 -->
-
 ---
 part: Models
 ---
@@ -934,9 +1018,10 @@ part: Models
 </div>
 
 <!--
+add note here
+
 DRAFT skeleton. DonkeyCar's RNN, extended here with a command input and the turn-weighted loss.
 -->
-
 ---
 layout: hero
 light: true
@@ -944,7 +1029,13 @@ light: true
 
 <div class="part-no">04</div>
 
-# Results and evaluation
+# Evaluation
+
+<div class="sub">Closed-loop trials on the track and speed on the phone</div>
+
+<!--
+add note here
+-->
 
 ---
 part: Evaluation
@@ -962,12 +1053,13 @@ part: Evaluation
 
 
 <!--
+add note here
+
 [0:45] Early stopping ended both runs; the kept checkpoint is the lowest validation loss.
 Validation steering-within-0.1 kept rising after the kept epoch: forward 43.4 % at the last
 epoch (63), backward 45.2 % at epoch 67. The backward model trains faster because the
 backward data is smaller.
 -->
-
 ---
 part: Evaluation
 ---
@@ -1000,11 +1092,12 @@ part: Evaluation
 </div>
 
 <!--
+add note here
+
 [0:45] Test split: 6,000 frames forward, 4,224 backward. Throttle MAE 0.161 forward, 0.142
 backward. The predicted forward throttle stays between 0.35 and 0.66 on 90 % of the test
 frames whatever the target: no model learned the throttle beyond its average.
 -->
-
 ---
 part: Evaluation
 ---
@@ -1025,12 +1118,13 @@ part: Evaluation
 </div>
 
 <!--
+add note here
+
 [0:45] It fits the training data much more closely than it generalises: training loss 0.014
 against validation loss 0.085. Worse than CIL-Mobile-Fast on the three steering metrics,
 slightly better on throttle MAE. Validation steering-within-0.1 kept rising to 40.0 % at the
 last epoch (79). Predicted throttle stays between 0.29 and 0.70 on 90 % of forward test frames.
 -->
-
 ---
 part: Evaluation
 ---
@@ -1053,6 +1147,10 @@ part: Evaluation
 </div>
 </div>
 
+<!--
+add note here
+-->
+
 ---
 part: Evaluation
 ---
@@ -1069,10 +1167,11 @@ part: Evaluation
 
 
 <!--
+add note here
+
 [0:45] About three times as long per epoch as the single-frame models: each sample has three
 frames that go through the CNN.
 -->
-
 ---
 part: Evaluation
 ---
@@ -1105,10 +1204,11 @@ part: Evaluation
 </div>
 
 <!--
+add note here
+
 [0:45] The best model on every offline metric, in both directions. Throttle MAE 0.150 forward,
 0.128 backward. Keep in mind for the evaluation: best offline did not mean best on the track.
 -->
-
 ---
 part: Evaluation
 ---
@@ -1119,6 +1219,10 @@ part: Evaluation
   <DemoVideo src="/videos/full_track.mp4" h="24rem" />
 </div>
 
+<!--
+add note here
+-->
+
 ---
 part: Evaluation
 ---
@@ -1128,6 +1232,10 @@ part: Evaluation
 <div class="flex justify-center">
   <DemoVideo src="/videos/full_track_phoneview.mp4" h="24rem" />
 </div>
+
+<!--
+add note here
+-->
 
 ---
 part: Evaluation
@@ -1159,11 +1267,12 @@ part: Evaluation
 </div>
 
 <!--
+add note here
+
 [0:45] Offline = predicting recorded frames; the prediction doesn't change what it sees next.
 Closed loop = the model drives, so its own commands decide its next frames.
 All trials in Model throttle mode, same phone and car.
 -->
-
 ---
 part: Evaluation
 ---
@@ -1188,10 +1297,11 @@ part: Evaluation
 </div>
 
 <!--
+add note here
+
 [1:15] The headline result. Reversing: CIL and recurrent equal, 16/20 each. PilotNet: all 4
 failures on the straight S2. Models drove at their own predicted speed.
 -->
-
 ---
 part: Evaluation
 ---
@@ -1216,12 +1326,13 @@ part: Evaluation
 </div>
 
 <!--
+add note here
+
 [1:00] Morning: CIL and recurrent tie at 54/60. S3 drops (night -> morning: CIL 10 -> 7,
 recurrent 8 -> 7, PilotNet 10 -> 6), likely the window light at that junction.
 With 10 trials per segment, most differences could be chance. Two-sided test; trials treated
 as independent, which is an approximation.
 -->
-
 ---
 part: Evaluation
 ---
@@ -1255,13 +1366,14 @@ part: Evaluation
 </div>
 
 <!--
+add note here
+
 [1:00] Answer to RQ3. A few points on the test split don't carry over: in closed loop the
 model's own errors decide which frames it sees next.
 PilotNet: training loss 0.014 vs validation loss 0.085.
 Backward offline (recurrent also best): 41.6 % / 80.2 % vs CIL 40.9 % / 75.1 %.
 No model learned the throttle beyond its average.
 -->
-
 ---
 part: Evaluation
 ---
@@ -1271,6 +1383,10 @@ part: Evaluation
 <div class="flex justify-center">
   <DemoVideo src="/videos/pilot_net_failure.mp4" h="24rem" />
 </div>
+
+<!--
+add note here
+-->
 
 ---
 part: Evaluation
@@ -1298,11 +1414,12 @@ runs its CNN on three frames.
 </div>
 
 <!--
+add note here
+
 [0:30] 95th percentiles: 14.4 / 20.7 / 17.8 ms; skipped frames 0.2 / 0.7 / 0.3 %.
 PilotNet ≈ 69 M multiply-accumulates per frame vs ≈ 36 M for CIL, close to their time ratio.
 In OpenBot's paper PilotNet ran faster than CIL; on this phone it's slower.
 -->
-
 ---
 layout: hero
 light: true
@@ -1311,6 +1428,12 @@ light: true
 <div class="part-no">05</div>
 
 # Extensions
+
+<div class="sub">Obstacle and lane departure warnings from the camera</div>
+
+<!--
+add note here
+-->
 
 ---
 part: Extensions
@@ -1325,10 +1448,11 @@ part: Extensions
   - **Obstacle detection:** warns or brakes when the floor in front of the car is blocked
 
 <!--
+add note here
+
 The same app could later sit behind the windshield of a real car; here it is tested only on
 the RC car, on the indoor track.
 -->
-
 ---
 part: Extensions
 ---
@@ -1365,11 +1489,12 @@ part: Extensions
 </v-switch>
 
 <!--
+add note here
+
 Lane: previous phase of the thesis, report section 2.1 - colour threshold strongly affected by
 light intensity and colour noise, edges by shadows and clutter.
 [click] Detector: OpenBot's person following, SSD with MobileNet, pretrained on COCO.
 -->
-
 ---
 part: Extensions
 ---
@@ -1389,11 +1514,12 @@ part: Extensions
 </div>
 
 <!--
+add note here
+
 Follows OpenBot-Fleet's self-supervised floor labels, so no frame was labelled by hand.
 The colour threshold is still used, but only offline, to make the tape labels; on a road
 without any line, the lane warning has nothing to see.
 -->
-
 ---
 part: Extensions
 ---
@@ -1417,11 +1543,12 @@ part: Extensions
 </div>
 
 <!--
+add note here
+
 Obstacle recordings were made with the Data Collection screen, which stores full 1280x720
 frames. The driving data stores only the 256x96 crop, so those frames are labelled from the crop.
 The driving data adds the whole track under its different lighting conditions.
 -->
-
 ---
 part: Extensions
 ---
@@ -1467,6 +1594,8 @@ part: Extensions
 </v-switch>
 
 <!--
+add note here
+
 Differences from OpenBot-Fleet: Depth Anything V2 (Large) instead of MiDaS, the gradient
 threshold is relative to what a flat floor gives at each row, and the lane tape is a third class.
 Flat floor: inverse depth grows evenly from the horizon down; anything standing up has ~0
@@ -1474,7 +1603,6 @@ vertical gradient. Horizon measured at 70 of 360 rows. GrabCut may move the bord
 Blue is only counted on the floor, so blue objects and the tape roll are not lane tape.
 [click] Label examples.
 -->
-
 ---
 part: Extensions
 ---
@@ -1498,10 +1626,11 @@ part: Extensions
 </div>
 
 <!--
+add note here
+
 OpenBot-Fleet also uses a U-Net to segment the floor. Batch normalisation and ReLU after each
 convolution. Same input as the driving models, so the phone can feed one image to both.
 -->
-
 ---
 part: Extensions
 ---
@@ -1525,11 +1654,12 @@ part: Extensions
 </div>
 
 <!--
+add note here
+
 Learning rate reduced when the validation loss has not improved for 5 epochs. Hue change kept
 small (±0.03) so the tape stays blue. Converted to TensorFlow Lite without quantisation:
 1.96 MB.
 -->
-
 ---
 part: Extensions
 ---
@@ -1556,6 +1686,10 @@ part: Extensions
 </template>
 </v-switch>
 
+<!--
+add note here
+-->
+
 ---
 part: Extensions
 ---
@@ -1580,12 +1714,13 @@ part: Extensions
 </div>
 
 <!--
+add note here
+
 IoU: pixels both prediction and label assign to the class / pixels either assigns to it.
 Stop line error: in every column, the row where the drivable area ends, prediction vs label,
 averaged; rows of 96. 95th percentiles 26 / 9 / 18 / 9 rows. On the unseen recording,
 window reflections on the shiny floor are partly predicted as tape (tape IoU 0.472).
 -->
-
 ---
 part: Extensions
 ---
@@ -1612,13 +1747,14 @@ part: Extensions
 </div>
 
 <!--
+add note here
+
 Free rows of the corridor = 10th percentile over its columns, so a few noisy columns can't
 decide. Drives on after 400 ms above 30 rows. Brake mode sets every forward throttle to zero,
 from a model or the gamepad; steering unchanged, reversing still possible.
 Reverse pulse: 400 ms at full throttle, scaled by the speed, ends early if the stop is released.
 Distances in mask rows, not cm: the camera isn't calibrated.
 -->
-
 ---
 part: Extensions
 ---
@@ -1641,6 +1777,10 @@ part: Extensions
 
 </div>
 </div>
+
+<!--
+add note here
+-->
 
 ---
 part: Extensions
@@ -1665,11 +1805,12 @@ part: Extensions
 </div>
 
 <!--
+add note here
+
 Measured with the app's logging: only the U-Net loaded, switching CPU -> GPU -> NPU in one run,
 25-59 s each, first 2 s after a switch left out. 99th percentiles 60.2 / 20.8 / 29.3 ms.
 Thermal status stayed 0; battery 39.9 -> 41.5 C. About 1,000 M multiply-accumulates per frame.
 -->
-
 ---
 part: Extensions
 ---
@@ -1720,11 +1861,12 @@ part: Extensions
 </v-switch>
 
 <!--
+add note here
+
 Driven by hand, brake mode. Light off: only weak light from another room. For the lane
 warning the car was driven onto the tape with the indicator off.
 [click] Screens from the obstacle tests.
 -->
-
 ---
 part: Extensions
 ---
@@ -1746,12 +1888,13 @@ part: Extensions
 </div>
 
 <!--
+add note here
+
 (a) 80 of 96 rows count as free around the small box, the car would not stop.
 (b) Next to the sofa: the sofa fills the corridor, so the stop is correct by the rule, but
 the car could have steered gently right and driven on. Calibrating the camera would allow a
 speed-dependent threshold.
 -->
-
 ---
 part: Extensions
 ---
@@ -1761,6 +1904,10 @@ part: Extensions
 <div class="flex justify-center">
   <DemoVideo src="/videos/object_demo.mp4" h="24rem" />
 </div>
+
+<!--
+add note here
+-->
 
 ---
 part: Extensions
@@ -1772,6 +1919,10 @@ part: Extensions
   <DemoVideo src="/videos/somehow_work_cut.mp4" h="24rem" />
 </div>
 
+<!--
+add note here
+-->
+
 ---
 layout: hero
 light: true
@@ -1780,6 +1931,12 @@ light: true
 <div class="part-no">06</div>
 
 # Conclusion
+
+<div class="sub">Limitations and future work</div>
+
+<!--
+add note here
+-->
 
 ---
 part: Wrap-up
@@ -1811,11 +1968,12 @@ part: Wrap-up
 </div>
 
 <!--
+add note here
+
 [0:45] Be upfront: these are the threats to validity from the report. Also: no ablation of
 the loss, the data types or the frame spacing; distance between failures not recorded.
 Rear camera: the phone looks forward while the car backs up.
 -->
-
 ---
 part: Wrap-up
 ---
@@ -1830,9 +1988,10 @@ part: Wrap-up
 - **Extensions:** obstacle stop 20/20, lane warning 10/10, U-Net 14.1 ms on the GPU, under the tested conditions
 
 <!--
+add note here
+
 [1:00] Also: a larger network (PilotNet) was not better. Source: github.com/BaoAn21/OpenBot.
 -->
-
 ---
 part: References
 ---
@@ -1852,12 +2011,17 @@ part: References
 </ol>
 
 <!--
+add note here
+
 [0:10] Don't read it; leave it up for a moment. Full list in the report.
 -->
-
 ---
 layout: hero
 image: /fig/bg_car_rear.jpg
 ---
 
 # Thank you
+
+<!--
+add note here
+-->

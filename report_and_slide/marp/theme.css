@@ -1,0 +1,118 @@
+/* @theme hcmut */
+
+/* Font paths are relative to the built .html, which sits next to assets/. */
+@font-face { font-family: Inter; font-weight: 100 900; src: url(assets/fonts/inter-latin-wght-normal.woff2) format('woff2'); }
+@font-face { font-family: Inter; font-weight: 100 900; src: url(assets/fonts/inter-latin-ext-wght-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF; }
+@font-face { font-family: Inter; font-weight: 100 900; src: url(assets/fonts/inter-vietnamese-wght-normal.woff2) format('woff2'); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: 'JetBrains Mono'; src: url(assets/fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2'); }
+
+:root {
+  --brand: #032b91;
+  --accent: #1488db;
+  --soft: #eef4fc;
+  --ink: #1d2433;
+  --muted: #5b6475;
+}
+
+section {
+  width: 1280px;
+  height: 720px;
+  box-sizing: border-box;
+  padding: 76px 64px 48px;
+  display: flex;
+  flex-direction: column;
+  background: white;
+  color: var(--ink);
+  font-family: Inter, Arial, sans-serif;
+  font-size: 28px;
+  line-height: 1.45;
+}
+
+/* Top bar: current chapter (the `header` directive) and the logo. */
+header {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 44px;
+  padding-left: 64px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(90deg, var(--brand), var(--accent));
+  color: white;
+  font-size: 18px;
+  font-weight: 600;
+}
+header::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  width: 38px;
+  height: 38px;
+  border-radius: 6px;
+  background: white url(assets/img/hcmut_logo.png) center / 32px no-repeat;
+}
+
+/* Page number: "7 / 22". */
+section::after {
+  content: attr(data-marpit-pagination) ' / ' attr(data-marpit-pagination-total);
+  position: absolute;
+  right: 28px;
+  bottom: 14px;
+  padding: 0; /* Marp makes it inherit the slide's padding */
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--brand);
+}
+
+h1 { margin: 12px 0 22px; font-size: 42px; line-height: 1.15; font-weight: 750; color: var(--brand); }
+h2 { margin: 0 0 10px; font-size: 30px; line-height: 1.2; color: var(--brand); }
+p { margin: 0 0 14px; }
+strong { color: var(--brand); }
+ul, ol { margin: 0; padding-left: 30px; }
+li { margin-bottom: 12px; }
+li li { margin: 6px 0; font-size: 0.9em; }
+li::marker { color: var(--accent); }
+img { display: block; margin: 0 auto; max-width: 100%; object-fit: contain; }
+
+table { width: 100%; border-collapse: collapse; font-size: 26px; margin: 8px 0 24px; }
+th { background: var(--soft); color: var(--brand); }
+th, td { padding: 11px 16px; border-bottom: 1px solid #dfe6f1; text-align: left; }
+
+code { font-family: 'JetBrains Mono', monospace; font-size: 0.88em; color: var(--brand); background: var(--soft); border-radius: 5px; padding: 1px 7px; }
+pre { margin: 0 0 16px; padding: 18px 22px; background: var(--soft); border-radius: 8px; font-size: 24px; }
+pre code { padding: 0; background: none; font-size: 1em; color: var(--ink); }
+
+/* Columns. Equal by default; "wide-left" / "wide-right" give 3 : 2. */
+.cols, .cols3 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+.cols3 { grid-template-columns: 1fr 1fr 1fr; gap: 28px; }
+.cols.wide-left { grid-template-columns: 3fr 2fr; }
+.cols.wide-right { grid-template-columns: 2fr 3fr; }
+.cols > *, .cols3 > * { min-width: 0; }
+.top { align-items: start; }
+
+/* Short label under a picture. */
+.label { margin: 10px 0 0; text-align: center; font-size: 22px; font-weight: 600; }
+
+/* One big number. */
+.big { font-size: 110px; line-height: 1; font-weight: 800; color: var(--brand); }
+
+video { display: block; margin: 0 auto; max-width: 100%; border-radius: 8px; background: black; }
+
+/* Dashed box for a picture or video that is still missing. */
+.todo { display: flex; align-items: center; justify-content: center; min-height: 340px; border: 3px dashed #e08a2c; border-radius: 8px; color: #b4630c; font-weight: 600; text-align: center; }
+
+/* Title and closing slides: no bar, no page number. */
+section.title { justify-content: center; padding: 60px 90px; }
+section.title header, section.title::after { display: none; }
+section.title h1 { font-size: 58px; max-width: 1000px; margin: 28px 0 40px; }
+section.title img { margin: 0; }
+
+/* Outline: numbers in the accent colour. */
+section.outline ol { font-size: 34px; margin-top: 20px; }
+section.outline li { margin-bottom: 26px; padding-left: 12px; }
+section.outline li::marker { font-weight: 800; }
+
+/* Smaller text for a dense slide or the references. */
+section.small { font-size: 22px; }
+section.small table { font-size: 21px; }
+section.small th, section.small td { padding: 7px 12px; }

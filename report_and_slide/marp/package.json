@@ -1,0 +1,14 @@
+{
+  "name": "thesis-defense-marp",
+  "private": true,
+  "scripts": {
+    "dev": "marp -s -w .",
+    "html": "marp --no-stdin slides.md -o dist/slides.html && cp -r assets dist/",
+    "pdf": "marp --no-stdin slides.md --pdf -o dist/slides.pdf",
+    "build": "rm -rf dist && npm run html && npm run pdf",
+    "templates": "marp --no-stdin templates.md -o dist/templates.html && marp --no-stdin templates.md --pdf -o dist/templates.pdf && cp -r assets dist/"
+  },
+  "devDependencies": {
+    "@marp-team/marp-cli": "^4.5.1"
+  }
+}
