@@ -234,6 +234,10 @@
     <string name="tile_data_collection">Data Collection</string>
     <string name="tile_controller_mapping">Controller Mapping</string>
     <string name="tile_robot_info">Robot Info</string>
+    <string name="tile_demo">Demo</string>
+    <string name="demo_ready">Ready</string>
+    <string name="demo_start">Demo</string>
+    <string name="demo_stop">Stop</string>
     <string name="tile_autopilot">Autopilot</string>
     <string name="tile_autopilot_seq">Autopilot Seq</string>
     <string name="no_seq_model">No sequence model installed. Add one in Model Management and set its type to CMDNAV_SEQ.</string>

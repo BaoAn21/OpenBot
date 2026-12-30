@@ -6,8 +6,8 @@
        dataset/tfrecords_fwd/
        or donkey_rnn or donkey_3d (frames --seq_offsets, default 0,3,6); records in
        dataset/tfrecords_seq<offsets>/
-  bwd  cil_mobile_fast (--batch_norm --flip_aug), the default, or cil_mobile_fast_cat,
-       records in dataset/tfrecords/,
+  bwd  cil_mobile_fast (--batch_norm --flip_aug), the default, or cil_mobile_fast_cat or
+       pilot_net, records in dataset/tfrecords/,
        or cil_mobile_fast_memory (--batch_norm --flip_aug) or donkey_memory_reverse
        (--color_aug), records in dataset/tfrecords_bwd_mem<N>/, or donkey_rnn or donkey_3d
 
@@ -88,6 +88,7 @@ MODELS = {
         "cil_mobile_fast": ["--batch_norm", "--flip_aug"],
         "cil_mobile_fast_memory": ["--batch_norm", "--flip_aug"],
         "cil_mobile_fast_cat": ["--batch_norm", "--flip_aug"],
+        "pilot_net": ["--batch_norm", "--flip_aug"],
         "donkey_memory_reverse": ["--color_aug"],
         "donkey_rnn": [],
         "donkey_3d": [],
@@ -332,7 +333,7 @@ def main():
         help="fwd: donkey_memory (default), cil_mobile_fast_memory, cil_mobile_fast, "
         "cil_mobile_fast_cat, pilot_net, donkey_rnn or donkey_3d; "
         "bwd: cil_mobile_fast (default), cil_mobile_fast_memory, cil_mobile_fast_cat, "
-        "donkey_memory_reverse, donkey_rnn or donkey_3d",
+        "pilot_net, donkey_memory_reverse, donkey_rnn or donkey_3d",
     )
     parser.add_argument(
         "--mem_len",

@@ -5,8 +5,8 @@ How to go from new recordings to the two Autopilot Session models:
 - **fwd**: `donkey_memory` (default) or `cil_mobile_fast_memory`, drives forward (model
   type CMDNAV_MEM on the phone), `cil_mobile_fast` (CMDNAV, the single-frame baseline) or
   `cil_mobile_fast_cat` (CMDNAV), or `donkey_rnn` or `donkey_3d` (CMDNAV_SEQ)
-- **bwd**: `cil_mobile_fast` (default) or `cil_mobile_fast_cat`, drives backward (model type
-  CMDNAV, gets cmd 2), or
+- **bwd**: `cil_mobile_fast` (default), `cil_mobile_fast_cat` or `pilot_net`, drives backward
+  (model type CMDNAV, gets cmd 2), or
   `cil_mobile_fast_memory` or `donkey_memory_reverse` (model type CMDNAV_MEM), or `donkey_rnn`
   or `donkey_3d` (CMDNAV_SEQ)
 

@@ -18,6 +18,7 @@ public class FeatureList {
   public static final String CONTROLLER = "Controller";
   public static final String CONTROLLER_MAPPING = "Controller Mapping";
   public static final String ROBOT_INFO = "Robot Info";
+  public static final String DEMO = "Demo";
 
   // Game
   public static final String GAME = "Game";
@@ -90,6 +91,7 @@ public class FeatureList {
     subCategories.add(
         new SubCategory(
             ROBOT_INFO, R.string.tile_robot_info, R.drawable.ic_openbot_space, "#4B7BFF"));
+    subCategories.add(new SubCategory(DEMO, R.string.tile_demo, R.drawable.ic_game, "#D9534F"));
     categories.add(new Category(GENERAL, R.string.tile_general, subCategories));
 
     subCategories = new ArrayList<>();
