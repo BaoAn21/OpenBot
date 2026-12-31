@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1150 470" width="1150" height="470" font-family="Inter, Arial, sans-serif"><defs><marker id="a1488db" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1488db"/></marker><marker id="ac62828" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c62828"/></marker><marker id="a2e7d32" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d32"/></marker></defs><rect x="2" y="2" width="846" height="376" rx="10" fill="none" stroke="#a9b6cc" stroke-width="2" stroke-dasharray="8 7"/>
+<text x="425" y="40" font-size="24" font-weight="700" fill="#032b91" text-anchor="middle">Android app</text>
+<rect x="20" y="62" width="250" height="82" rx="8" fill="#f3f4f6" stroke="#8a94a6" stroke-width="2"/>
+<text x="145.0" y="110.0" font-size="20" font-weight="700" fill="#1d2433" text-anchor="middle">Camera</text>
+<rect x="300" y="62" width="250" height="82" rx="8" fill="#f3f4f6" stroke="#8a94a6" stroke-width="2"/>
+<text x="425.0" y="110.0" font-size="20" font-weight="700" fill="#1d2433" text-anchor="middle">Data logger</text>
+<rect x="580" y="62" width="250" height="82" rx="8" fill="#f3f4f6" stroke="#8a94a6" stroke-width="2"/>
+<text x="705.0" y="97.5" font-size="20" font-weight="700" fill="#1d2433" text-anchor="middle">Run neural network</text>
+<text x="705.0" y="122.5" font-size="17" font-weight="400" fill="#1d2433" text-anchor="middle">TensorFlow Lite</text>
+<rect x="20" y="166" width="250" height="82" rx="8" fill="#f3f4f6" stroke="#8a94a6" stroke-width="2"/>
+<text x="145.0" y="201.5" font-size="20" font-weight="700" fill="#1d2433" text-anchor="middle">Gamepad</text>
+<text x="145.0" y="226.5" font-size="17" font-weight="400" fill="#1d2433" text-anchor="middle">Bluetooth</text>
+<rect x="300" y="166" width="250" height="82" rx="8" fill="#fdf0df" stroke="#e08a2c" stroke-width="2"/>
+<text x="425.0" y="201.5" font-size="20" font-weight="700" fill="#1d2433" text-anchor="middle">Autopilot Session</text>
+<text x="425.0" y="226.5" font-size="17" font-weight="400" fill="#1d2433" text-anchor="middle">forward and reverse</text>
+<rect x="580" y="166" width="250" height="82" rx="8" fill="#fdf0df" stroke="#e08a2c" stroke-width="2"/>
+<text x="705.0" y="201.5" font-size="20" font-weight="700" fill="#1d2433" text-anchor="middle">Sequence model</text>
+<text x="705.0" y="226.5" font-size="17" font-weight="400" fill="#1d2433" text-anchor="middle">keeps past frames</text>
+<rect x="20" y="270" width="250" height="82" rx="8" fill="#fdf0df" stroke="#e08a2c" stroke-width="2"/>
+<text x="145.0" y="318.0" font-size="20" font-weight="700" fill="#1d2433" text-anchor="middle">Human takeover</text>
+<rect x="300" y="270" width="250" height="82" rx="8" fill="#fdf0df" stroke="#e08a2c" stroke-width="2"/>
+<text x="425.0" y="305.5" font-size="20" font-weight="700" fill="#1d2433" text-anchor="middle">Obstacle, lane warning</text>
+<text x="425.0" y="330.5" font-size="17" font-weight="400" fill="#1d2433" text-anchor="middle">separate Pilot app</text>
+<rect x="580" y="270" width="250" height="82" rx="8" fill="#fdf0df" stroke="#e08a2c" stroke-width="2"/>
+<text x="705.0" y="305.5" font-size="20" font-weight="700" fill="#1d2433" text-anchor="middle">Steering + throttle</text>
+<text x="705.0" y="330.5" font-size="17" font-weight="400" fill="#1d2433" text-anchor="middle">USB serial</text>
+<rect x="960" y="266" width="180" height="90" rx="8" fill="#032b91" stroke="#032b91" stroke-width="2"/>
+<text x="1050.0" y="318.7" font-size="22" font-weight="700" fill="#fff" text-anchor="middle">Firmware</text>
+<polyline points="830,311 958,311" fill="none" stroke="#1488db" stroke-width="3" marker-end="url(#a1488db)"/>
+<rect x="20" y="412" width="34" height="24" rx="4" fill="#f3f4f6" stroke="#8a94a6" stroke-width="2"/>
+<text x="66" y="431" font-size="20" font-weight="400" fill="#1d2433" text-anchor="start">from OpenBot</text>
+<rect x="240" y="412" width="34" height="24" rx="4" fill="#fdf0df" stroke="#e08a2c" stroke-width="2"/>
+<text x="286" y="431" font-size="20" font-weight="400" fill="#1d2433" text-anchor="start">added or changed in this thesis</text></svg>
