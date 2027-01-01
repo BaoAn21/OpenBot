@@ -105,11 +105,10 @@ TODO: hinh anh chiec xe, 1 vai anh app
 <div class="cols top">
 <div>
 
+- Fully opensource project
 - Uses a smartphone as the brain of a small robot car
-- 3D-printed body, about $50 without the phone
-- Left and right wheels are driven separately
-- Android app, firmware and training pipeline
-- This thesis is built on OpenBot
+- DIY 3D-printed body, about $50 without the phone
+- Mobile apps, firmware and training pipeline
 
 </div>
 <div>
@@ -137,7 +136,6 @@ TODO: hinh anh chiec xe, 1 vai anh app
 
 - Open-source platform for self-driving RC cars
 - Raspberry Pi or Jetson Nano with a camera
-- Steering servo and ESC, like our car
 - About $250 for a complete car
 - Many models, including sequence models (RNN, 3D CNN)
 
@@ -189,13 +187,16 @@ TODO: hinh anh chiec xe, 1 vai anh app
 
 ---
 
-# Three layers
+# System overview
 
 <div class="layers">
 <div class="layer">
 <h2>Brain</h2>
-<div class="ours">Android phone</div>
-<div class="other">or iPhone<br>or Android based dev board</div>
+<div class="ours"><div><img src="assets/img/xiaomi14T.jpg"></div>Android phone</div>
+<div class="other">
+<div class="alt"><span class="pic"><img src="assets/img/alt_iphone.jpg"></span><span>or iPhone</span></div>
+<div class="alt"><span class="pic"><img src="assets/img/alt_orange_pi.jpg"></span><span>or Android based dev board</span></div>
+</div>
 </div>
 <div class="link">
 <div class="name">USB serial</div>
@@ -204,8 +205,12 @@ TODO: hinh anh chiec xe, 1 vai anh app
 </div>
 <div class="layer">
 <h2>Firmware</h2>
-<div class="ours">ESP32-S3</div>
-<div class="other">or Arduino<br>or basic ESP32<br>or custom board</div>
+<div class="ours"><div><img src="assets/img/lilygo.jpg"></div>ESP32-S3</div>
+<div class="other">
+<div class="alt"><span class="pic"><img src="assets/img/alt_arduino_nano.jpg"></span><span>or Arduino</span></div>
+<div class="alt"><span class="pic"><img src="assets/img/alt_esp32.jpg"></span><span>or basic ESP32</span></div>
+<div class="alt"><span class="pic"><img src="assets/img/alt_custom_board.png"></span><span>or custom board</span></div>
+</div>
 </div>
 <div class="link">
 <div class="name">Control signal (PWM)</div>
@@ -214,10 +219,16 @@ TODO: hinh anh chiec xe, 1 vai anh app
 </div>
 <div class="layer">
 <h2>Control</h2>
-<div class="ours">ESC,<br>steering servo</div>
-<div class="other">or H-bridge<br>or OpenBot DIY body<br>or robot arm</div>
+<div class="ours"><div><img src="assets/img/esc.jpg"><img src="assets/img/servo.jpg"></div>ESC, steering servo</div>
+<div class="other">
+<div class="alt"><span class="pic"><img src="assets/img/alt_h_bridge.jpg"></span><span>or H-bridge</span></div>
+<div class="alt"><span class="pic"><img src="assets/img/alt_openbot_body.jpg"></span><span>or OpenBot DIY body</span></div>
+<div class="alt"><span class="pic"><span class="noimg">TODO</span></span><span>or robot arm</span></div>
 </div>
 </div>
+</div>
+
+<p class="source">Photos: OpenBot repository; ESP32: Edwiyanto, iPhone: "IPHONE 15", Orange Pi: Profpcde (Wikimedia Commons, CC BY-SA 4.0 / CC0), cropped</p>
 
 <!--
 [1:30] Ý chính: mỗi lớp chỉ nói chuyện với lớp kế bên qua một giao tiếp đơn giản, nên thay một lớp thì không phải làm lại cả hệ thống.
@@ -281,29 +292,20 @@ TODO: hinh anh chiec xe, 1 vai anh app
 
 ---
 
-# Firmware design
+# Software design
 
-![w:1100](assets/img/firmware_design.svg)
-
-<!--
-[1:00] Vòng lặp: đọc lệnh, kiểm tra heartbeat, xuất xung.
-- Điện thoại gửi heartbeat mỗi 250 ms. Mất tín hiệu 750 ms thì xe dừng.
-- Lệnh dạng chữ: c<steering>,<throttle>, giá trị từ -255 đến 255. Xung điều khiển 50 Hz.
-- Đổi bo khác thì chỉ viết lại phần này, giữ nguyên lệnh.
--->
-
----
-
-# Android app design
-
-![w:1100](assets/img/android_design.svg)
+![w:1100](assets/img/software_design.svg)
 
 <!--
-[1:30] Màu xám là phần có sẵn của OpenBot, màu cam là phần em thêm hoặc sửa.
-- OpenBot gửi lệnh bánh trái/phải; em đổi sang steering và throttle trong cả app.
+[2:00] Hai phần, giống cách chia của bài báo OpenBot: app Android và chương trình trên vi điều khiển, nối bằng USB serial. Màu xám là phần có sẵn của OpenBot, màu cam là phần em thêm hoặc sửa.
+- App: OpenBot gửi lệnh bánh trái/phải; em đổi sang steering và throttle trong cả app.
 - Autopilot Session: hai mô hình, tiến và lùi. Người lái có thể giành quyền điều khiển bằng tay cầm.
 - Mô hình chuỗi: app giữ lại các khung hình trước, cách nhau đều.
 - Cảnh báo vật cản và làn đường nằm ở app riêng (OpenBot Pilot), nói ở chương 5.
+- Chương trình ESP32-S3: em viết mới. Nhận lệnh, xuất xung cho servo và ESC, hiện xi nhan trên màn hình.
+- An toàn: mất tín hiệu từ điện thoại 750 ms thì xe tự dừng.
+- Đừng nói heartbeat là ý tưởng của em: firmware gốc của OpenBot đã có cơ chế này, em viết lại cho bo mới.
+- Nếu hỏi sâu về firmware: có slide dự phòng.
 -->
 
 ---
@@ -320,11 +322,11 @@ TODO: hinh anh chiec xe, 1 vai anh app
 - A person drives the car, and the phone records the camera, steering and throttle
 - The model learns to copy the person: image in, steering and throttle out
 - No map, no hand-written driving rules
-- Trained on about 31 minutes of driving, recorded with the OpenBot app
+- 1 model for foward, 1 model for reverse
 
 <!--
 [1:00] Không nói sâu về thu thập dữ liệu, vì cách làm theo OpenBot. Chi tiết ở slide dự phòng.
-- Có thêm dữ liệu nhiễu, sửa lệch (recovery) và giành lái (takeover), để xe biết quay lại khi đi lệch.
+- Dữ liệu, noise và recovery nói ở chương 4, sau slide đường chạy.
 -->
 
 ---
@@ -358,7 +360,7 @@ TODO: hinh anh chiec xe, 1 vai anh app
 
 # Loss function
 
-- Most frames are straight, so a model can ignore turns and still get a low error
+- Many frames are straight, so a model can ignore turns and still get a low error
 - OpenBot's idea: errors in turns count more
 
 $$
@@ -474,6 +476,74 @@ PilotNet
 
 ---
 
+# Noise and recovery
+
+- A careful driver stays in the centre, so the model never sees how to come back
+- Noise: randomly steer a car by small amount, driver's steering is recorded
+- Recovery: place a car in other direction, then record recover data
+
+![w:1100](assets/img/noise_recovery.svg)
+
+<p class="source">Noise function: OpenBot (Müller and Koltun, 2021). Idea of adding noise while recording: DART (Laskey et al., 2017)</p>
+
+<!--
+[2:00] Nói trước tiên: noise ở đây KHÔNG phải nhiễu thêm vào ảnh hay nhãn. Noise làm lệch xe khi đang thu dữ liệu.
+- Vấn đề: người lái giỏi luôn đi giữa đường, nên mô hình không có ví dụ nào về cách quay lại khi lệch. Khi tự lái, lỗi nhỏ cộng dồn và xe đi vào chỗ chưa từng thấy.
+- Noise: app tự cộng thêm một độ lệch vào steering gửi xuống xe. Mỗi lần kéo dài 1-2 giây, hướng trái hoặc phải ngẫu nhiên, tăng dần rồi giảm về 0, nghỉ 1 giây rồi lặp lại. Tối đa là một nửa steering.
+- Người lái thấy xe lệch thì bẻ lại. App chỉ ghi steering của người lái, tức là động tác sửa.
+- Trong hình: noise đẩy xe sang phải (màu cam), người lái bẻ trái để về giữa (màu xanh). Chỉ phần của người lái được ghi lại.
+- Nếu hỏi người lái phải bẻ lại bao nhiêu: bẻ ngược đúng bằng noise thì xe chỉ hết bị đẩy, vẫn nằm lệch; phải bẻ nhiều hơn một chút, hoặc giữ đến khi noise hết, thì xe mới về giữa.
+- Vì sao không ghi noise: nếu ghi steering gửi xuống xe thì mô hình sẽ học cả phần đẩy lệch.
+- Recovery: noise chỉ tạo lệch nhỏ. Để có lệch lớn, em đặt xe sát tường hoặc lệch góc rồi lái về giữa.
+- Nếu hỏi ngay lúc xe vừa bị đẩy, người chưa kịp phản ứng thì sao: có một số ít khung hình như vậy, steering ghi lại vẫn là của người lái, không phải noise.
+-->
+
+---
+
+# Takeover data
+
+- After recording about 1/3 of the data, we trained a first model
+- The model drives the car, and a person takes over when it drives wrong
+- Only the frames driven by the person are added to the training set
+- 2,297 frames, about 5% of the training set
+
+![w:1100](assets/img/takeover.svg)
+
+<p class="source">Similar idea: DAgger (Ross et al., 2011)</p>
+
+<!--
+[1:00] Noise và recovery là lỗi do mình tạo ra. Takeover là lỗi thật của mô hình.
+- Thu khoảng 1/3 dữ liệu, huấn luyện mô hình đầu tiên, rồi cho xe tự lái bằng Autopilot Session.
+- Khi xe lái sai, em gạt cần lái trên tay cầm để giành quyền và đưa xe về. Thả cần ra thì mô hình lái tiếp.
+- Chỉ lấy các khung hình do người lái. Phần mô hình tự lái không dùng, vì có cả những lúc nó lái sai.
+- Dữ liệu takeover chỉ đưa vào tập huấn luyện, không đưa vào tập kiểm tra.
+- Số liệu: 2,297 trên 46,268 khung hình huấn luyện.
+- Hai con số 1/3 khác nhau: 1/3 ở đây là lúc huấn luyện mô hình đầu tiên; 1/3 ở slide sau là phần dữ liệu có bật noise.
+- Khác DAgger: DAgger lặp lại nhiều vòng và người chỉ gán nhãn; ở đây người lái trực tiếp.
+-->
+
+---
+
+# Dataset
+
+- 650 recordings, 56,492 frames, about 31 minutes (forward 19.9, backward 11.5)
+- About 1/3 of the dataset is recorded with noise on
+- 80% of the recordings for training, 20% for testing
+- Many frames are straight: 43% of the forward frames have a steering of exactly 0
+
+![w:960](assets/img/dataset_steering_hist.png)
+
+<!--
+[1:00] Biểu đồ: trục ngang là steering (-1 trái, 1 phải), trục dọc là số khung hình.
+- Cột cao ở giữa là đi thẳng; hai cột ở hai đầu là bẻ hết lái.
+- Khoảng trống quanh 0 là vùng chết của cần gạt tay cầm: dưới 0.12 thì app gửi 0.
+- Dữ liệu lệch về đi thẳng, đó là lý do dùng loss tăng trọng số khi rẽ (đã nói ở chương 3).
+- So sánh: bài báo OpenBot dùng khoảng 45,000 khung hình, 30 phút.
+- Chia theo bản ghi, không chia theo khung hình, vì hai khung hình liền nhau gần như giống nhau.
+-->
+
+---
+
 # Metrics and test protocol
 
 - Distance (%): how much of the segment is driven
@@ -541,12 +611,11 @@ PilotNet
 <div class="cols top">
 <div>
 
-- The driving models only copy a person, nothing stops the car for an obstacle
 - Two extra functions, using only the phone's camera:
   - Obstacle detection: warns or stops the car
   - Lane departure warning: warns left or right
 - The car and the firmware stay the same
-
+- Idea from OpenBot paper
 </div>
 <div>
 
@@ -725,12 +794,25 @@ PilotNet
 
 ---
 
-# System overview
+# System architecture
 
 ![h:495](assets/img/system-architecture.svg)
 
 <!--
 [1:30] Đi theo một vòng: camera, mô hình trên điện thoại, lệnh steering/throttle, vi điều khiển, servo và ESC.
+-->
+
+---
+
+# Firmware design
+
+![w:1100](assets/img/firmware_design.svg)
+
+<!--
+Vòng lặp: đọc lệnh, kiểm tra heartbeat, xuất xung.
+- Điện thoại gửi heartbeat mỗi 250 ms. Mất tín hiệu 750 ms thì xe dừng.
+- Lệnh dạng chữ: c<steering>,<throttle>, giá trị từ -255 đến 255. Xung điều khiển 50 Hz.
+- Đổi bo khác thì chỉ viết lại phần này, giữ nguyên lệnh.
 -->
 
 ---

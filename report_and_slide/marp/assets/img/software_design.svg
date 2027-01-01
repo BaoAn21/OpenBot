@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1150 450" width="1150" height="450" font-family="Inter, Arial, sans-serif"><rect x="2" y="2" width="738" height="376" rx="10" fill="none" stroke="#a9b6cc" stroke-width="2" stroke-dasharray="8 7"/>
+<text x="371.0" y="40" font-size="24" font-weight="700" fill="#032b91" text-anchor="middle">Android app</text>
+<rect x="17" y="62" width="228" height="90" rx="8" fill="#f3f4f6" stroke="#8a94a6" stroke-width="2"/>
+<text x="131.0" y="113.0" font-size="18" font-weight="700" fill="#1d2433" text-anchor="middle">Camera</text>
+<rect x="257" y="62" width="228" height="90" rx="8" fill="#f3f4f6" stroke="#8a94a6" stroke-width="2"/>
+<text x="371.0" y="113.0" font-size="18" font-weight="700" fill="#1d2433" text-anchor="middle">Data logger</text>
+<rect x="497" y="62" width="228" height="90" rx="8" fill="#f3f4f6" stroke="#8a94a6" stroke-width="2"/>
+<text x="611.0" y="103.0" font-size="18" font-weight="700" fill="#1d2433" text-anchor="middle">Run neural network</text>
+<text x="611.0" y="126.0" font-size="16" font-weight="400" fill="#1d2433" text-anchor="middle">TensorFlow Lite</text>
+<rect x="17" y="166" width="228" height="90" rx="8" fill="#f3f4f6" stroke="#8a94a6" stroke-width="2"/>
+<text x="131.0" y="207.0" font-size="18" font-weight="700" fill="#1d2433" text-anchor="middle">Gamepad</text>
+<text x="131.0" y="230.0" font-size="16" font-weight="400" fill="#1d2433" text-anchor="middle">Bluetooth</text>
+<rect x="257" y="166" width="228" height="90" rx="8" fill="#fdf0df" stroke="#e08a2c" stroke-width="2"/>
+<text x="371.0" y="207.0" font-size="18" font-weight="700" fill="#1d2433" text-anchor="middle">Autopilot Session</text>
+<text x="371.0" y="230.0" font-size="16" font-weight="400" fill="#1d2433" text-anchor="middle">forward and reverse</text>
+<rect x="497" y="166" width="228" height="90" rx="8" fill="#fdf0df" stroke="#e08a2c" stroke-width="2"/>
+<text x="611.0" y="207.0" font-size="18" font-weight="700" fill="#1d2433" text-anchor="middle">Sequence model</text>
+<text x="611.0" y="230.0" font-size="16" font-weight="400" fill="#1d2433" text-anchor="middle">keeps past frames</text>
+<rect x="17" y="270" width="228" height="90" rx="8" fill="#fdf0df" stroke="#e08a2c" stroke-width="2"/>
+<text x="131.0" y="321.0" font-size="18" font-weight="700" fill="#1d2433" text-anchor="middle">Human takeover</text>
+<rect x="257" y="270" width="228" height="90" rx="8" fill="#fdf0df" stroke="#e08a2c" stroke-width="2"/>
+<text x="371.0" y="311.0" font-size="18" font-weight="700" fill="#1d2433" text-anchor="middle">Obstacle, lane warning</text>
+<text x="371.0" y="334.0" font-size="16" font-weight="400" fill="#1d2433" text-anchor="middle">separate Pilot app</text>
+<rect x="497" y="270" width="228" height="90" rx="8" fill="#fdf0df" stroke="#e08a2c" stroke-width="2"/>
+<text x="611.0" y="311.0" font-size="18" font-weight="700" fill="#1d2433" text-anchor="middle">Steering + throttle</text>
+<text x="611.0" y="334.0" font-size="16" font-weight="400" fill="#1d2433" text-anchor="middle">replaces left / right</text>
+<rect x="900" y="2" width="248" height="376" rx="10" fill="none" stroke="#a9b6cc" stroke-width="2" stroke-dasharray="8 7"/>
+<text x="1024.0" y="40" font-size="24" font-weight="700" fill="#032b91" text-anchor="middle">ESP32-S3 program</text>
+<rect x="915" y="62" width="218" height="67" rx="8" fill="#fdf0df" stroke="#e08a2c" stroke-width="2"/>
+<text x="1024.0" y="91.5" font-size="18" font-weight="700" fill="#1d2433" text-anchor="middle">Read commands</text>
+<text x="1024.0" y="114.5" font-size="16" font-weight="400" fill="#1d2433" text-anchor="middle">steering, throttle</text>
+<rect x="915" y="139" width="218" height="67" rx="8" fill="#fdf0df" stroke="#e08a2c" stroke-width="2"/>
+<text x="1024.0" y="168.5" font-size="18" font-weight="700" fill="#1d2433" text-anchor="middle">Send PWM</text>
+<text x="1024.0" y="191.5" font-size="16" font-weight="400" fill="#1d2433" text-anchor="middle">steering servo, ESC</text>
+<rect x="915" y="216" width="218" height="67" rx="8" fill="#fdf0df" stroke="#e08a2c" stroke-width="2"/>
+<text x="1024.0" y="245.5" font-size="18" font-weight="700" fill="#1d2433" text-anchor="middle">Show turn signals</text>
+<text x="1024.0" y="268.5" font-size="16" font-weight="400" fill="#1d2433" text-anchor="middle">on the display</text>
+<rect x="915" y="293" width="218" height="67" rx="8" fill="#fdf0df" stroke="#e08a2c" stroke-width="2"/>
+<text x="1024.0" y="322.5" font-size="18" font-weight="700" fill="#1d2433" text-anchor="middle">Safety stop</text>
+<text x="1024.0" y="345.5" font-size="16" font-weight="400" fill="#1d2433" text-anchor="middle">if the phone disconnects</text>
+<text x="820" y="174" font-size="20" font-weight="700" fill="#032b91" text-anchor="middle">USB serial</text>
+<path d="M746,190 H882" stroke="#1488db" stroke-width="4"/><path d="M880,181 L896,190 L880,199 z" fill="#1488db"/>
+<rect x="20" y="412" width="34" height="24" rx="4" fill="#f3f4f6" stroke="#8a94a6" stroke-width="2"/>
+<text x="66" y="431" font-size="20" font-weight="400" fill="#1d2433" text-anchor="start">from OpenBot</text>
+<rect x="240" y="412" width="34" height="24" rx="4" fill="#fdf0df" stroke="#e08a2c" stroke-width="2"/>
+<text x="286" y="431" font-size="20" font-weight="400" fill="#1d2433" text-anchor="start">added or changed in this thesis</text></svg>
