@@ -90,6 +90,15 @@ pre code { padding: 0; background: none; font-size: 1em; color: var(--ink); }
 .cols > *, .cols3 > * { min-width: 0; }
 .top { align-items: start; }
 
+/* Model categories: the whole cell takes the colour of its category. */
+td:has(.small-model) { background: #dff3e4; }
+td:has(.large-model) { background: #fde3c8; }
+td:has(.single) { background: #dbeafb; }
+td:has(.sequence) { background: #e9defa; }
+
+/* Turn signal steps: fixed columns, so the table does not move between steps. */
+.signal table { width: 380px; table-layout: fixed; }
+
 /* Short label under a picture. */
 .label { margin: 10px 0 0; text-align: center; font-size: 22px; font-weight: 600; }
 
@@ -109,9 +118,10 @@ video { display: block; margin: 0 auto; max-width: 100%; border-radius: 8px; bac
 .layer .other { margin-top: 16px; }
 .layer .ours > div { display: flex; justify-content: center; }
 .layer .ours img { height: 112px; margin: 0; mix-blend-mode: multiply; }
-.layer .alt { display: flex; align-items: center; gap: 10px; height: 62px; margin-bottom: 6px; text-align: left; line-height: 1.2; }
-.layer .pic { flex: 0 0 76px; height: 60px; display: flex; align-items: center; justify-content: center; }
-.layer .pic img { max-width: 76px; max-height: 60px; margin: 0; }
+.layer .alt { display: flex; align-items: center; gap: 10px; height: 64px; margin-bottom: 8px; text-align: left; line-height: 1.2; font-size: 20px; white-space: nowrap; }
+.layer .pic { flex: 0 0 72px; box-sizing: border-box; height: 64px; display: flex; align-items: center; justify-content: center; border: 1px solid #dfe6f1; border-radius: 6px; background: white; }
+.layer .pic.none { border: 0; }
+.layer .pic img { max-width: 64px; max-height: 56px; margin: 0; }
 .layer .noimg { width: 70px; height: 50px; display: flex; align-items: center; justify-content: center; border: 2px dashed #e08a2c; border-radius: 6px; color: #b4630c; font-size: 16px; font-weight: 600; }
 .link { position: relative; background: linear-gradient(#a9b6cc 60%, transparent 0) center / 2px 16px repeat-y; }
 .link > div { position: absolute; left: 0; right: 0; background: white; }

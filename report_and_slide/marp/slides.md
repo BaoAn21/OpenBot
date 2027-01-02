@@ -55,12 +55,14 @@ Mở đầu: xe tự lái thường cần máy tính riêng, camera, cảm biế
 - Có sẵn mọi thứ trong một máy, không phải mua thêm máy tính hay camera cho xe.
 - Luôn được làm mới: phần cứng robot tự chế nhanh lỗi thời, còn điện thoại năm nào cũng có đời mới, camera tốt hơn, chip nhanh hơn. Trung bình thế giới khoảng 4 năm đổi máy một lần (Counterpoint). Máy cũ bán rẻ, có thể dùng làm robot.
 - Nếu hỏi về Việt Nam: FPT Shop ghi nhận khoảng 3-4 năm, nhưng chỉ là nhóm khách mua iPhone 18 sớm (VTC News). Em chưa tìm thấy khảo sát toàn quốc.
-- Đủ nhanh: mô hình lái CIL-Mobile-Fast 4.8 ms trên CPU, mạng phân đoạn 14.1 ms trên GPU (Xiaomi 14T).
+- Đủ nhanh: mô hình lái CIL-Mobile-Fast 5.0 ms trên CPU, mạng phân đoạn 14.1 ms trên GPU (Xiaomi 14T).
 - Chi phí: thân xe OpenBot dưới $50, xe của em khoảng $114, chưa tính điện thoại.
 - Xe thật: đặt điện thoại sau kính lái, nhìn ra đường, để cảnh báo tài xế. Em mới thử ý tưởng này trên xe RC, ở phần mở rộng.
 -->
 
 ---
+
+<style scoped>li { margin-bottom: 4px; } .label { font-size: 20px; margin-top: 8px; }</style>
 
 # Contributions
 
@@ -69,7 +71,22 @@ Mở đầu: xe tự lái thường cần máy tính riêng, camera, cảm biế
 - Three trained driving models: two single-frame models and one sequence model
 - Experiments comparing single-frame with sequence models, and large with small models
 - Extension: obstacle and lane warnings using only the phone's camera
-TODO: hinh anh chiec xe, 1 vai anh app
+
+<div class="cols3" style="margin-top: 14px">
+<div>
+<img src="assets/img/car_front.jpg" style="width:100%;height:206px;object-fit:cover;border-radius:6px">
+<p class="label">The car</p>
+</div>
+<div>
+<img src="assets/img/autopilot_with_inference_crop.jpg" style="width:100%;height:206px;object-fit:cover;border-radius:6px">
+<p class="label">Autopilot Session screen</p>
+</div>
+<div>
+<img src="assets/img/night_segment_obstacle_app_crop.jpg" style="width:100%;height:206px;object-fit:cover;border-radius:6px">
+<p class="label">Obstacle and lane warnings</p>
+</div>
+</div>
+
 <!--
 - Xe: lái bằng servo và ESC như xe thật, khoảng $114 (2.970.000 VND), chưa tính điện thoại.
 - Phần mềm: OpenBot gốc điều khiển hai bánh trái/phải. Em đổi app, giao thức và viết firmware mới cho ESP32-S3 để lái bằng steering và throttle, có xi nhan và chạy lùi. Web app chạy từ bản ghi đến mô hình trên điện thoại.
@@ -165,7 +182,7 @@ TODO: hinh anh chiec xe, 1 vai anh app
 | Computer | Smartphone | Raspberry Pi, Jetson | Smartphone |
 | Vehicle | Separate left/right wheels | RC car, steering servo | RC car, steering servo |
 | Cost | $50, without phone | $250 | $114, without phone |
-| Model input | Single frame + turn command | Single frame or sequence | Single frame or sequence, + turn command |
+| Model input | Single frame + turn command | Single frame or sequence | Single frame or **sequence, + turn command** |
 | Learned reversing | Not reported | Not reported | **Yes** |
 | Obstacle detection | Not reported | With extra LiDAR | **Yes, phone camera** |
 | Lane warning | Not reported | Not reported | **Yes, phone camera** |
@@ -195,7 +212,7 @@ TODO: hinh anh chiec xe, 1 vai anh app
 <div class="ours"><div><img src="assets/img/xiaomi14T.jpg"></div>Android phone</div>
 <div class="other">
 <div class="alt"><span class="pic"><img src="assets/img/alt_iphone.jpg"></span><span>or iPhone</span></div>
-<div class="alt"><span class="pic"><img src="assets/img/alt_orange_pi.jpg"></span><span>or Android based dev board</span></div>
+<div class="alt"><span class="pic"><img src="assets/img/alt_orange_pi.jpg"></span><span>or Android board</span></div>
 </div>
 </div>
 <div class="link">
@@ -209,21 +226,21 @@ TODO: hinh anh chiec xe, 1 vai anh app
 <div class="other">
 <div class="alt"><span class="pic"><img src="assets/img/alt_arduino_nano.jpg"></span><span>or Arduino</span></div>
 <div class="alt"><span class="pic"><img src="assets/img/alt_esp32.jpg"></span><span>or basic ESP32</span></div>
-<div class="alt"><span class="pic"><img src="assets/img/alt_custom_board.png"></span><span>or custom board</span></div>
+<div class="alt"><span class="pic none"></span><span>or custom board</span></div>
 </div>
 </div>
 <div class="link">
-<div class="name">Control signal (PWM)</div>
+<div class="name">PWM signal</div>
 <div class="arrow"></div>
-<div class="other">or CAN, WiFi</div>
+<div class="other">or CAN<br>or WiFi</div>
 </div>
 <div class="layer">
 <h2>Control</h2>
 <div class="ours"><div><img src="assets/img/esc.jpg"><img src="assets/img/servo.jpg"></div>ESC, steering servo</div>
 <div class="other">
 <div class="alt"><span class="pic"><img src="assets/img/alt_h_bridge.jpg"></span><span>or H-bridge</span></div>
-<div class="alt"><span class="pic"><img src="assets/img/alt_openbot_body.jpg"></span><span>or OpenBot DIY body</span></div>
-<div class="alt"><span class="pic"><span class="noimg">TODO</span></span><span>or robot arm</span></div>
+<div class="alt"><span class="pic"><img src="assets/img/alt_openbot_body.jpg"></span><span>or OpenBot body</span></div>
+<div class="alt"><span class="pic none"></span><span>or robot arm</span></div>
 </div>
 </div>
 </div>
@@ -322,7 +339,7 @@ TODO: hinh anh chiec xe, 1 vai anh app
 - A person drives the car, and the phone records the camera, steering and throttle
 - The model learns to copy the person: image in, steering and throttle out
 - No map, no hand-written driving rules
-- 1 model for foward, 1 model for reverse
+- 1 model for forward, 1 model for reverse
 
 <!--
 [1:00] Không nói sâu về thu thập dữ liệu, vì cách làm theo OpenBot. Chi tiết ở slide dự phòng.
@@ -334,7 +351,56 @@ TODO: hinh anh chiec xe, 1 vai anh app
 # Turn signal as a command
 
 <div class="cols top">
+<div class="signal">
+
+- At a junction, the same image can mean go straight or turn
+
+</div>
 <div>
+
+![w:556](assets/img/indicator_explain_1.png)
+
+</div>
+</div>
+
+<!--
+[1:30] Slide này có 6 bước, bấm next để hiện dần.
+- Tới ngã rẽ, chỉ nhìn ảnh thì không biết nên đi thẳng hay rẽ: cùng một ảnh, người lái có thể chọn hướng khác nhau.
+-->
+
+---
+
+<!-- _paginate: hold -->
+
+# Turn signal as a command
+
+<div class="cols top">
+<div class="signal">
+
+- At a junction, the same image can mean go straight or turn
+- The turn signal tells the model which way to go, provided by driver
+
+</div>
+<div>
+
+![w:556](assets/img/indicator_explain_1.png)
+
+</div>
+</div>
+
+<!--
+- Ý tưởng conditional imitation learning (Codevilla et al., 2018), OpenBot cũng dùng.
+- Người lái bật xi nhan khi thu dữ liệu, nên mô hình học được xi nhan đi với hướng rẽ nào.
+-->
+
+---
+
+<!-- _paginate: hold -->
+
+# Turn signal as a command
+
+<div class="cols top">
+<div class="signal">
 
 - At a junction, the same image can mean go straight or turn
 - The turn signal tells the model which way to go
@@ -342,18 +408,110 @@ TODO: hinh anh chiec xe, 1 vai anh app
 | Signal | Command |
 |---|:-:|
 | Left | -1 |
-| Off (straight) | 0 |
-| Right | 1 |
-| Reverse | 2 |
 
 </div>
-<div class="todo">TODO: animation</div>
+<div>
+
+![w:556](assets/img/indicator_explain_left.png)
+
+</div>
 </div>
 
 <!--
-[1:30] Ý tưởng conditional imitation learning (Codevilla et al., 2018), OpenBot cũng dùng.
-- Người lái bật xi nhan khi thu dữ liệu, nên mô hình học được xi nhan đi với hướng rẽ nào.
-- Lệnh reverse (2) là phần em thêm, dùng cho mô hình chạy lùi.
+- Xi nhan trái: lệnh -1, xe rẽ trái.
+-->
+
+---
+
+<!-- _paginate: hold -->
+
+# Turn signal as a command
+
+<div class="cols top">
+<div class="signal">
+
+- At a junction, the same image can mean go straight or turn
+- The turn signal tells the model which way to go
+
+| Signal | Command |
+|---|:-:|
+| Left | -1 |
+| Right | 1 |
+
+</div>
+<div>
+
+![w:556](assets/img/indicator_explain_right_aligned.png)
+
+</div>
+</div>
+
+<!--
+- Xi nhan phải: lệnh 1, xe rẽ phải.
+-->
+
+---
+
+<!-- _paginate: hold -->
+
+# Turn signal as a command
+
+<div class="cols top">
+<div class="signal">
+
+- At a junction, the same image can mean go straight or turn
+- The turn signal tells the model which way to go
+
+| Signal | Command |
+|---|:-:|
+| Left | -1 |
+| Right | 1 |
+| Off (straight) | 0 |
+
+</div>
+<div>
+
+![w:556](assets/img/indicator_explain_straight_aligned.png)
+
+</div>
+</div>
+
+<!--
+- Không bật xi nhan: lệnh 0, xe đi thẳng.
+- Nếu hỏi về lùi: nút reverse chỉ dùng để chuyển sang mô hình chạy lùi, không phải để chọn hướng ở ngã rẽ. Trong code, lệnh này là 2.
+-->
+
+---
+
+<!-- _paginate: hold -->
+
+# Turn signal as a command
+
+<div class="cols top">
+<div class="signal">
+
+- At a junction, the same image can mean go straight or turn
+- The turn signal tells the model which way to go
+
+| Signal | Command |
+|---|:-:|
+| Left | -1 |
+| Right | 1 |
+| Off (straight) | 0 |
+
+- The turn signal is a single number, fed into the model together with the image
+
+</div>
+<div>
+
+![w:556](assets/img/indicator_explain_straight_aligned.png)
+
+</div>
+</div>
+
+<!--
+- Mô hình có hai đầu vào: ảnh và một con số (-1, 0 hoặc 1).
+- Con số đi qua một mạng nhỏ riêng, rồi ghép với đặc trưng của ảnh. Hình kiến trúc ở các slide sau.
 -->
 
 ---
@@ -368,8 +526,6 @@ L = w^2 \, \Delta s^2 + \frac{\Delta s^2 + \Delta t^2}{2}, \qquad w = |s| + 0.05
 $$
 
 - $s$: steering, $t$: throttle, $\Delta$: error
-- First part: steering error, larger weight in sharp turns
-- Second part: normal error on steering and throttle, for every frame
 
 <!--
 [1:30] Ví dụ: cùng sai steering 0.2. Khi đi thẳng, phần đầu là 0.0001; khi rẽ hết lái là 0.0441, lớn hơn khoảng 440 lần.
@@ -380,21 +536,22 @@ $$
 
 ---
 
-# Three models
+# Models
 
 | | CIL-Mobile-Fast | PilotNet | Recurrent model |
 |---|---|---|---|
-| Architecture from | OpenBot | OpenBot (NVIDIA) | DonkeyCar |
-| Input | 1 frame | 1 frame | 3 frames over 200 ms |
-| Parameters | 1.3 million | 9.6 million | 0.5 million |
+| Size (parameters) | <b class="small-model">Small</b> (1.3 million) | <b class="large-model">Large</b> (9.6 million) | <b class="small-model">Small</b> (0.5 million) |
+| Input | <b class="single">Single frame</b> | <b class="single">Single frame</b> | <b class="sequence">Sequence</b> (3 frames) |
+| Architecture from | OpenBot | OpenBot,<br>based on NVIDIA | DonkeyCar |
 | Turn signal input | Yes | Yes | **Added in this thesis** |
 | Turn-weighted loss | OpenBot's idea | OpenBot's idea | **OpenBot's idea, added** |
 
-- Single frame or sequence?
-- Large or small model?
 
 <!--
-[1:30] Hai câu hỏi này được trả lời ở phần kết quả.
+[1:30] Hai cách phân loại, nhìn theo màu: lớn hay nhỏ, một khung hình hay chuỗi khung hình. Hai câu hỏi này được trả lời ở phần kết quả.
+- PilotNet là mô hình lớn: nhiều tham số hơn CIL khoảng 7 lần, hơn mô hình hồi quy khoảng 19 lần. "Lớn" ở đây chỉ là so trong ba mô hình này.
+- PilotNet ở đây là bản của OpenBot, không phải bản gốc: bản gốc của NVIDIA chỉ khoảng 250 nghìn tham số. Chi tiết ở slide sau.
+- Chuỗi: 3 khung hình trong 200 ms.
 - Hai mô hình đầu giữ nguyên kiến trúc của OpenBot, chỉ đổi ý nghĩa đầu ra thành steering và throttle.
 - Mô hình hồi quy: kiến trúc của DonkeyCar; em thêm xi nhan, lấy khung hình cách nhau 100 ms, và đổi loss.
 - Lưu ý: CIL và mô hình hồi quy khác nhau cả kiến trúc, không chỉ số khung hình, nên so sánh là giữa hai mô hình cụ thể.
@@ -415,6 +572,9 @@ PilotNet
 <!--
 [1:00] Hai mô hình cùng cấu trúc: ảnh qua 5 lớp tích chập, xi nhan qua một mạng nhỏ rồi ghép vào.
 - Khác nhau chủ yếu ở kích thước: lớp FC 1164 của PilotNet chiếm 97 % số tham số.
+- So với PilotNet gốc của NVIDIA, OpenBot giữ nguyên 5 lớp tích chập (24, 36, 48, 64, 64) và các lớp FC 100, 50, 10.
+- OpenBot đổi: ảnh vào lớn hơn (96x256 thay vì 66x200), thêm lớp FC 1164, thêm xi nhan, hai đầu ra thay vì một, thêm batch normalisation.
+- Vì sao từ 250 nghìn lên 9.6 triệu: trong bài báo NVIDIA, 1164 là kích thước sau khi trải phẳng (flatten), không phải một lớp FC. OpenBot làm nó thành lớp FC thật, nối 8,000 đặc trưng với 1164 nút.
 -->
 
 ---
@@ -471,12 +631,12 @@ PilotNet
 - S1: đi thẳng lên, qua nhánh A. S2: đi thẳng xuống, qua nhánh B.
 - S3: rẽ phải vào nhánh A. S4: rẽ trái vào nhánh B.
 - S5: lùi ra khỏi nhánh A. S6: lùi ra khỏi nhánh B.
-- PilotNet: báo cáo cũ chỉ thử bốn đoạn chạy tới (S1 đến S4). Kiểm tra lại với lần thử mới.
+- PilotNet: báo cáo cũ chỉ thử bốn đoạn chạy tới (S1 đến S4); lần thử mới có cả hai đoạn lùi.
 -->
 
 ---
 
-# Noise and recovery
+# Data: Noise and recovery
 
 - A careful driver stays in the centre, so the model never sees how to come back
 - Noise: randomly steer a car by small amount, driver's steering is recorded
@@ -500,7 +660,7 @@ PilotNet
 
 ---
 
-# Takeover data
+# Data: Takeover data
 
 - After recording about 1/3 of the data, we trained a first model
 - The model drives the car, and a person takes over when it drives wrong
@@ -524,14 +684,17 @@ PilotNet
 
 ---
 
+<style scoped>li { margin-bottom: 3px; }</style>
+
 # Dataset
 
 - 650 recordings, 56,492 frames, about 31 minutes (forward 19.9, backward 11.5)
 - About 1/3 of the dataset is recorded with noise on
+- 2,297 frames with takeover (all in training)
 - 80% of the recordings for training, 20% for testing
 - Many frames are straight: 43% of the forward frames have a steering of exactly 0
 
-![w:960](assets/img/dataset_steering_hist.png)
+![w:920](assets/img/dataset_steering_hist.png)
 
 <!--
 [1:00] Biểu đồ: trục ngang là steering (-1 trái, 1 phải), trục dọc là số khung hình.
@@ -544,18 +707,212 @@ PilotNet
 
 ---
 
-# Metrics and test protocol
+# Metrics
 
 - Distance (%): how much of the segment is driven
 - Success (%): segment completed or not
-- Collisions: number per segment
+- Collisions: total number in all runs (hits an obstacle or goes outside the tape)
 - Inference speed: time per frame on the phone
-- Same track segments and start positions for every model
-- Tests recorded with a separate camera
-- TODO: trials per model, collision rule
 
 <!--
-[1:30] Các chỉ số theo OpenBot. Chỉ nói có quay camera với những lần chạy đã quay thật. Kiểm tra lại: vị trí xuất phát có giống nhau cho mọi mô hình không.
+[0:45] Các chỉ số theo OpenBot.
+-->
+
+---
+
+<style scoped>table { margin: 0; font-size: 22px; } th, td { padding: 7px 8px; white-space: nowrap; } li { margin-bottom: 6px; }</style>
+
+# Test protocol
+
+<div class="cols" style="grid-template-columns: 430px 690px; gap: 32px; margin-bottom: 22px">
+<div>
+
+| Segment | What the car does |
+|---|---|
+| S1 | Straight up, past branch A |
+| S2 | Straight down, past branch B |
+| S3 | Turns right into branch A |
+| S4 | Turns left into branch B |
+| S5 | Reverses out of branch A |
+| S6 | Reverses out of branch B |
+
+</div>
+<div>
+
+![w:690](assets/img/test_segments.svg)
+
+</div>
+</div>
+
+- Same track segments, start positions, end positions, turn signal positions for every model
+- Tests recorded with a separate camera
+- Each model drives each segment 10 times at night and 10 times in the morning
+
+<!--
+[0:45] Chỉ nói có quay camera với những lần chạy đã quay thật. Kiểm tra lại: vị trí xuất phát có giống nhau cho mọi mô hình không.
+-->
+
+---
+
+# Failure rules
+
+| What happens | Result | Distance |
+|---|---|---|
+| Car goes outside the tape | Fail, 1 collision | Up to that point |
+| Car hits an obstacle | Fail, 1 collision | Up to that point |
+| Car misses a turn | Fail | 50% |
+
+
+<p class="source">Distance for a missed turn and a collision: same rule as OpenBot (Müller and Koltun, 2021)</p>
+
+<!--
+[1:00] Nói rõ thế nào là lỗi trước khi đưa ra kết quả.
+- Đè lên vạch không tính là lỗi: khi lái thu dữ liệu, em cũng có lúc đè lên vạch. Mô hình học theo người lái, nên với dự án này đó là cách lái bình thường.
+- Ra ngoài vạch hoặc đụng vật cản: tính là lỗi, quãng đường tính đến chỗ đó.
+- Bỏ lỡ chỗ rẽ: quãng đường tính 50 %. OpenBot cũng vậy: đoạn dài 10 m, bỏ lỡ ngã rẽ thì tính 5 m.
+- Nếu hỏi có phải đặt luật dễ cho mô hình không: luật này giống nhau cho cả ba mô hình, nên so sánh giữa chúng vẫn công bằng.
+-->
+
+---
+
+# Results: forward, night
+
+| Model | Distance | Success | Collisions | Time per frame |
+|---|:-:|:-:|:-:|:-:|
+| CIL-Mobile-Fast | **100%** | **100%** | **0** | **4.2 ms** |
+| PilotNet | 90% | 80% | 8 | 10.1 ms |
+| Recurrent model | 99.6% | 95% | 2 | 12.7 ms |
+
+- 40 runs per model: 4 segments, 10 runs each
+- PilotNet: 8 fails, all turn left into B instead of going straight, then hit the obstacle
+- Recurrent model: 2 fails, outside the tape at the end of the straight to B
+
+<!--
+[1:00] CIL không lỗi lần nào và cũng nhanh nhất. Chi tiết từng đoạn ở slide dự phòng.
+- PilotNet: chỉ lỗi ở đoạn đi thẳng tới B, tự rẽ trái dù xi nhan tắt. Quãng đường đoạn này là 60 %, ba đoạn còn lại 100 %, trung bình 90 %.
+- Mô hình hồi quy: 2 lỗi trong 40, đều ở đoạn đi thẳng tới B, ra ngoài vạch ở cuối đoạn. Quãng đường đoạn này 98.4 %, ba đoạn còn lại 100 %, trung bình 99.6 %.
+- PilotNet có 8 va chạm: cả 8 lần xe rẽ nhầm vào B rồi đụng vật cản. Quãng đường vẫn tính 50 % vì là rẽ sai.
+- Thời gian: trung vị mỗi khung hình, mô hình tiến, trên điện thoại.
+-->
+
+---
+
+# Results: forward, morning
+
+| Model | Distance | Success | Collisions | Time per frame |
+|---|:-:|:-:|:-:|:-:|
+| CIL-Mobile-Fast | **98.7%** | **92.5%** | **3** | **4.4 ms** |
+| PilotNet | 97.0% | 77.5% | 9 | 10.6 ms |
+| Recurrent model | **98.7%** | **92.5%** | **3** | 12.1 ms |
+
+- The right turn into A is harder in the morning: 3 to 4 fails for every model
+- In all these fails, the car hits the obstacle at the turn
+- PilotNet also fails 4 times on the straight to B and once on the left turn into B
+
+<!--
+[1:00] Số lần thành công lấy từ bảng buổi sáng trong báo cáo. CIL và hồi quy bằng nhau: 37/40. PilotNet 31/40.
+- Khác ban đêm rõ nhất ở đoạn rẽ phải vào A (S3): CIL 7/10, PilotNet 6/10, hồi quy 7/10. Ban đêm cả ba đều 10/10.
+- Nguyên nhân có thể: ánh sáng từ cửa sổ làm đường thử trông khác đi ở chỗ rẽ này. Đây là suy đoán, chưa kiểm chứng.
+- Tất cả lần lỗi ở S3 đều là đụng vật cản ngay chỗ rẽ; phần đi thẳng trước đó vẫn tốt.
+- Quãng đường là ước lượng từ sơ đồ đường thử: đụng ở 2.3 m trên 2.8 m (2.3 m hành lang + 0.5 m nhánh) = 82 %. S3: CIL và hồi quy 94.6 %, PilotNet 92.9 %.
+- PilotNet, 9 lần lỗi: S2 ra ngoài vạch 3 lần và đụng vật cản 1 lần; S3 đụng 4 lần; S4 đụng 1 lần. Ra ngoài vạch cũng tính là va chạm, nên tổng 9.
+- PilotNet, quãng đường: S2 96.8 % (tính lỗi xảy ra ở chỗ rẽ B, 2.3 m trên 2.5 m = 92 %), S3 92.9 %, S4 98.2 %, trung bình 97.0 %.
+- Nếu hỏi vì sao ban đêm PilotNet chỉ 90 %: ban đêm xe rẽ nhầm vào B nên mỗi lần tính 50 %; buổi sáng xe không rẽ nhầm.
+-->
+
+---
+
+# Results: reverse, night
+
+| Model | Distance | Success | Collisions | Time per frame |
+|---|:-:|:-:|:-:|:-:|
+| CIL-Mobile-Fast | **91.1%** | **80%** | **4** | **6.0 ms** |
+| PilotNet | 88.3% | 65% | 7 | 7.5 ms |
+| Recurrent model | **91.1%** | **80%** | **4** | 11.7 ms |
+
+- 20 runs per model: 2 segments, 10 runs each
+- CIL-Mobile-Fast and the recurrent model: in all fails, the car hits the obstacle at the start of the turn
+- PilotNet: only 3/10 out of B; it finishes the turn, then goes outside the tape
+
+<!--
+[0:45] CIL 8 + 8, hồi quy 9 + 7 (theo báo cáo), PilotNet 10 + 3. Không mô hình nào lùi ra khỏi B tốt hơn A.
+- PilotNet: log đêm 29/12 có đúng 20 lần chạy lùi.
+- Thời gian của CIL và hồi quy: trung vị của mô hình lùi, theo báo cáo.
+- CIL và hồi quy: 4 lỗi mỗi mô hình, đều đụng vật cản.
+- PilotNet lùi ra khỏi B: xe rẽ xong và đã thẳng hàng với vạch, nhưng khi chuyển từ rẽ sang đi thẳng thì lệch dần ra ngoài vạch.
+- Quãng đường (ước lượng): đoạn lùi dài 0.9 m = 0.5 m trong nhánh + khoảng 0.4 m đi thẳng sau khi rẽ. CIL và hồi quy đụng lúc bắt đầu rẽ: 0.5 / 0.9 = 56 % cho mỗi lần lỗi.
+- PilotNet đi được xa hơn trong mỗi lần lỗi, khoảng 0.6 m: 0.6 / 0.9 = 67 %. Nhưng lỗi nhiều hơn nên trung bình vẫn thấp hơn: ra khỏi A 100 %, ra khỏi B 76.7 %.
+- Ra ngoài vạch cũng tính là va chạm, nên PilotNet có 7 va chạm.
+-->
+
+---
+
+# Results: reverse, morning
+
+| Model | Distance | Success | Collisions | Time per frame |
+|---|:-:|:-:|:-:|:-:|
+| CIL-Mobile-Fast | **93.3%** | **85%** | **3** | **6.5 ms** |
+| PilotNet | 86.7% | 60% | 8 | 7.3 ms |
+| Recurrent model | **93.3%** | **85%** | **3** | 11.4 ms |
+
+- Same kinds of fails as at night
+- PilotNet: 10/10 out of A, but only 2/10 out of B
+
+<!--
+[0:45] CIL 8 + 9, hồi quy 8 + 9 (theo báo cáo), PilotNet 10 + 2.
+- CIL và hồi quy: 3 lỗi mỗi mô hình, đều đụng vật cản. PilotNet: 8 lỗi, ra ngoài vạch như ban đêm.
+- Quãng đường tính như slide ban đêm. PilotNet: ra khỏi A 100 %, ra khỏi B 73.3 %; 8 va chạm đều là ra ngoài vạch.
+-->
+
+---
+
+# Results: all tests
+
+| Model | Distance | Success | Collisions | Time per frame |
+|---|:-:|:-:|:-:|:-:|
+| CIL-Mobile-Fast | **97.0%** | **91.7%** | **10** | **5.0 ms** |
+| PilotNet | 91.5% | 73.3% | 32 | 9.4 ms |
+| Recurrent model | 96.8% | 90.0% | 12 | 12.1 ms |
+
+- 120 runs per model: forward and reverse, night and morning
+- Single frame or sequence: almost the same driving, but the single frame is 2.4 times faster
+- Large or small model: the largest model, PilotNet, has the most fails
+- Best model for our car: CIL-Mobile-Fast
+
+<!--
+[1:30] Slide quan trọng nhất. Trả lời hai câu hỏi so sánh ở phần đóng góp.
+- Thành công trên 120 lần chạy: CIL 110, hồi quy 108, PilotNet 88. Quãng đường là trung bình của 120 lần chạy.
+- Một khung hình hay chuỗi: CIL và hồi quy chỉ chênh 2 lần trên 120, quá ít để nói mô hình nào lái tốt hơn. Khác biệt rõ là tốc độ: 5.0 so với 12.1 ms (khoảng 2.4 lần).
+- Mô hình lớn hay nhỏ: PilotNet 9.6 triệu tham số, lớn gấp 7 lần CIL, nhưng lỗi nhiều nhất (32).
+- Ba mô hình khác nhau cả kiến trúc, và mỗi mô hình chỉ huấn luyện một lần, nên kết luận chỉ đúng cho ba mô hình này.
+- Nếu hỏi vì sao số va chạm bằng số lần lỗi: lần lỗi nào xe cũng ra ngoài vạch hoặc đụng vật cản. Thành công cho biết lỗi bao nhiêu lần, quãng đường cho biết xe đi được bao xa.
+- Thời gian là trung bình của bốn phần thử, tính theo số lần chạy (40, 40, 20, 20).
+-->
+
+---
+
+# Offline metrics and real driving
+
+| Forward models | Steering within 0.1 | Steering direction | Success on the track |
+|---|:-:|:-:|:-:|
+| CIL-Mobile-Fast | 37.6% | 73.3% | **96.3%** |
+| PilotNet | 34.9% | 71.2% | 78.8% |
+| Recurrent model | **42.9%** | **77.4%** | 93.8% |
+
+- Offline: predictions compared with the driver's steering on 6,000 test frames
+- Best offline: the recurrent model, but on the track it is not better than CIL-Mobile-Fast
+- PilotNet is the worst in both
+- Offline metrics are not enough to choose a model: we must test on the car
+
+<p class="source">Offline metrics: OpenBot (Müller and Koltun, 2021). Same finding: Codevilla et al., 2018</p>
+
+<!--
+[1:00] Số offline lấy từ báo cáo. Thành công là của mô hình tiến, đêm và sáng, 80 lần chạy: CIL 77, PilotNet 63, hồi quy 75.
+- Steering within 0.1: phần trăm khung hình mà steering dự đoán lệch không quá 0.1 so với người lái. Steering direction: dự đoán đúng hướng trái/phải.
+- Hồi quy hơn CIL 5.3 điểm offline, nhưng trên đường thử không hơn (75 so với 77 lần). Chênh 2 lần là nhỏ, nên nói "không tốt hơn", đừng nói "kém hơn".
+- PilotNet kém nhất ở cả hai bên, nên offline không phải vô ích, chỉ là không đủ.
+- Vì sao: offline chỉ đoán từng khung hình đã ghi; trên xe, lỗi nhỏ cộng dồn và làm thay đổi những gì xe thấy tiếp theo.
+- Mô hình lùi: báo cáo chỉ có số offline của CIL và hồi quy, hồi quy cũng tốt hơn (41.6 % so với 40.9 %, hướng 80.2 % so với 75.1 %).
 -->
 
 ---
@@ -566,35 +923,6 @@ PilotNet
 
 <!--
 [1:00] Vừa chiếu vừa nói.
--->
-
----
-
-# Results
-
-| Model | Distance | Success | Collisions | Time per frame |
-|---|:-:|:-:|:-:|:-:|
-| CIL-Mobile-Fast | TODO | TODO | TODO | TODO |
-| PilotNet | TODO | TODO | TODO | TODO |
-| Recurrent model | TODO | TODO | TODO | TODO |
-
-- TODO: single frame or sequence?
-- TODO: large or small model?
-
-<!--
-[2:30] Slide quan trọng nhất. Trả lời hai câu hỏi so sánh ở phần đóng góp.
--->
-
----
-
-# Offline metrics and real driving
-
-- TODO: which model is best offline
-- TODO: which model is best on the track
-- TODO: do they agree?
-
-<!--
-[1:00] Theo báo cáo cũ thì hai bên không khớp. Kiểm tra lại với kết quả mới.
 -->
 
 ---
@@ -741,10 +1069,13 @@ PilotNet
 
 # Demo
 
-<video src="assets/video/object_demo.mp4" poster="assets/video/object_demo.jpg" height="495" controls muted playsinline></video>
+<video src="assets/video/warning_demo.mp4" poster="assets/video/warning_demo.jpg" height="495" controls muted playsinline></video>
 
 <!--
-[0:45] Vừa chiếu vừa nói.
+[0:45] Màn hình điện thoại trên xe, video 31 giây. Vừa chiếu vừa nói.
+- Hình nhỏ góc trái dưới là kết quả phân đoạn: xanh lá là sàn, xanh dương là băng dính, đỏ là thứ khác.
+- "OBSTACLE STOP": phía trước không còn đủ sàn trống, xe phanh. "LANE": băng dính ở ngay trước xe, mũi tên chỉ phía bị lệch.
+- "AUTOPILOT OFF" vì ở đây người lái điều khiển xe, hệ thống chỉ cảnh báo và phanh.
 -->
 
 ---
@@ -758,25 +1089,53 @@ PilotNet
 
 # Limitations and future work
 
+<div class="cols top">
+<div>
+
+## Limitations
+
 - One indoor track, one car, one phone
-- Each model trained only once
-- Future: rear camera for reversing
-- Future: larger tracks and outdoor driving
+- Each model is trained only once
+- The camera faces forward, so the car cannot see behind when it reverses
+
+</div>
+<div>
+
+## Future work
+
+- Larger tracks, other rooms, outdoors
+- Train each model several times, and test without noise, recovery and takeover data
+- Add a rear camera for reversing
+
+</div>
+</div>
 
 <!--
-[1:00]
+[1:00] Mỗi hạn chế bên trái đi với một hướng phát triển bên phải.
+- Một đường thử: chưa biết mô hình có chạy được ở nơi khác không.
+- Huấn luyện một lần: khác biệt nhỏ giữa các mô hình có thể do ngẫu nhiên. Chưa đo riêng tác dụng của noise, recovery, takeover và loss tăng trọng số.
+- Khi lùi, camera nhìn về phía trước, ngược hướng xe đi. Đây là khó khăn chung của cả ba mô hình khi lùi.
+- Cảnh báo vật cản: thử 20 lần với hai vật cản lớn. Chạy nhanh thì xe vẫn chạm nhẹ trước khi dừng, vì ngưỡng dừng chưa phụ thuộc tốc độ.
+- Nếu hỏi thêm: mô hình tự chọn throttle nên các xe chạy tốc độ khác nhau; quãng đường là ước lượng từ sơ đồ đường thử.
 -->
 
 ---
 
 # Summary
 
-- A smartphone can drive a small car with only its camera
-- TODO: main result of the model comparison
-- The same camera can also warn about obstacles and lanes
+- A smartphone can drive a small car with only its camera, trained on about 31 minutes of driving
+- CIL-Mobile-Fast is the best choice: 110 of 120 runs completed, 5.0 ms per frame
+- A sequence of frames did not drive better than a single frame, and was slower
+- A larger model did not drive better than a smaller one
+- Offline metrics are not enough: the model must be tested on the car
+- The same camera can also warn about obstacles and lanes: 30 of 30 tests
 
 <!--
 [1:00] Quay lại các đóng góp ở đầu bài.
+- Xe khoảng $114, chưa tính điện thoại.
+- CIL 110/120, hồi quy 108/120, PilotNet 88/120. CIL và hồi quy lái gần như nhau, CIL nhanh hơn 2.4 lần.
+- "Không tốt hơn" chỉ đúng cho ba mô hình này, trên đường thử này.
+- Cảnh báo: vật cản 20/20, lệch làn 10/10.
 -->
 
 ---
@@ -814,6 +1173,102 @@ Vòng lặp: đọc lệnh, kiểm tra heartbeat, xuất xung.
 - Lệnh dạng chữ: c<steering>,<throttle>, giá trị từ -255 đến 255. Xung điều khiển 50 Hz.
 - Đổi bo khác thì chỉ viết lại phần này, giữ nguyên lệnh.
 -->
+
+---
+
+<!-- _class: small -->
+
+# PilotNet: NVIDIA and OpenBot
+
+| | NVIDIA (original) | OpenBot (used in this thesis) |
+|---|---|---|
+| Image size | 66 x 200 | 96 x 256 |
+| 5 convolutional layers | 24, 36, 48, 64, 64 filters | Same |
+| After the convolutional layers | Flatten (about 1,164 values) | Flatten (8,000 values), then **FC 1164** |
+| Last FC layers | 100, 50, 10 | Same |
+| Turn signal input | No | **Yes** |
+| Output | 1: steering | 2: steering and throttle |
+| Batch normalisation | Not mentioned | Yes |
+| Parameters | About 250 thousand | **9.6 million** |
+
+- The FC 1164 layer has 8,000 x 1,164 = 9.3 million parameters: 97% of the model
+
+<p class="source">Sources: Bojarski et al., End to End Learning for Self-Driving Cars, 2016; OpenBot source code</p>
+
+<!--
+Ý chính: OpenBot giữ phần tích chập của NVIDIA, thêm xi nhan và một lớp FC rất lớn.
+- Trả lời ngắn: "Em dùng bản của OpenBot. Bản này giữ các lớp tích chập của NVIDIA, thêm đầu vào xi nhan và một lớp fully connected lớn."
+- Trải phẳng (flatten): xếp bản đồ đặc trưng thành một danh sách số. Bước này không có tham số nào để học.
+- Lớp FC: mỗi số đầu vào nối với mọi nút, mỗi đường nối là một tham số. 8,000 số nối với 1,164 nút nên thành 9.3 triệu.
+- NVIDIA ghi "1164 neurons" ở bước flatten, rồi nối thẳng vào lớp FC 100. OpenBot hiểu 1164 là một lớp FC thật.
+- Em đếm lại bản gốc không có lớp FC 1164: khoảng 252 nghìn, khớp với 250 nghìn trong bài báo. Tính theo kích thước lớp thì flatten là 64 x 1 x 18 = 1,152, gần với 1,164 ghi trong hình.
+- Vì sao flatten của OpenBot lớn hơn (8,000): ảnh vào lớn hơn nên bản đồ đặc trưng cuối là 64 x 5 x 25, thay vì 64 x 1 x 18.
+- Hai đầu ra: code gốc của OpenBot là bánh trái/phải; em dùng thành steering và throttle.
+- Tốc độ trên điện thoại: PilotNet 9.4 ms, CIL-Mobile-Fast 5.0 ms, mô hình hồi quy 12.1 ms mỗi khung hình (trung bình bốn phần thử).
+-->
+
+---
+
+<!-- _class: small -->
+
+# Results per segment: forward, night
+
+| Successful runs | CIL-Mobile-Fast | PilotNet | Recurrent model |
+|---|:-:|:-:|:-:|
+| Straight to A | 10/10 | 10/10 | 10/10 |
+| Straight to B | **10/10** | **2/10** | **8/10** |
+| Right turn into A | 10/10 | 10/10 | 10/10 |
+| Left turn into B | 10/10 | 10/10 | 10/10 |
+| Total | **40/40 (100%)** | 32/40 (80%) | 38/40 (95%) |
+| Distance, straight to B | **100%** | 60% | 98% |
+
+- PilotNet: 8 times, it turns left into B instead of going straight
+- Recurrent model: 2 times, it goes outside the tape at the end of the straight to B
+
+<!--
+CIL không lỗi lần nào. Khác biệt lớn nhất là đoạn đi thẳng tới B.
+- PilotNet: 8 lần lỗi đều là tự rẽ trái ở ngã rẽ B, dù xi nhan tắt. Tính 50 % quãng đường mỗi lần: (2 x 100 + 8 x 50) / 10 = 60 %.
+- Mô hình hồi quy: 2 lần ra ngoài vạch ở lối ra cuối, sau khi đã đi gần hết đoạn: 2.3 m trên 2.5 m = 92 %. (8 x 100 + 2 x 92) / 10 = 98.4 %.
+- Ra ngoài vạch hoặc đụng vật cản đều tính là 1 va chạm: PilotNet 8, hồi quy 2.
+-->
+
+---
+
+<!-- _class: small -->
+
+# Results per segment: forward, morning
+
+| Successful runs | CIL-Mobile-Fast | PilotNet | Recurrent model |
+|---|:-:|:-:|:-:|
+| Straight to A | 10/10 | 10/10 | 10/10 |
+| Straight to B | 10/10 | 6/10 | 10/10 |
+| Right turn into A | **7/10** | **6/10** | **7/10** |
+| Left turn into B | 10/10 | 9/10 | 10/10 |
+| Total | **37/40 (92.5%)** | 31/40 (77.5%) | **37/40 (92.5%)** |
+| Distance, straight to B | 100% | 97% | 100% |
+| Distance, right turn into A | 95% | 93% | 95% |
+| Distance, left turn into B | 100% | 98% | 100% |
+
+- All fails at the two turns: the car hits the obstacle
+- PilotNet, straight to B: 3 times outside the tape, 1 time hits the obstacle
+
+---
+
+<!-- _class: small -->
+
+# Results per segment: reverse
+
+| Successful runs | CIL-Mobile-Fast | PilotNet | Recurrent model |
+|---|:-:|:-:|:-:|
+| Night: out of A | 8/10 | **10/10** | 9/10 |
+| Night: out of B | **8/10** | 3/10 | 7/10 |
+| Night: total | **16/20 (80%)** | 13/20 (65%) | **16/20 (80%)** |
+| Morning: out of A | 8/10 | **10/10** | 8/10 |
+| Morning: out of B | **9/10** | 2/10 | **9/10** |
+| Morning: total | **17/20 (85%)** | 12/20 (60%) | **17/20 (85%)** |
+
+- CIL-Mobile-Fast and the recurrent model: all fails hit the obstacle
+- PilotNet, out of B: the car finishes the turn, then goes outside the tape
 
 ---
 

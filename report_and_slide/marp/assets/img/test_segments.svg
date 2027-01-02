@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 690 340" width="690" height="340" font-family="Inter, Arial, sans-serif"><!-- Test segments S1-S6, not to scale. Paths as in report/figures/forward_diagram.png and backward_diagram.png --><defs>
+<marker id="f" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1488db"/></marker>
+<marker id="b" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#d9731a"/></marker>
+</defs>
+<g transform="translate(0,0)">
+<text x="115" y="22" font-size="22" font-weight="700" fill="#032b91" text-anchor="middle">Straight</text>
+<path d="M16,38 V336" stroke="#1d2433" stroke-width="5"/>
+<rect x="76" y="104" width="134" height="166" fill="#f3f4f6" stroke="#8a94a6" stroke-width="2"/>
+<path d="M76,40 V64 H156 M76,334 V310 H156" fill="none" stroke="#2f6db5" stroke-width="5"/>
+<text x="190" y="91" font-size="20" font-weight="700" fill="#1d2433" text-anchor="middle">A</text>
+<text x="190" y="297" font-size="20" font-weight="700" fill="#1d2433" text-anchor="middle">B</text>
+<path d="M46,170 V50" fill="none" stroke="#1488db" stroke-width="5" marker-end="url(#f)"/>
+<path d="M46,204 V324" fill="none" stroke="#1488db" stroke-width="5" marker-end="url(#f)"/>
+<text x="88" y="142" font-size="24" font-weight="700" fill="#0f6fb5">S1</text>
+<text x="88" y="247" font-size="24" font-weight="700" fill="#0f6fb5">S2</text>
+</g>
+<g transform="translate(235,0)">
+<text x="115" y="22" font-size="22" font-weight="700" fill="#032b91" text-anchor="middle">Turn</text>
+<path d="M16,38 V336" stroke="#1d2433" stroke-width="5"/>
+<rect x="76" y="104" width="134" height="166" fill="#f3f4f6" stroke="#8a94a6" stroke-width="2"/>
+<path d="M76,40 V64 H156 M76,334 V310 H156" fill="none" stroke="#2f6db5" stroke-width="5"/>
+<text x="190" y="91" font-size="20" font-weight="700" fill="#1d2433" text-anchor="middle">A</text>
+<text x="190" y="297" font-size="20" font-weight="700" fill="#1d2433" text-anchor="middle">B</text>
+<path d="M46,170 V110 Q46,84 74,84 H152" fill="none" stroke="#1488db" stroke-width="5" marker-end="url(#f)"/>
+<path d="M46,204 V264 Q46,290 74,290 H152" fill="none" stroke="#1488db" stroke-width="5" marker-end="url(#f)"/>
+<text x="88" y="142" font-size="24" font-weight="700" fill="#0f6fb5">S3</text>
+<text x="88" y="247" font-size="24" font-weight="700" fill="#0f6fb5">S4</text>
+</g>
+<g transform="translate(470,0)">
+<text x="115" y="22" font-size="22" font-weight="700" fill="#032b91" text-anchor="middle">Reverse</text>
+<path d="M16,38 V336" stroke="#1d2433" stroke-width="5"/>
+<rect x="76" y="104" width="134" height="166" fill="#f3f4f6" stroke="#8a94a6" stroke-width="2"/>
+<path d="M76,40 V64 H156 M76,334 V310 H156" fill="none" stroke="#2f6db5" stroke-width="5"/>
+<text x="190" y="91" font-size="20" font-weight="700" fill="#1d2433" text-anchor="middle">A</text>
+<text x="190" y="297" font-size="20" font-weight="700" fill="#1d2433" text-anchor="middle">B</text>
+<path d="M158,84 H92 C66,84 54,72 42,50" fill="none" stroke="#d9731a" stroke-width="5" marker-end="url(#b)"/>
+<path d="M158,290 H92 C66,290 54,302 42,324" fill="none" stroke="#d9731a" stroke-width="5" marker-end="url(#b)"/>
+<text x="88" y="142" font-size="24" font-weight="700" fill="#b4630c">S5</text>
+<text x="88" y="247" font-size="24" font-weight="700" fill="#b4630c">S6</text>
+</g>
+</svg>
